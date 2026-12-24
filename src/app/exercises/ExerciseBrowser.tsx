@@ -137,9 +137,9 @@ const Page = () => {
     return (
         <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]">
 
-            <div className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
                 Exercises
-            </div>
+            </h1>
 
             {/* Search + Filters */}
             <div className="flex flex-col w-full">
@@ -222,7 +222,7 @@ const Page = () => {
                         Loading exercises...
                     </p>
                 ) : storedExercises === null ? (
-                    <p className="col-span-full text-center text-sm text-red-600">
+                    <p className="col-span-full text-center text-sm text-red-700">
                         {fetchError}
                     </p>
                 ) : filteredExercises.length === 0 && isLoading ? (
@@ -255,7 +255,7 @@ const Page = () => {
 
             {/* Failed refresh while previous data is displayed */}
             {storedExercises !== null && fetchError !== "" && (
-                <p className="w-full px-4 mt-2 text-center text-sm text-red-600">
+                <p className="w-full px-4 mt-2 text-center text-sm text-red-700">
                     Couldn&apos;t refresh exercises: {fetchError}
                 </p>
             )}

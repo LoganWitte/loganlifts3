@@ -80,14 +80,17 @@ const CollapsibleList = ({ title, children }: { title: string, children: ReactNo
     return (
         <div className="w-full flex flex-col items-center mb-2">
 
-            <button
-                type="button"
-                className="text-xl sm:text-2xl flex items-center hover:bg-stone-400 p-1 mt-1 mb-2 rounded-md hover:cursor-pointer"
-                onClick={() => setExpanded(!expanded)}
-            >
-                {title}
-                <ArrowDown className={`ml-1 transition-[rotate] duration-300 ease-in-out ${expanded && "-rotate-180"}`} />
-            </button>
+            <h2>
+                <button
+                    type="button"
+                    className="text-xl sm:text-2xl flex items-center hover:bg-stone-400 p-1 mt-1 mb-2 rounded-md hover:cursor-pointer"
+                    aria-expanded={expanded}
+                    onClick={() => setExpanded(!expanded)}
+                >
+                    {title}
+                    <ArrowDown className={`ml-1 transition-[rotate] duration-300 ease-in-out ${expanded && "-rotate-180"}`} />
+                </button>
+            </h2>
 
             {/* Scrolls open / closed like 'Previous Lifts' */}
             <div className={`w-full px-4 transition-all duration-300 ease-in-out overflow-hidden ${expanded ? "max-h-128" : "max-h-0"}`}>
@@ -147,7 +150,7 @@ const ProfileLifts = ({ lifts, useKgs }: { lifts: PublicLift[], useKgs: boolean 
                     <div key={lift.id} className="flex flex-col p-3 rounded-md border-2 border-black bg-white">
                         <Link
                             href={`/exercises/${lift.exercise.URLSlug}`}
-                            className="w-fit text-left font-bold text-blue-600 underline sm:no-underline hover:underline mb-1"
+                            className="w-fit text-left font-bold text-blue-700 underline sm:no-underline hover:underline mb-1"
                         >
                             {lift.exercise.name}
                         </Link>
@@ -167,7 +170,7 @@ const ProfileContent = () => {
 
     // Profile from '/api/users/[id]', stored in 'ProfileProvider' so revisiting this page shows it immediately while it refreshes.
     // 'profile' is null while loading for the first time. 'notFound' for private & nonexistent profiles alike.
-    const { getProfileEntry, refreshProfile } = useProfileContext();
+    const { getProfileEntry, refreshProfile, browseHref } = useProfileContext();
     const { profile, notFound, error } = getProfileEntry(id);
 
     // Unit toggle, shared across pages & initialized from the user's preference ('UnitProvider')
@@ -187,12 +190,12 @@ const ProfileContent = () => {
     if (notFound) {
         return (
             <div className={PANEL_CLASS}>
-                <div className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
+                <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
                     User does not exist
-                </div>
+                </h1>
                 <Link
-                    href="/profiles"
-                    className="text-blue-600 underline sm:no-underline hover:underline"
+                    href={browseHref}
+                    className="text-blue-700 underline sm:no-underline hover:underline"
                 >
                     Back to profiles
                 </Link>
@@ -208,13 +211,13 @@ const ProfileContent = () => {
                         Loading...
                     </div>
                 ) : (
-                    <div className="flex flex-row justify-center text-sm text-red-600 mx-4 mb-2">
+                    <div className="flex flex-row justify-center text-sm text-red-700 mx-4 mb-2">
                         {error}
                     </div>
                 )}
                 <Link
-                    href="/profiles"
-                    className="text-blue-600 underline sm:no-underline hover:underline"
+                    href={browseHref}
+                    className="text-blue-700 underline sm:no-underline hover:underline"
                 >
                     Back to profiles
                 </Link>
@@ -239,7 +242,7 @@ const ProfileContent = () => {
                         )}
                         <Link
                             href="/account"
-                            className="text-sm text-blue-600 underline sm:no-underline hover:underline"
+                            className="text-sm text-blue-700 underline sm:no-underline hover:underline"
                         >
                             Change privacy settings
                         </Link>
@@ -257,9 +260,9 @@ const ProfileContent = () => {
                     width={150}
                     height={150}
                 />
-                <div className="text-xl sm:text-2xl font-semibold break-all">
+                <h1 className="text-xl sm:text-2xl font-semibold break-all">
                     {profile.name ?? <span className="text-stone-600">No username set</span>}
-                </div>
+                </h1>
                 <div className="text-sm text-stone-600">{formatMemberSince(profile.createdAt)}</div>
                 {profile.bodyWeight !== null && (
                     <div className="sm:text-lg">
@@ -294,8 +297,8 @@ const ProfileContent = () => {
             )}
 
             <Link
-                href="/profiles"
-                className="mt-2 text-blue-600 underline sm:no-underline hover:underline"
+                href={browseHref}
+                className="mt-2 text-blue-700 underline sm:no-underline hover:underline"
             >
                 Back to profiles
             </Link>

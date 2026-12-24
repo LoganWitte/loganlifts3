@@ -56,6 +56,11 @@ const Page = () => {
     const [page, setPage] = useState(parsePositiveIntParam(searchParams.get(PAGE_PARAM), 1, Number.MAX_SAFE_INTEGER));
     const [perPage, setPerPage] = useState(parsePositiveIntParam(searchParams.get(PER_PAGE_PARAM), DEFAULT_PER_PAGE, MAX_PER_PAGE));
 
+    // Pulls profiles from context. 'storedProfiles' is null until the first fetch completes,
+    // otherwise it holds the most recent data (possibly from a previous visit) while refreshing.
+    const { profiles: storedProfiles, isLoading, error: fetchError, refreshProfiles, setBrowseHref } = useProfileContext();
+    const profiles = useMemo(() => storedProfiles ?? [], [storedProfiles]);
+
     // Saves filters to URL (without adding history entries), preserving any other params
     // Only non-default filter values are written, keeping the URL short
     useEffect(() => {
@@ -72,14 +77,11 @@ const Page = () => {
         setOrDelete(PER_PAGE_PARAM, perPage !== DEFAULT_PER_PAGE ? String(perPage) : null);
 
         const query = params.toString();
+        const href = query ? `${pathname}?${query}` : pathname;
+        setBrowseHref(href); // Used by "Back to profiles"
         if (query === searchParams.toString()) return;
-        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-    }, [searchQuery, sort, hasLiftsOnly, page, perPage, searchParams, pathname, router]);
-
-    // Pulls profiles from context. 'storedProfiles' is null until the first fetch completes,
-    // otherwise it holds the most recent data (possibly from a previous visit) while refreshing.
-    const { profiles: storedProfiles, isLoading, error: fetchError, refreshProfiles } = useProfileContext();
-    const profiles = useMemo(() => storedProfiles ?? [], [storedProfiles]);
+        router.replace(href, { scroll: false });
+    }, [searchQuery, sort, hasLiftsOnly, page, perPage, searchParams, pathname, router, setBrowseHref]);
 
     // Refreshes public profiles each visit ('/api/users/get')
     useEffect(() => {
@@ -132,9 +134,9 @@ const Page = () => {
     return (
         <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]">
 
-            <div className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
                 Profiles
-            </div>
+            </h1>
 
             {/* Search + Filters */}
             <div className="flex flex-col w-full">
@@ -202,7 +204,7 @@ const Page = () => {
                         Loading profiles...
                     </p>
                 ) : storedProfiles === null ? (
-                    <p className="col-span-full text-center text-sm text-red-600">
+                    <p className="col-span-full text-center text-sm text-red-700">
                         {fetchError}
                     </p>
                 ) : profiles.length === 0 && isLoading ? (
@@ -240,7 +242,7 @@ const Page = () => {
 
             {/* Failed refresh while previous data is displayed */}
             {storedProfiles !== null && fetchError !== "" && (
-                <p className="w-full px-4 mt-2 text-center text-sm text-red-600">
+                <p className="w-full px-4 mt-2 text-center text-sm text-red-700">
                     Couldn&apos;t refresh profiles: {fetchError}
                 </p>
             )}
@@ -249,7 +251,7 @@ const Page = () => {
             {status === "authenticated" && !data?.user?.profilePublic && (
                 <div className="w-full px-4 mt-3 text-sm text-stone-600">
                     Want to appear here?{" "}
-                    <Link className="text-blue-600 underline sm:no-underline hover:underline" href="/account">
+                    <Link className="text-blue-700 underline sm:no-underline hover:underline" href="/account">
                         Make your profile public in your account settings.
                     </Link>
                 </div>

@@ -88,6 +88,7 @@ const Navbar = () => {
                     className="sm:hidden flex flex-col p-3 border rounded-lg hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"
                     onClick={() => setMenuOpen(!menuOpen)}
                     aria-label="Toggle menu"
+                    aria-expanded={menuOpen}
                 >
                     {menuOpen ? <FaX className="scale-150" /> : <FaBars className="scale-150" />}
                 </button>

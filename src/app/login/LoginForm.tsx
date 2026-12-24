@@ -91,11 +91,6 @@ const Page = () => {
         // Populates output with new errors if necessary
         if (credentialErrors !== "") {
             setCredentialsErrors(credentialErrors);
-            setTimeout(() => {
-                setCredentialsErrors("");
-                setCredentialsEmailHighlighted(false);
-                setPasswordHighlighted(false);
-            }, 5000);
             document.body.style.cursor = "default";
 
             setFormLoading1(false);
@@ -126,11 +121,6 @@ const Page = () => {
             else {
                 setCredentialsErrors("Invalid email or password.");
             }
-            setTimeout(() => {
-                setCredentialsErrors("");
-                setCredentialsEmailHighlighted(false);
-                setPasswordHighlighted(false);
-            }, 5000);
         }
         document.body.style.cursor = "default";
 
@@ -157,10 +147,6 @@ const Page = () => {
             setLinkOutput("Missing email.");
             setLinkOutputColor("red");
             setLinkEmailHighlighted(true);
-            setTimeout(() => {
-                setLinkOutput("");
-                setLinkEmailHighlighted(false);
-            }, 5000);
             document.body.style.cursor = "default";
 
             setFormLoading2(false);
@@ -170,10 +156,6 @@ const Page = () => {
             setLinkOutput("Invalid email.");
             setLinkOutputColor("red");
             setLinkEmailHighlighted(true);
-            setTimeout(() => {
-                setLinkOutput("");
-                setLinkEmailHighlighted(false);
-            }, 5000);
             document.body.style.cursor = "default";
 
             setFormLoading2(false);
@@ -185,18 +167,10 @@ const Page = () => {
         if (result.success) {
             setLinkOutput("Success: check your email for the sign-in link.");
             setLinkOutputColor("green");
-            setTimeout(() => {
-                setLinkOutput("");
-                setLinkEmailHighlighted(false);
-            }, 3000);
         }
         else {
             setLinkOutput(result.error);
             setLinkOutputColor("red");
-            setTimeout(() => {
-                setLinkOutput("");
-                setLinkEmailHighlighted(false);
-            }, 5000);
         }
         document.body.style.cursor = "default";
 
@@ -255,9 +229,9 @@ const Page = () => {
     return (
         <div className="flex flex-col p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
 
-            <div className="flex flex-row justify-center text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-2xl font-semibold mb-2">
                 Sign in to LoganLifts
-            </div>
+            </h1>
 
             <button className={`flex flex-row items-center justify-center text-lg font-medium p-2 mx-4 my-2 rounded-md border-2 border-black text-black
                                 ${formLoading3 ? "bg-[oklch(58.75%_0.1603_148.5)] hover:cursor-wait" : "bg-[oklch(64.75%_0.1603_148.5)] hover:bg-[oklch(58.75%_0.1603_148.5)] hover:cursor-pointer"}`}
@@ -269,7 +243,7 @@ const Page = () => {
                 Continue with Google
             </button>
 
-            <button className={`flex flex-row items-center justify-center text-lg font-medium p-2 mx-4 my-2 rounded-md border-2 border-black  text-black 
+            <button className={`flex flex-row items-center justify-center text-lg font-medium p-2 mx-4 my-2 rounded-md border-2 border-black  text-white 
                                 ${formLoading4 ? "bg-[oklch(0.5202_0.2585_295.66)] hover:cursor-wait" : "bg-[oklch(0.5502_0.2585_295.66)] hover:bg-[oklch(0.5202_0.2585_295.66)] hover:cursor-pointer"}`}
                 onClick={() => {
                     if (formLoading4) return;
@@ -280,7 +254,7 @@ const Page = () => {
             </button>
 
             {oauthError !== "" && (
-                <div className="flex flex-col items-center justify-center text-sm mx-4 text-red-600">
+                <div className="flex flex-col items-center justify-center text-sm mx-4 text-red-700">
                     {oauthError}
                 </div>
             )}
@@ -293,16 +267,20 @@ const Page = () => {
 
             <form
                 className="flex flex-col"
+                noValidate // Fields are checked by the submit handlers, which display their own errors
                 onSubmit={(e) => {
                     e.preventDefault();
                     if (formLoading1) return;
                     handleCredentialsSubmit();
                 }}
             >
+                <label htmlFor="login-email" className="mx-4 mt-2 font-medium">Email</label>
                 <input
+                    id="login-email"
                     ref={credentialEmailInputRef}
-                    type="text"
-                    className={`flex flex-row justify-center p-2 mx-4 mt-2 rounded-md border-2 ${credentialsEmailHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}`}
+                    type="email"
+                    autoComplete="username" // Password managers save the email address as the username
+                    className={`flex flex-row justify-center p-2 mx-4 mt-1 rounded-md border-2 ${credentialsEmailHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}`}
                     placeholder="Email"
                     value={credentialsEmail}
                     onChange={
@@ -314,11 +292,14 @@ const Page = () => {
                     }
                 />
 
-                <div className="flex flex-row relative mx-4 my-2">
+                <label htmlFor="login-password" className="mx-4 mt-2 font-medium">Password</label>
+                <div className="flex flex-row relative mx-4 mt-1 mb-2">
                     <input
+                        id="login-password"
+                        autoComplete="current-password"
                         ref={credentialPasswordInputRef}
                         type={passwordVisible ? "text" : "password"}
-                        className={`w-full flex justify-center p-2 rounded-md border-2 ${passwordHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}`}
+                        className={`w-full flex justify-center p-2 rounded-md border-2 ${passwordHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}`}
                         placeholder="Password"
                         value={password}
                         onChange={
@@ -332,6 +313,7 @@ const Page = () => {
                     <button
                         type="button"
                         title="Toggle password visibility"
+                        aria-label={passwordVisible ? "Hide password" : "Show password"}
                         className="absolute right-2 top-1/2 transform -translate-y-1/2 hover:cursor-pointer rounded-full p-1 scale-125 hover:bg-stone-400 opacity-75"
                         onClick={() => setPasswordVisible(!passwordVisible)}
                     >
@@ -349,16 +331,16 @@ const Page = () => {
                 </button>
 
                 {credentialsErrors !== "" && credentialsErrors !== "Email is not verified." && (
-                    <div className="flex flex-col items-center justify-center text-sm text-red-600">
+                    <div className="flex flex-col items-center justify-center text-sm text-red-700">
                         {credentialsErrors}
                     </div>
                 )}
 
                 {credentialsErrors === "Email is not verified." && (
                     <div className="flex flex-col items-center justify-center text-sm">
-                        <div className='text-red-600'>{credentialsErrors}</div>
+                        <div className='text-red-700'>{credentialsErrors}</div>
                         <Link href={`/verify-email/request${credentialsEmail ? "?email=" + encodeURIComponent(credentialsEmail) : linkEmail ? "?email=" + encodeURIComponent(linkEmail) : ""}`}
-                            className='text-blue-600 underline sm:no-underline hover:underline'>Click here to verify email.</Link>
+                            className='text-blue-700 underline sm:no-underline hover:underline'>Click here to verify email.</Link>
                     </div>
                 )}
 
@@ -367,7 +349,7 @@ const Page = () => {
             <div className="flex flex-row justify-center mx-4">
                 <Link
                     href={`/reset-password/request${credentialsEmail ? "?email=" + encodeURIComponent(credentialsEmail) : linkEmail ? "?email=" + encodeURIComponent(linkEmail) : ""}`}
-                    className="text-blue-600 underline sm:no-underline hover:underline">Forgot password?</Link>
+                    className="text-blue-700 underline sm:no-underline hover:underline">Forgot password?</Link>
             </div>
 
             <div className="flex flex-row items-center justify-evenly">
@@ -378,15 +360,19 @@ const Page = () => {
 
             <form
                 className="flex flex-col"
+                noValidate // Fields are checked by the submit handlers, which display their own errors
                 onSubmit={(e) => {
                     e.preventDefault();
                     if (formLoading2) return;
                     handleEmailLinkSubmit();
                 }}
             >
+                <label htmlFor="login-link-email" className="mx-4 mt-2 font-medium">Email</label>
                 <input
-                    type="text"
-                    className={`flex flex-row items-center justify-center p-2 mx-4 mt-2 rounded-md border-2 ${linkEmailHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}`}
+                    id="login-link-email"
+                    type="email"
+                    autoComplete="email"
+                    className={`flex flex-row items-center justify-center p-2 mx-4 mt-1 rounded-md border-2 ${linkEmailHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}`}
                     placeholder="Email"
                     value={linkEmail}
                     onChange={
@@ -412,7 +398,7 @@ const Page = () => {
                 {linkOutput !== "" && (
                     <div className={
                         `flex flex-col items-center justify-center text-sm mt-1 
-                        ${linkOutputColor === "red" ? "text-red-600" : linkOutputColor === "green" ? "text-green-500" : "text-black"}`
+                        ${linkOutputColor === "red" ? "text-red-700" : linkOutputColor === "green" ? "text-green-800" : "text-black"}`
                     }>
                         {linkOutput}
                     </div>
@@ -426,7 +412,7 @@ const Page = () => {
 
                 <Link
                     href={withSignInRedirect('/signup', redirect)}
-                    className="flex flex-row text-blue-600 underline sm:no-underline hover:underline justify-center mb-3">Need to create an account?
+                    className="flex flex-row text-blue-700 underline sm:no-underline hover:underline justify-center mb-3">Need to create an account?
                 </Link>
 
             </form>

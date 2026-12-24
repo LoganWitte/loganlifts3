@@ -163,9 +163,9 @@ const CalculatorContent = () => {
     return (
         <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]">
 
-            <div className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-1">
+            <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-1">
                 Lift Calculator
-            </div>
+            </h1>
 
             <div className="text-sm text-stone-600 mx-4 mb-3">
                 Estimate your one-rep max from any set, and see what you could lift for other rep counts.
@@ -263,15 +263,17 @@ const CalculatorContent = () => {
             <div className="w-full px-4 mt-3">
                 <div className={cardClass}>
 
-                    <button
-                        type="button"
-                        aria-expanded={expanded}
-                        className="text-lg sm:text-xl font-semibold flex items-center hover:bg-stone-200 px-2 py-1 rounded-md hover:cursor-pointer"
-                        onClick={() => setExpanded(!expanded)}
-                    >
-                        Equivalent Lifts
-                        <ArrowDown className={`ml-1 transition-[rotate] duration-300 ease-in-out ${expanded && "-rotate-180"}`} />
-                    </button>
+                    <h2>
+                        <button
+                            type="button"
+                            aria-expanded={expanded}
+                            className="text-lg sm:text-xl font-semibold flex items-center hover:bg-stone-200 px-2 py-1 rounded-md hover:cursor-pointer"
+                            onClick={() => setExpanded(!expanded)}
+                        >
+                            Equivalent Lifts
+                            <ArrowDown className={`ml-1 transition-[rotate] duration-300 ease-in-out ${expanded && "-rotate-180"}`} />
+                        </button>
+                    </h2>
 
                     {expanded && <>
                         <div className="text-sm text-stone-600 mb-2">

@@ -10,8 +10,12 @@ const font = Funnel_Display({
 });
 
 export const metadata: Metadata = {
-  title: "LoganLifts",
-  description: "Fitness tracker & planner",
+  // Pages set their own title, e.g. "Exercises | LoganLifts"
+  title: {
+    default: "LoganLifts",
+    template: "%s | LoganLifts",
+  },
+  description: "Track lifts, view PRs, and estimate your one-rep max.",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

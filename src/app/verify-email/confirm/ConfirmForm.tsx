@@ -73,9 +73,9 @@ const Page = () => {
 
     return (
         <div className="flex flex-col p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
-            <div className="flex flex-row justify-center text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-2xl font-semibold mb-2">
                 Verify Email
-            </div>
+            </h1>
             {sanitizedName !== null && <div className="flex flex-row justify-center text-lg mx-4 mb-2">
                 <span className="font-bold mr-1">Name:</span>
                 {sanitizedName}
@@ -86,21 +86,21 @@ const Page = () => {
                 {sanitizedEmail}
             </div>}
             {submitResponse.length > 0 ?
-                <ul className={`w-full flex flex-col items-start text-sm list-disc mb-1 ${responseIsError ? "text-red-600" : "text-green-600"}`}>
+                <ul className={`w-full flex flex-col items-start text-sm list-disc mb-1 ${responseIsError ? "text-red-700" : "text-green-800"}`}>
                     {submitResponse.map((error, i) => {
                         return <li key={i} className="mx-7">{error}</li>
                     })}
                     {!responseIsError &&
                         <li className="mx-7 text-black">
-                            Click<Link className="mx-1 text-blue-600 underline sm:no-underline hover:underline"
+                            Click<Link className="mx-1 text-blue-700 underline sm:no-underline hover:underline"
                                 href={`/login${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}>here</Link>to sign in.
                         </li>
                     }
                     {responseIsError &&
                         <li className="mx-7 text-black">
-                            Already verified? <Link className="text-blue-600 underline sm:no-underline hover:underline"
+                            Already verified? <Link className="text-blue-700 underline sm:no-underline hover:underline"
                                 href={`/login${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}>Sign in</Link>.
-                            Otherwise, <Link className="text-blue-600 underline sm:no-underline hover:underline"
+                            Otherwise, <Link className="text-blue-700 underline sm:no-underline hover:underline"
                                 href={`/verify-email/request${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}>request another email link</Link>.
                         </li>
                     }

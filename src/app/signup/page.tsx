@@ -87,14 +87,6 @@ const SignupForm = () => {
 
         // Returns before hitting API if any inputs are invalid
         if (!usernameCheck.status || !emailCheck.status || !passwordCheck.status) {
-            setTimeout(() => {
-                setUsernameErrors([]);
-                setUsernameHighlighted(false);
-                setEmailErrors([]);
-                setEmailHighlighted(false);
-                setPasswordErrors([]);
-                setPasswordHighlighted(false);
-            }, 5000);
             document.body.style.cursor = "default";
 
             setFormLoading1(false);
@@ -118,12 +110,6 @@ const SignupForm = () => {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setSignUpOutput([errorMsg]);
             setSignUpOutputColor("red");
-            setTimeout(() => {
-                setSignUpOutput([]);
-                setUsernameHighlighted(false);
-                setEmailHighlighted(false);
-                setPasswordHighlighted(false);
-            }, 5000);
             document.body.style.cursor = "default";
             setFormLoading1(false);
             return;
@@ -136,12 +122,6 @@ const SignupForm = () => {
             else {
                 setSignUpOutput(["Account created — check your email to verify before signing in."]);
                 setSignUpOutputColor("green");
-                setTimeout(() => {
-                    setSignUpOutput([]);
-                    setUsernameHighlighted(false);
-                    setEmailHighlighted(false);
-                    setPasswordHighlighted(false);
-                }, 3000);
             }
             setUsername("");
             setEmail("");
@@ -206,9 +186,9 @@ const SignupForm = () => {
     return (
         <div className="flex flex-col p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
 
-            <div className="flex flex-row justify-center text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-2xl font-semibold mb-2">
                 Sign up for LoganLifts
-            </div>
+            </h1>
 
             <button className={`flex flex-row items-center justify-center text-lg font-medium p-2 mx-4 my-2 rounded-md border-2 border-black text-black
                                 ${formLoading2 ? "bg-[oklch(58.75%_0.1603_148.5)] hover:cursor-wait" : "bg-[oklch(64.75%_0.1603_148.5)] hover:bg-[oklch(58.75%_0.1603_148.5)] hover:cursor-pointer"}`}
@@ -220,7 +200,7 @@ const SignupForm = () => {
                 Continue with Google
             </button>
 
-            <button className={`flex flex-row items-center justify-center text-lg font-medium p-2 mx-4 my-2 rounded-md border-2 border-black  text-black 
+            <button className={`flex flex-row items-center justify-center text-lg font-medium p-2 mx-4 my-2 rounded-md border-2 border-black  text-white 
                                 ${formLoading3 ? "bg-[oklch(0.5202_0.2585_295.66)] hover:cursor-wait" : "bg-[oklch(0.5502_0.2585_295.66)] hover:bg-[oklch(0.5202_0.2585_295.66)] hover:cursor-pointer"}`}
                 onClick={() => {
                     if (formLoading3) return;
@@ -231,7 +211,7 @@ const SignupForm = () => {
             </button>
 
             {oauthError !== "" && (
-                <div className="flex flex-col items-center justify-center text-sm mx-4 text-red-600">
+                <div className="flex flex-col items-center justify-center text-sm mx-4 text-red-700">
                     {oauthError}
                 </div>
             )}
@@ -244,18 +224,22 @@ const SignupForm = () => {
 
             <form
                 className="flex flex-col"
+                noValidate // Fields are checked by the submit handler, which displays its own errors
                 onSubmit={(e) => {
                     e.preventDefault();
                     if (formLoading1) return;
                     handleRegisterSubmit();
                 }}
             >
+                <label htmlFor="signup-username" className="mx-4 mt-2 font-medium">Username</label>
                 <input
+                    id="signup-username"
                     ref={usernameInputRef}
                     type="text"
+                    autoComplete="nickname"
                     className={`
-                        flex flex-row justify-center p-2 mx-4 mt-2 rounded-md border-2 
-                        ${usernameHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}
+                        flex flex-row justify-center p-2 mx-4 mt-1 rounded-md border-2 
+                        ${usernameHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}
                     `}
                     placeholder="Username"
                     value={username}
@@ -271,19 +255,22 @@ const SignupForm = () => {
                 />
 
                 {usernameErrors.length > 0 && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-600 list-disc mt-1">
+                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
                         {usernameErrors.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
                     </ul>
                 )}
 
+                <label htmlFor="signup-email" className="mx-4 mt-2 font-medium">Email</label>
                 <input
+                    id="signup-email"
                     ref={emailInputRef}
-                    type="text"
+                    type="email"
+                    autoComplete="username" // Password managers save the email address as the username
                     className={`
-                        flex flex-row justify-center p-2 mx-4 mt-2 rounded-md border-2 
-                        ${emailHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}
+                        flex flex-row justify-center p-2 mx-4 mt-1 rounded-md border-2 
+                        ${emailHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}
                     `}
                     placeholder="Email"
                     value={email}
@@ -299,20 +286,23 @@ const SignupForm = () => {
                 />
 
                 {emailErrors.length > 0 && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-600 list-disc mt-1">
+                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
                         {emailErrors.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
                     </ul>
                 )}
 
-                <div className="flex flex-row relative mx-4 mt-2">
+                <label htmlFor="signup-password" className="mx-4 mt-2 font-medium">Password</label>
+                <div className="flex flex-row relative mx-4 mt-1">
                     <input
+                        id="signup-password"
+                        autoComplete="new-password"
                         ref={passwordInputRef}
                         type={passwordVisible ? "text" : "password"}
                         className={`
                             w-full flex justify-center p-2 rounded-md border-2 
-                            ${passwordHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}
+                            ${passwordHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}
                         `}
                         placeholder="Password"
                         value={password}
@@ -329,6 +319,7 @@ const SignupForm = () => {
                     <button
                         type="button"
                         className="absolute right-2 top-1/2 transform -translate-y-1/2 hover:cursor-pointer rounded-full p-1 scale-125 hover:bg-stone-400 opacity-75"
+                        aria-label={passwordVisible ? "Hide password" : "Show password"}
                         // eslint-disable-next-line @typescript-eslint/no-unused-vars
                         onClick={(e) => setPasswordVisible(!passwordVisible)}
                     >
@@ -337,7 +328,7 @@ const SignupForm = () => {
                 </div>
 
                 {passwordErrors.length > 0 && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-600 list-disc mt-1">
+                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
                         {passwordErrors.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -354,7 +345,7 @@ const SignupForm = () => {
                 </button>
 
                 {signUpOutput.length > 0 && (
-                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${signUpOutputColor === "red" ? "text-red-600" : signUpOutputColor === "green" ? "text-green-600" : "text-black"}`}>
+                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${signUpOutputColor === "red" ? "text-red-700" : signUpOutputColor === "green" ? "text-green-800" : "text-black"}`}>
                         {signUpOutput.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -366,7 +357,7 @@ const SignupForm = () => {
                         Your account was created, but the verification email couldn&apos;t be sent.
                         <Link
                             href={`/verify-email/request?email=${encodeURIComponent(unsentEmail)}`}
-                            className="ml-1 text-blue-600 underline sm:no-underline hover:underline"
+                            className="ml-1 text-blue-700 underline sm:no-underline hover:underline"
                         >
                             Request another email
                         </Link>
@@ -381,7 +372,7 @@ const SignupForm = () => {
 
                 <Link
                     href={withSignInRedirect('/login', redirect)}
-                    className="flex flex-row text-blue-600 underline sm:no-underline hover:underline justify-center mb-3">Already have an account?
+                    className="flex flex-row text-blue-700 underline sm:no-underline hover:underline justify-center mb-3">Already have an account?
                 </Link>
 
             </form>
@@ -393,9 +384,9 @@ const Page = () => {
     return (
         <Suspense fallback={
             <div className="flex flex-col p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
-                <div className="flex flex-row justify-center text-2xl font-semibold mb-2">
+                <h1 className="flex flex-row justify-center text-2xl font-semibold mb-2">
                     Sign up for LoganLifts
-                </div>
+                </h1>
                 <div className="flex flex-row justify-center text-lg mx-4 mb-2">
                     Loading...
                 </div>

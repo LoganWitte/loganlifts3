@@ -86,15 +86,17 @@ const EquivalentLifts = ({
         <div className="w-full px-4 mt-3 mb-2">
             <div className="w-full flex flex-col items-center p-3 rounded-md border-2 border-black bg-white">
 
-                <button
-                    type="button"
-                    aria-expanded={expanded}
-                    className="text-lg sm:text-xl font-semibold flex items-center hover:bg-stone-200 px-2 py-1 rounded-md hover:cursor-pointer"
-                    onClick={() => setExpanded(!expanded)}
-                >
-                    Equivalent Lifts
-                    <ArrowDown className={`ml-1 transition-[rotate] duration-300 ease-in-out ${expanded && "-rotate-180"}`} />
-                </button>
+                <h2>
+                    <button
+                        type="button"
+                        aria-expanded={expanded}
+                        className="text-lg sm:text-xl font-semibold flex items-center hover:bg-stone-200 px-2 py-1 rounded-md hover:cursor-pointer"
+                        onClick={() => setExpanded(!expanded)}
+                    >
+                        Equivalent Lifts
+                        <ArrowDown className={`ml-1 transition-[rotate] duration-300 ease-in-out ${expanded && "-rotate-180"}`} />
+                    </button>
+                </h2>
 
                 {expanded && <>
                     <div className="text-sm text-stone-600 mb-2">

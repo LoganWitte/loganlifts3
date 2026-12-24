@@ -82,10 +82,6 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
         if (!passwordCheck.status) {
             setSubmitResponse(passwordCheck.errors);
             setResponseIsError(true);
-            setTimeout(() => {
-                setSubmitResponse([]);
-                setPasswordHighlighted(false);
-            }, 5000);
             document.body.style.cursor = "default";
 
             setFormLoading(false);
@@ -108,10 +104,6 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setSubmitResponse([errorMsg]);
             setResponseIsError(true);
-            setTimeout(() => {
-                setSubmitResponse([]);
-                setPasswordHighlighted(false);
-            }, 5000);
             document.body.style.cursor = "default";
             setFormLoading(false);
             return;
@@ -120,10 +112,6 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
         // Sets success message
         setSubmitResponse(["Success! Password has been reset. Sign in to continue."]);
         setResponseIsError(false);
-        setTimeout(() => {
-            setSubmitResponse([]);
-            setPasswordHighlighted(false);
-        }, 3000);
         document.body.style.cursor = "default";
         setFormLoading(false);
         return;
@@ -141,9 +129,9 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
     return resetToken !== undefined ? (
         <div className="flex flex-col p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
 
-            <div className="flex flex-row justify-center text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-2xl font-semibold mb-2">
                 Reset Password
-            </div>
+            </h1>
 
             {sanitizedName !== null && <div className="flex flex-row justify-center text-lg mx-4 mb-2">
                 <span className="font-bold mr-1">Name:</span>
@@ -171,7 +159,9 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
                     <input
                         ref={passwordInputRef}
                         type={passwordVisible ? "text" : "password"}
-                        className={`w-full flex justify-center p-2 rounded-md border-2 ${passwordHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}`}
+                        aria-label="New password"
+                        autoComplete="new-password"
+                        className={`w-full flex justify-center p-2 rounded-md border-2 ${passwordHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}`}
                         placeholder="Password"
                         value={password}
                         onChange={
@@ -186,19 +176,20 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
                     <button
                         type="button"
                         className="absolute right-2 top-1/2 transform -translate-y-1/2 hover:cursor-pointer rounded-full p-1 scale-125 hover:bg-stone-400 opacity-75"
+                        aria-label={passwordVisible ? "Hide password" : "Show password"}
                         onClick={() => setPasswordVisible(!passwordVisible)}
                     >
                         {passwordVisible ? <FaEyeSlash /> : <FaEye />}
                     </button>
                 </div>
                 {submitResponse.length > 0 && (
-                    <ul className={`w-full flex flex-col items-start text-sm list-disc mb-1 ${responseIsError ? "text-red-600" : "text-green-600"}`}>
+                    <ul className={`w-full flex flex-col items-start text-sm list-disc mb-1 ${responseIsError ? "text-red-700" : "text-green-800"}`}>
                         {submitResponse.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
                         {!responseIsError &&
                             <li className="mx-7 text-black">
-                                Click<Link className="mx-1 text-blue-600 underline sm:no-underline hover:underline"
+                                Click<Link className="mx-1 text-blue-700 underline sm:no-underline hover:underline"
                                     href={`/login${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}>here</Link>to sign in.
                             </li>
                         }
@@ -217,9 +208,9 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
     ) : (
         <div className="flex flex-col p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
 
-            <div className="flex flex-row justify-center text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-2xl font-semibold mb-2">
                 Reset Password
-            </div>
+            </h1>
 
             <div className="flex flex-row justify-center text-lg mx-4 mb-2">
                 Error: Invalid token. Try clicking your the link in your inbox again, or send another email link if that does not work.
@@ -228,7 +219,7 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
             <div className="flex flex-row justify-center text-lg mx-4 mb-2">
                 <Link
                     href={`/reset-password/request${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}
-                    className="text-blue-600 underline sm:no-underline hover:underline mr-1">Click here
+                    className="text-blue-700 underline sm:no-underline hover:underline mr-1">Click here
                 </Link>
                 to request another email link.
             </div>

@@ -1,5 +1,23 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { prisma } from "@/lib/prisma";
 import ExerciseContent from "./ExerciseContent";
+
+// Uses the exercise's name as the title. Only approved global exercises are named, as custom exercises are private.
+export async function generateMetadata({ params }: PageProps<'/exercises/[exercise]'>): Promise<Metadata> {
+    const { exercise: slug } = await params;
+    try {
+        const exercise = await prisma.exercise.findFirst({
+            where: { URLSlug: slug, userId: null, isApproved: true },
+            select: { name: true },
+        });
+        return { title: exercise?.name ?? "Exercise" };
+    }
+    catch {
+        // The page itself displays an error if the server has a problem
+        return { title: "Exercise" };
+    }
+}
 
 // 'ExerciseContent' uses 'useSearchParams', so it must be wrapped in Suspense
 export default function ExercisePage() {

@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import ProfileBrowser from "./ProfileBrowser";
+
+export const metadata: Metadata = { title: "Profiles" };
 
 // 'ProfileBrowser' uses 'useSearchParams', so it must be wrapped in Suspense
 export default function ProfilesPage() {

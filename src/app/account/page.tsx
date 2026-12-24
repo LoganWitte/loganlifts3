@@ -179,7 +179,7 @@ const Page = () => {
         const MAX_FILE_SIZE = 5 * 1024 * 1024;
         if (file.size > MAX_FILE_SIZE) {
             setImageError('File size must be less than 5MB.');
-            setTimeout(() => setImageError(''), 5000);
+            setImageSuccess('');
             return;
         }
 
@@ -202,14 +202,12 @@ const Page = () => {
             if (!response.ok) {
                 const errorMsg = data.error ?? 'Failed to upload image.';
                 setImageError(errorMsg);
-                setTimeout(() => setImageError(''), 5000);
                 document.body.style.cursor = "default";
                 setImageLoading(false);
                 return;
             }
 
             setImageSuccess('Profile photo updated successfully.');
-            setTimeout(() => setImageSuccess(''), 3000);
             if (fileInputRef.current) fileInputRef.current.value = '';
             document.body.style.cursor = "default";
             setImageLoading(false);
@@ -218,7 +216,6 @@ const Page = () => {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
         } catch (error) {
             setImageError('Failed to upload image. Please try again.');
-            setTimeout(() => setImageError(''), 5000);
             document.body.style.cursor = "default";
             setImageLoading(false);
         }
@@ -247,21 +244,18 @@ const Page = () => {
             if (!response.ok) {
                 const errorMsg = data.error ?? 'Failed to delete image.';
                 setImageError(errorMsg);
-                setTimeout(() => setImageError(''), 5000);
                 document.body.style.cursor = "default";
                 setImageLoading(false);
                 return;
             }
 
             setImageSuccess('Profile photo removed successfully.');
-            setTimeout(() => setImageSuccess(''), 3000);
             document.body.style.cursor = "default";
             setImageLoading(false);
             await update();
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
         } catch (error) {
             setImageError('Failed to delete image. Please try again.');
-            setTimeout(() => setImageError(''), 5000);
             document.body.style.cursor = "default";
             setImageLoading(false);
         }
@@ -286,10 +280,6 @@ const Page = () => {
         if (!usernameCheck.status) {
             setUsernameErrors(usernameCheck.errors);
             setUsernameHighlighted(true);
-            setTimeout(() => {
-                setUsernameErrors([]);
-                setUsernameHighlighted(false);
-            }, 5000);
             document.body.style.cursor = "default";
             setFormLoading1(false);
             return;
@@ -310,11 +300,6 @@ const Page = () => {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setUpdateNameOutput([errorMsg]);
             setUpdateNameOutputColor("red");
-            setTimeout(() => {
-                setUpdateNameOutput([]);
-                setUsernameHighlighted(false);
-                setUsernameErrors([]);
-            }, 5000);
             document.body.style.cursor = "default";
             setFormLoading1(false);
             return;
@@ -322,11 +307,6 @@ const Page = () => {
         else {
             setUpdateNameOutput(["Username successfully updated."]);
             setUpdateNameOutputColor("green");
-            setTimeout(() => {
-                setUpdateNameOutput([]);
-                setUsernameHighlighted(false);
-                setUsernameErrors([]);
-            }, 3000);
             setNewUsername("");
             document.body.style.cursor = "default";
             setFormLoading1(false);
@@ -365,12 +345,6 @@ const Page = () => {
 
         // Returns before hitting API if any inputs are invalid
         if ((userHasPassword && !oldPasswordPresent) || !newPasswordCheck.status) {
-            setTimeout(() => {
-                setOldPasswordErrors([]);
-                setOldPasswordHighlighted(false);
-                setNewPasswordErrors([]);
-                setNewPasswordHighlighted(false);
-            }, 5000);
             document.body.style.cursor = "default";
             setFormLoading2(false);
             return;
@@ -392,13 +366,6 @@ const Page = () => {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setUpdatePasswordOutput([errorMsg]);
             setUpdatePasswordOutputColor("red");
-            setTimeout(() => {
-                setUpdatePasswordOutput([]);
-                setOldPasswordHighlighted(false);
-                setNewPasswordHighlighted(false);
-                setOldPasswordErrors([]);
-                setNewPasswordErrors([]);
-            }, 5000);
             document.body.style.cursor = "default";
             setFormLoading2(false);
             return;
@@ -406,13 +373,6 @@ const Page = () => {
         else {
             setUpdatePasswordOutput(["Password successfully updated."]);
             setUpdatePasswordOutputColor("green");
-            setTimeout(() => {
-                setUpdatePasswordOutput([]);
-                setOldPasswordHighlighted(false);
-                setNewPasswordHighlighted(false);
-                setOldPasswordErrors([]);
-                setNewPasswordErrors([]);
-            }, 3000);
             setOldPassword("");
             setNewPassword("");
             document.body.style.cursor = "default";
@@ -452,11 +412,6 @@ const Page = () => {
                 setBodyWeightErrors(data.details.bodyWeight);
                 setBodyWeightHighlighted(true);
             }
-            setTimeout(() => {
-                setUpdateBodyWeightOutput([]);
-                setBodyWeightHighlighted(false);
-                setBodyWeightErrors([]);
-            }, 5000);
             document.body.style.cursor = "default";
             setFormLoading3(false);
             return false;
@@ -466,11 +421,6 @@ const Page = () => {
             setSavedAutoUpdate(data.bodyWeightAutoUpdate);
             setUpdateBodyWeightOutput([successMessage]);
             setUpdateBodyWeightOutputColor("green");
-            setTimeout(() => {
-                setUpdateBodyWeightOutput([]);
-                setBodyWeightHighlighted(false);
-                setBodyWeightErrors([]);
-            }, 3000);
             document.body.style.cursor = "default";
             setFormLoading3(false);
             await update(); // Updates { data, status } ('useSession')
@@ -502,10 +452,6 @@ const Page = () => {
             setUpdateBodyWeightOutput([]);
             setBodyWeightErrors([error]);
             setBodyWeightHighlighted(true);
-            setTimeout(() => {
-                setBodyWeightErrors([]);
-                setBodyWeightHighlighted(false);
-            }, 5000);
             return;
         }
 
@@ -558,11 +504,6 @@ const Page = () => {
                 setBioErrors(data.details.bio);
                 setBioHighlighted(true);
             }
-            setTimeout(() => {
-                setUpdateBioOutput([]);
-                setBioHighlighted(false);
-                setBioErrors([]);
-            }, 5000);
             document.body.style.cursor = "default";
             setFormLoading5(false);
             return false;
@@ -572,11 +513,6 @@ const Page = () => {
             setBioDraft(null); // Shows the saved (normalized) bio in the field
             setUpdateBioOutput([successMessage]);
             setUpdateBioOutputColor("green");
-            setTimeout(() => {
-                setUpdateBioOutput([]);
-                setBioHighlighted(false);
-                setBioErrors([]);
-            }, 3000);
             document.body.style.cursor = "default";
             setFormLoading5(false);
             await update(); // Updates { data, status } ('useSession')
@@ -603,10 +539,6 @@ const Page = () => {
             setUpdateBioOutput([]);
             setBioErrors(errors);
             setBioHighlighted(true);
-            setTimeout(() => {
-                setBioErrors([]);
-                setBioHighlighted(false);
-            }, 5000);
             return;
         }
 
@@ -649,9 +581,6 @@ const Page = () => {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setUpdatePrivacyOutput([errorMsg]);
             setUpdatePrivacyOutputColor("red");
-            setTimeout(() => {
-                setUpdatePrivacyOutput([]);
-            }, 5000);
             document.body.style.cursor = "default";
             setFormLoading6(false);
             return;
@@ -665,16 +594,12 @@ const Page = () => {
                 liftsPublic: data.liftsPublic,
             });
             if (data.warning) {
-                // Not cleared automatically, as the user needs to act on it
                 setUpdatePrivacyOutput([successMessage, data.warning]);
                 setUpdatePrivacyOutputColor("red");
             }
             else {
                 setUpdatePrivacyOutput([successMessage]);
                 setUpdatePrivacyOutputColor("green");
-                setTimeout(() => {
-                    setUpdatePrivacyOutput([]);
-                }, 3000);
             }
             document.body.style.cursor = "default";
             setFormLoading6(false);
@@ -713,9 +638,6 @@ const Page = () => {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setUpdateGeneralOutput([errorMsg]);
             setUpdateGeneralOutputColor("red");
-            setTimeout(() => {
-                setUpdateGeneralOutput([]);
-            }, 5000);
             document.body.style.cursor = "default";
             setFormLoading7(false);
             return;
@@ -724,9 +646,6 @@ const Page = () => {
             setSavedPrefersKgs(data.prefersKgs);
             setUpdateGeneralOutput([`Weights are now shown in ${data.prefersKgs ? "kilograms" : "pounds"} by default.`]);
             setUpdateGeneralOutputColor("green");
-            setTimeout(() => {
-                setUpdateGeneralOutput([]);
-            }, 3000);
             document.body.style.cursor = "default";
             setFormLoading7(false);
             await update(); // Updates { data, status } ('useSession')
@@ -758,10 +677,6 @@ const Page = () => {
         if (error !== "") {
             setDeleteConfirmationErrors([error]);
             setDeleteConfirmationHighlighted(true);
-            setTimeout(() => {
-                setDeleteConfirmationErrors([]);
-                setDeleteConfirmationHighlighted(false);
-            }, 5000);
             return;
         }
 
@@ -786,11 +701,6 @@ const Page = () => {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setDeleteAccountOutput([errorMsg]);
             setDeleteAccountOutputColor("red");
-            setTimeout(() => {
-                setDeleteAccountOutput([]);
-                setDeleteConfirmationHighlighted(false);
-                setDeleteConfirmationErrors([]);
-            }, 5000);
             document.body.style.cursor = "default";
             setFormLoading4(false);
             return;
@@ -808,9 +718,9 @@ const Page = () => {
     return (
         <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
 
-            <div className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
                 Account
-            </div>
+            </h1>
 
             <div className="mb-3">
                 <ContentsLinks links={[
@@ -878,13 +788,13 @@ const Page = () => {
                 </button>}
 
                 {imageError && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-600 list-disc">
+                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc">
                         <li className="mx-7">{imageError}</li>
                     </ul>
                 )}
 
                 {imageSuccess && (
-                    <ul className="w-full flex flex-col items-start text-sm text-green-600 list-disc">
+                    <ul className="w-full flex flex-col items-start text-sm text-green-800 list-disc">
                         <li className="mx-7">{imageSuccess}</li>
                     </ul>
                 )}
@@ -901,16 +811,17 @@ const Page = () => {
                 }}
             >
 
-                <div className="flex flex-row justify-center sm:text-lg mx-4 font-bold">
+                <h2 className="flex flex-row justify-center sm:text-lg mx-4 font-bold">
                     Update username:
-                </div>
+                </h2>
 
                 <input
                     type="text"
                     className={`
                         flex flex-row justify-center p-2 mx-4 rounded-md border-2 mt-1
-                        ${usernameHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}
+                        ${usernameHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}
                     `}
+                    aria-label="New username"
                     placeholder="New username"
                     value={newUsername}
                     onChange={
@@ -925,7 +836,7 @@ const Page = () => {
                 />
 
                 {usernameErrors.length > 0 && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-600 list-disc mt-1">
+                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
                         {usernameErrors.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -942,7 +853,7 @@ const Page = () => {
                 </button>
 
                 {updateNameOutput.length > 0 && (
-                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${updateNameOutputColor === "red" ? "text-red-600" : updateNameOutputColor === "green" ? "text-green-600" : "text-black"}`}>
+                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${updateNameOutputColor === "red" ? "text-red-700" : updateNameOutputColor === "green" ? "text-green-800" : "text-black"}`}>
                         {updateNameOutput.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -961,16 +872,17 @@ const Page = () => {
                 }}
             >
 
-                <div className="flex flex-row justify-center sm:text-lg mx-4 font-bold">
+                <h2 className="flex flex-row justify-center sm:text-lg mx-4 font-bold">
                     Update bio:
-                </div>
+                </h2>
 
                 <textarea
                     rows={4}
                     className={`
                         p-2 mx-4 rounded-md border-2 mt-1 resize-y
-                        ${bioHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}
+                        ${bioHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}
                     `}
+                    aria-label="Bio"
                     placeholder="Tell others about yourself"
                     value={bioInput}
                     onChange={
@@ -984,12 +896,12 @@ const Page = () => {
                     }
                 />
 
-                <div className={`mx-4 text-xs text-right ${bioLength > MAX_BIO_LENGTH ? "text-red-600" : "text-stone-600"}`}>
+                <div className={`mx-4 text-xs text-right ${bioLength > MAX_BIO_LENGTH ? "text-red-700" : "text-stone-600"}`}>
                     {bioLength}/{MAX_BIO_LENGTH}
                 </div>
 
                 {bioErrors.length > 0 && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-600 list-disc mt-1">
+                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
                         {bioErrors.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -1019,7 +931,7 @@ const Page = () => {
                 </button>}
 
                 {updateBioOutput.length > 0 && (
-                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${updateBioOutputColor === "red" ? "text-red-600" : updateBioOutputColor === "green" ? "text-green-600" : "text-black"}`}>
+                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${updateBioOutputColor === "red" ? "text-red-700" : updateBioOutputColor === "green" ? "text-green-800" : "text-black"}`}>
                         {updateBioOutput.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -1038,9 +950,9 @@ const Page = () => {
                 }}
             >
 
-                <div className="flex flex-row justify-center sm:text-lg mx-4 font-bold">
+                <h2 className="flex flex-row justify-center sm:text-lg mx-4 font-bold">
                     Update body weight:
-                </div>
+                </h2>
 
                 <div className="flex flex-row justify-center sm:text-lg mx-4">
                     <span className="mr-1">Current body weight:</span>
@@ -1058,8 +970,9 @@ const Page = () => {
                         step="any"
                         className={`
                             grow min-w-0 p-2 rounded-md border-2
-                            ${bodyWeightHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}
+                            ${bodyWeightHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}
                         `}
+                        aria-label={`New body weight (${bodyWeightUnit})`}
                         placeholder={`New body weight (${bodyWeightUnit})`}
                         value={newBodyWeight}
                         onChange={
@@ -1086,7 +999,7 @@ const Page = () => {
                 </div>
 
                 {bodyWeightErrors.length > 0 && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-600 list-disc mt-1">
+                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
                         {bodyWeightErrors.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -1134,7 +1047,7 @@ const Page = () => {
                 </div>
 
                 {updateBodyWeightOutput.length > 0 && (
-                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${updateBodyWeightOutputColor === "red" ? "text-red-600" : updateBodyWeightOutputColor === "green" ? "text-green-600" : "text-black"}`}>
+                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${updateBodyWeightOutputColor === "red" ? "text-red-700" : updateBodyWeightOutputColor === "green" ? "text-green-800" : "text-black"}`}>
                         {updateBodyWeightOutput.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -1153,17 +1066,19 @@ const Page = () => {
                 }}
             >
 
-                <div className="flex flex-row justify-center sm:text-lg mx-4 font-bold mb-1">
+                <h2 className="flex flex-row justify-center sm:text-lg mx-4 font-bold mb-1">
                     Update password:
-                </div>
+                </h2>
 
                 {userHasPassword && <div className="flex flex-row relative mx-4">
 
                     <input
                         type={oldPasswordVisible ? "text" : "password"}
+                        aria-label="Old password"
+                        autoComplete="current-password"
                         className={`
                                             w-full flex justify-center p-2 rounded-md border-2 
-                                            ${oldPasswordHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}
+                                            ${oldPasswordHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}
                                         `}
                         placeholder="Old password"
                         value={oldPassword}
@@ -1181,6 +1096,7 @@ const Page = () => {
                     <button
                         type="button"
                         className="absolute right-2 top-1/2 transform -translate-y-1/2 hover:cursor-pointer rounded-full p-1 scale-125 hover:bg-stone-400 opacity-75"
+                        aria-label={oldPasswordVisible ? "Hide password" : "Show password"}
                         // eslint-disable-next-line @typescript-eslint/no-unused-vars
                         onClick={(e) => setOldPasswordVisible(!oldPasswordVisible)}
                     >
@@ -1190,7 +1106,7 @@ const Page = () => {
                 </div>}
 
                 {oldPasswordErrors.length > 0 && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-600 list-disc mt-1">
+                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
                         {oldPasswordErrors.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -1201,9 +1117,11 @@ const Page = () => {
 
                     <input
                         type={newPasswordVisible ? "text" : "password"}
+                        aria-label="New password"
+                        autoComplete="new-password"
                         className={`
                                             w-full flex justify-center p-2 rounded-md border-2 
-                                            ${newPasswordHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}
+                                            ${newPasswordHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}
                                         `}
                         placeholder="New password"
                         value={newPassword}
@@ -1221,6 +1139,7 @@ const Page = () => {
                     <button
                         type="button"
                         className="absolute right-2 top-1/2 transform -translate-y-1/2 hover:cursor-pointer rounded-full p-1 scale-125 hover:bg-stone-400 opacity-75"
+                        aria-label={newPasswordVisible ? "Hide password" : "Show password"}
                         // eslint-disable-next-line @typescript-eslint/no-unused-vars
                         onClick={(e) => setNewPasswordVisible(!newPasswordVisible)}
                     >
@@ -1230,7 +1149,7 @@ const Page = () => {
                 </div>
 
                 {newPasswordErrors.length > 0 && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-600 list-disc mt-1">
+                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
                         {newPasswordErrors.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -1247,7 +1166,7 @@ const Page = () => {
                 </button>
 
                 {updatePasswordOutput.length > 0 && (
-                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${updatePasswordOutputColor === "red" ? "text-red-600" : updatePasswordOutputColor === "green" ? "text-green-600" : "text-black"}`}>
+                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${updatePasswordOutputColor === "red" ? "text-red-700" : updatePasswordOutputColor === "green" ? "text-green-800" : "text-black"}`}>
                         {updatePasswordOutput.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -1257,7 +1176,7 @@ const Page = () => {
 
                 {userHasPassword &&
                     <Link
-                        className="mx-4 text-blue-600 underline sm:no-underline hover:underline mt-1"
+                        className="mx-4 text-blue-700 underline sm:no-underline hover:underline mt-1"
                         href={`/reset-password/request${email !== "email@address.com" ? "?email=" + encodeURIComponent(email) : ""}`}
                     >
                         Forgot Password?
@@ -1268,9 +1187,9 @@ const Page = () => {
 
             <div id="general-settings" className="scroll-mt-4 flex flex-col mb-3 min-w-[80%]">
 
-                <div className="flex flex-row justify-center sm:text-lg mx-4 font-bold mb-1">
+                <h2 className="flex flex-row justify-center sm:text-lg mx-4 font-bold mb-1">
                     General settings:
-                </div>
+                </h2>
 
                 {/* Saves immediately when toggled */}
                 <div className={`flex flex-row flex-wrap items-center justify-center gap-x-3 mx-4 ${formLoading7 ? "hover:cursor-wait" : ""}`}>
@@ -1284,7 +1203,7 @@ const Page = () => {
                 </div>
 
                 {updateGeneralOutput.length > 0 && (
-                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${updateGeneralOutputColor === "red" ? "text-red-600" : updateGeneralOutputColor === "green" ? "text-green-600" : "text-black"}`}>
+                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${updateGeneralOutputColor === "red" ? "text-red-700" : updateGeneralOutputColor === "green" ? "text-green-800" : "text-black"}`}>
                         {updateGeneralOutput.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -1302,9 +1221,9 @@ const Page = () => {
                 onSubmit={(e) => e.preventDefault()}
             >
 
-                <div className="flex flex-row justify-center sm:text-lg mx-4 font-bold">
+                <h2 className="flex flex-row justify-center sm:text-lg mx-4 font-bold">
                     Privacy settings:
-                </div>
+                </h2>
 
                 {/* 'w-0 min-w-full' fills the section's width without widening it */}
                 <div className="w-0 min-w-full px-4 text-sm text-stone-600">
@@ -1365,7 +1284,7 @@ const Page = () => {
                 })}
 
                 {updatePrivacyOutput.length > 0 && (
-                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${updatePrivacyOutputColor === "red" ? "text-red-600" : updatePrivacyOutputColor === "green" ? "text-green-600" : "text-black"}`}>
+                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${updatePrivacyOutputColor === "red" ? "text-red-700" : updatePrivacyOutputColor === "green" ? "text-green-800" : "text-black"}`}>
                         {updatePrivacyOutput.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -1374,7 +1293,7 @@ const Page = () => {
 
                 {data?.user?.id && (
                     <Link
-                        className="mx-4 text-blue-600 underline sm:no-underline hover:underline mt-1"
+                        className="mx-4 text-blue-700 underline sm:no-underline hover:underline mt-1"
                         href={`/profiles/${data.user.id}`}
                     >
                         View your profile
@@ -1393,9 +1312,9 @@ const Page = () => {
                 }}
             >
 
-                <div className="flex flex-row justify-center sm:text-lg mx-4 font-bold">
+                <h2 className="flex flex-row justify-center sm:text-lg mx-4 font-bold">
                     Delete account:
-                </div>
+                </h2>
 
                 {/* 'w-0 min-w-full' fills the form's width without widening it */}
                 <div className="w-0 min-w-full px-4 text-sm text-stone-600">
@@ -1408,8 +1327,9 @@ const Page = () => {
                     autoComplete="off"
                     className={`
                         flex flex-row justify-center p-2 mx-4 rounded-md border-2 mt-1
-                        ${deleteConfirmationHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}
+                        ${deleteConfirmationHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}
                     `}
+                    aria-label={hasUsername ? "Username" : "Email address"}
                     placeholder={hasUsername ? "Username" : "Email address"}
                     value={deleteConfirmation}
                     onChange={
@@ -1424,7 +1344,7 @@ const Page = () => {
                 />
 
                 {deleteConfirmationErrors.length > 0 && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-600 list-disc mt-1">
+                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
                         {deleteConfirmationErrors.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
@@ -1441,7 +1361,7 @@ const Page = () => {
                 </button>
 
                 {deleteAccountOutput.length > 0 && (
-                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${deleteAccountOutputColor === "red" ? "text-red-600" : deleteAccountOutputColor === "green" ? "text-green-600" : "text-black"}`}>
+                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${deleteAccountOutputColor === "red" ? "text-red-700" : deleteAccountOutputColor === "green" ? "text-green-800" : "text-black"}`}>
                         {deleteAccountOutput.map((error, i) => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}

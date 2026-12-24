@@ -1,5 +1,23 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { prisma } from "@/lib/prisma";
 import ProfileContent from "./ProfileContent";
+
+// Uses the username as the title. Only public profiles are named, so a private profile's existence isn't revealed.
+export async function generateMetadata({ params }: PageProps<'/profiles/[id]'>): Promise<Metadata> {
+    const { id } = await params;
+    try {
+        const user = await prisma.user.findFirst({
+            where: { id, profilePublic: true },
+            select: { name: true },
+        });
+        return { title: user?.name ?? "Profile" };
+    }
+    catch {
+        // The page itself displays an error if the server has a problem
+        return { title: "Profile" };
+    }
+}
 
 // 'ProfileContent' uses 'useSearchParams', so it must be wrapped in Suspense
 export default function ProfilePage() {

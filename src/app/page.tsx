@@ -5,9 +5,9 @@ const Page = () => {
     return (
         <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
 
-            <div className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
                 Welcome to LoganLifts
-            </div>
+            </h1>
 
             <div className="flex flex-row items-center justify-center gap-2 sm:text-lg mx-4 mb-2 p-1 pr-2 rounded-md border-2 border-black bg-gray-300">
                 <Wrench />
@@ -15,12 +15,12 @@ const Page = () => {
             </div>
 
             <div className="sm:text-lg mx-4 mb-2">
-                All-in-one lifting platform. Track lifts, view PR&apos;s, and plan your next workout all in one spot!
+                All-in-one lifting platform. Track lifts, view PR&apos;s, and estimate your one-rep max all in one spot!
             </div>
 
-            <div className="flex flex-row justify-center text-lg sm:text-xl font-semibold mb-2">
+            <h2 className="flex flex-row justify-center text-lg sm:text-xl font-semibold mb-2">
                 Available Tools
-            </div>
+            </h2>
 
             <Link
                 href="/calculator"

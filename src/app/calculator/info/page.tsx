@@ -68,9 +68,9 @@ const Page = () => {
     return (
         <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw] sm:max-w-4xl">
 
-            <div className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
                 Calculation Info & Formulae
-            </div>
+            </h1>
 
             <Link
                 href="/calculator"

@@ -332,9 +332,9 @@ const ExerciseImporter = () => {
     return (
         <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]">
 
-            <div className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
                 Bulk input exercises
-            </div>
+            </h1>
 
             <Link
                 href="/admin/exercises"
@@ -396,13 +396,13 @@ const ExerciseImporter = () => {
                     <p className="mx-4 mt-2 text-left text-sm text-stone-600">Loading existing exercises...</p>
                 )}
                 {exercisesError !== "" && (
-                    <p className="mx-4 mt-2 text-left text-sm text-red-600">
+                    <p className="mx-4 mt-2 text-left text-sm text-red-700">
                         Couldn&apos;t load existing exercises, so they won&apos;t be marked in the preview (they&apos;re still skipped when importing): {exercisesError}
                     </p>
                 )}
 
                 {parseError !== "" && (
-                    <ul className="w-full flex flex-col items-start text-sm list-disc mt-1 text-red-600">
+                    <ul className="w-full flex flex-col items-start text-sm list-disc mt-1 text-red-700">
                         <li className="mx-7 text-left">{parseError}</li>
                     </ul>
                 )}
@@ -436,7 +436,7 @@ const ExerciseImporter = () => {
                 </div>
 
                 {output.length > 0 && (
-                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${outputColor === "red" ? "text-red-600" : outputColor === "green" ? "text-green-600" : "text-black"}`}>
+                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${outputColor === "red" ? "text-red-700" : outputColor === "green" ? "text-green-800" : "text-black"}`}>
                         {output.map((line, i) => {
                             return <li key={i} className="mx-7 text-left">{line}</li>
                         })}
@@ -502,7 +502,7 @@ const ExerciseImporter = () => {
                                 </>}
 
                                 {row.errors.length > 0 && (
-                                    <ul className="w-full flex flex-col items-start text-sm list-disc mt-1 text-red-600">
+                                    <ul className="w-full flex flex-col items-start text-sm list-disc mt-1 text-red-700">
                                         {row.errors.map((error, j) => {
                                             return <li key={j} className="mx-4 text-left">{error}</li>
                                         })}

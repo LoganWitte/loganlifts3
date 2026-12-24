@@ -160,9 +160,9 @@ const Page = () => {
     return (
         <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]">
 
-            <div className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
                 Moderate exercises
-            </div>
+            </h1>
 
             {/* Bulk input link */}
             <Link
@@ -235,7 +235,7 @@ const Page = () => {
             </div>
 
             {actionOutput !== "" && (
-                <ul className="w-full flex flex-col items-start text-sm list-disc mt-2 text-green-600">
+                <ul className="w-full flex flex-col items-start text-sm list-disc mt-2 text-green-800">
                     <li className="mx-7 text-left">{actionOutput}</li>
                 </ul>
             )}
@@ -247,7 +247,7 @@ const Page = () => {
                         Loading exercises...
                     </p>
                 ) : fetchError !== "" ? (
-                    <p className="text-center text-sm text-red-600">
+                    <p className="text-center text-sm text-red-700">
                         {fetchError}
                     </p>
                 ) : filteredExercises.length === 0 ? (

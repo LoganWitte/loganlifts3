@@ -173,7 +173,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
 
             {/* Exercise info */}
             <div className="flex flex-row flex-wrap items-center justify-center gap-1 mb-1">
-                <span className="text-xl sm:text-2xl font-semibold mr-1">{exercise.name}</span>
+                <h1 className="text-xl sm:text-2xl font-semibold mr-1">{exercise.name}</h1>
                 {isOwned && <StatusLabel label="Custom" color="orange" />}
                 {isOwned && exercise.isSuggested && <StatusLabel label="Suggested" color="green" />}
                 {isOwned && exercise.isRejected && <StatusLabel label="Rejected" color="red" />}
@@ -332,13 +332,13 @@ const ExerciseContent = () => {
                         Loading...
                     </div>
                 ) : exercises === null ? (
-                    <div className="flex flex-row justify-center text-sm text-red-600 mx-4 mb-2">
+                    <div className="flex flex-row justify-center text-sm text-red-700 mx-4 mb-2">
                         {error}
                     </div>
                 ) : <>
-                    <div className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
+                    <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
                         Exercise not found
-                    </div>
+                    </h1>
                     <div className="flex flex-row justify-center sm:text-lg mx-4 mb-2">
                         {status === "authenticated"
                             ? "This exercise doesn't exist, or isn't available to you."
@@ -347,7 +347,7 @@ const ExerciseContent = () => {
                 </>}
                 <Link
                     href={browseHref}
-                    className="text-blue-600 underline sm:no-underline hover:underline"
+                    className="text-blue-700 underline sm:no-underline hover:underline"
                 >
                     Back to exercises
                 </Link>

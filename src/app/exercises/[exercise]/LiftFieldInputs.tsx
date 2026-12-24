@@ -90,7 +90,7 @@ const FieldErrors = ({ errors }: { errors: string[] }) => {
     if (errors.length === 0) return null;
     return (
         // 'w-0 min-w-full' fills the row's width without widening it
-        <ul className="w-0 min-w-full flex flex-col items-start text-sm text-red-600 list-disc">
+        <ul className="w-0 min-w-full flex flex-col items-start text-sm text-red-700 list-disc">
             {errors.map((error, i) => {
                 return <li key={i} className="ml-5 text-left">{error}</li>
             })}
@@ -156,7 +156,7 @@ const LiftFieldInputs = ({ values, setValues, errors, setErrors, weightCoefficie
     const displayed = (pounds: number | undefined) => pounds === undefined ? "" : toDisplayWeight(pounds, useKgs);
     // Matches inputs elsewhere in this project (e.g. '/calculator')
     const inputClass = (hasErrors: boolean) =>
-        `w-full p-2 rounded-md border-2 bg-white ${hasErrors ? "border-red-600 text-red-600" : "border-black text-black"}`;
+        `w-full p-2 rounded-md border-2 bg-white ${hasErrors ? "border-red-600 text-red-700" : "border-black text-black"}`;
     const labelClass = "font-semibold sm:text-lg";
 
     return (

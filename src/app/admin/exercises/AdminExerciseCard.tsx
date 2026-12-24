@@ -278,7 +278,7 @@ const AdminExerciseCard = ({ exercise, tab, onUpdated, onDeleted }: AdminExercis
             </div>
 
             {output.length > 0 && (
-                <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${outputColor === "red" ? "text-red-600" : outputColor === "green" ? "text-green-600" : "text-black"}`}>
+                <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${outputColor === "red" ? "text-red-700" : outputColor === "green" ? "text-green-800" : "text-black"}`}>
                     {output.map((line, i) => {
                         return <li key={i} className="mx-4 text-left">{line}</li>
                     })}

@@ -103,9 +103,9 @@ const Page = () => {
     return (
         <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
 
-            <div className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
                 Create exercise
-            </div>
+            </h1>
 
             <form
                 className="flex flex-col mb-3 w-full"
@@ -175,7 +175,7 @@ const Page = () => {
                 </button>
 
                 {createOutput.length > 0 && (
-                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${createOutputColor === "red" ? "text-red-600" : createOutputColor === "green" ? "text-green-600" : "text-black"}`}>
+                    <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${createOutputColor === "red" ? "text-red-700" : createOutputColor === "green" ? "text-green-800" : "text-black"}`}>
                         {createOutput.map((output, i) => {
                             return <li key={i} className="mx-7 text-left">{output}</li>
                         })}

@@ -212,7 +212,7 @@ const LiftRow = ({ lift, weightCoefficient, useKgs, accountBodyWeight, onUseInTa
             </div>
 
             {output.length > 0 && (
-                <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${outputColor === "red" ? "text-red-600" : outputColor === "green" ? "text-green-600" : "text-black"}`}>
+                <ul className={`w-full flex flex-col items-start text-sm list-disc mt-1 ${outputColor === "red" ? "text-red-700" : outputColor === "green" ? "text-green-800" : "text-black"}`}>
                     {output.map((line, i) => {
                         return <li key={i} className="ml-5 text-left">{line}</li>
                     })}
@@ -269,15 +269,17 @@ const LiftHistory = ({ lifts, error, weightCoefficient, useKgs, accountBodyWeigh
             <div className="w-full flex flex-col items-center p-3 rounded-md border-2 border-black bg-white">
 
                 {/* Matches 'Equivalent Lifts' */}
-                <button
-                    type="button"
-                    aria-expanded={expanded}
-                    className="text-lg sm:text-xl font-semibold flex items-center hover:bg-stone-200 px-2 py-1 rounded-md hover:cursor-pointer"
-                    onClick={() => setExpanded(!expanded)}
-                >
-                    Previous Lifts{lifts !== null && ` (${lifts.length})`}
-                    <ArrowDown className={`ml-1 transition-[rotate] duration-300 ease-in-out ${expanded && "-rotate-180"}`} />
-                </button>
+                <h2>
+                    <button
+                        type="button"
+                        aria-expanded={expanded}
+                        className="text-lg sm:text-xl font-semibold flex items-center hover:bg-stone-200 px-2 py-1 rounded-md hover:cursor-pointer"
+                        onClick={() => setExpanded(!expanded)}
+                    >
+                        Previous Lifts{lifts !== null && ` (${lifts.length})`}
+                        <ArrowDown className={`ml-1 transition-[rotate] duration-300 ease-in-out ${expanded && "-rotate-180"}`} />
+                    </button>
+                </h2>
 
                 {/* Hidden rather than unmounted while closed, so edits in progress aren't lost */}
                 <div className={`w-full flex-col items-center ${expanded ? "flex" : "hidden"}`}>
@@ -287,7 +289,7 @@ const LiftHistory = ({ lifts, error, weightCoefficient, useKgs, accountBodyWeigh
 
                     <div className="w-full max-h-128 overflow-y-auto flex flex-col gap-2 border-2 border-black p-2">
                         {error !== "" ? (
-                            <p className="py-2 text-center text-sm text-red-600">{error}</p>
+                            <p className="py-2 text-center text-sm text-red-700">{error}</p>
                         ) : lifts === null ? (
                             <p className="py-2 text-center text-sm text-stone-600">Loading lifts...</p>
                         ) : lifts.length === 0 ? (

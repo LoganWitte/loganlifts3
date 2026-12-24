@@ -41,10 +41,6 @@ const Page = () => {
             setSubmitResponse("Missing email address.");
             setEmailHighlighted(true);
             setResponseIsError(true);
-            setTimeout(() => {
-                setSubmitResponse("");
-                setEmailHighlighted(false);
-            }, 5000);
             document.body.style.cursor = "default";
 
             setFormLoading(false);
@@ -54,10 +50,6 @@ const Page = () => {
             setSubmitResponse("Invalid email address.");
             setEmailHighlighted(true);
             setResponseIsError(true);
-            setTimeout(() => {
-                setSubmitResponse("");
-                setEmailHighlighted(false);
-            }, 5000);
             document.body.style.cursor = "default";
 
             setFormLoading(false);
@@ -79,18 +71,10 @@ const Page = () => {
             setSubmitResponse("Success! If an account exists with this email address, a link will be sent shortly.");
             setEmail("");
             setResponseIsError(false);
-            setTimeout(() => {
-                setSubmitResponse("");
-                setEmailHighlighted(false);
-            }, 3000);
         }
         else {
             setSubmitResponse("Error: " + (result.data.error ?? "Something went wrong. Try again later."));
             setResponseIsError(true);
-            setTimeout(() => {
-                setSubmitResponse("");
-                setEmailHighlighted(false);
-            }, 5000);
         }
 
         // Loading finish
@@ -113,14 +97,15 @@ const Page = () => {
 
     return (
         <div className="flex flex-col p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
-            <div className="flex flex-row justify-center text-2xl font-semibold mb-2">
+            <h1 className="flex flex-row justify-center text-2xl font-semibold mb-2">
                 Verify Email
-            </div>
+            </h1>
             <div className="flex flex-row justify-center text-lg mx-4 mb-2">
                 Enter your email address below and we&apos;ll send you a link to verify your email.
             </div>
             <form
                 className="flex flex-col"
+                noValidate // The field is checked by the submit handler, which displays its own errors
                 onSubmit={(e) => {
                     e.preventDefault();
                     if (formLoading) return;
@@ -129,8 +114,10 @@ const Page = () => {
             >
                 <input
                     ref={emailInputRef}
-                    type="text"
-                    className={`flex flex-row justify-center p-2 mx-4 mt-2 rounded-md border-2 ${emailHighlighted ? "border-red-600 text-red-600" : "border-black text-black"}`}
+                    type="email"
+                    aria-label="Email"
+                    autoComplete="email"
+                    className={`flex flex-row justify-center p-2 mx-4 mt-2 rounded-md border-2 ${emailHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}`}
                     placeholder="Email"
                     value={email}
                     onChange={
@@ -153,7 +140,7 @@ const Page = () => {
 
                 {submitResponse && (
                     <div className={`flex flex-col items-center justify-center text-sm mx-4 mt-1 mb-3 text-center 
-                                    ${responseIsError ? "text-red-600" : "text-green-600"}`}>
+                                    ${responseIsError ? "text-red-700" : "text-green-800"}`}>
                         {submitResponse}
                     </div>
                 )}

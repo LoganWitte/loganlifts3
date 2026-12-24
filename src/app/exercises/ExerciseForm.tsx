@@ -82,7 +82,7 @@ interface ExerciseFormProps {
 const FieldErrors = ({ errors }: { errors: string[] }) => {
     if (errors.length === 0) return null;
     return (
-        <ul className="w-full flex flex-col items-start text-sm text-red-600 list-disc mt-1">
+        <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
             {errors.map((error, i) => {
                 return <li key={i} className="mx-7 text-left">{error}</li>
             })}
@@ -170,7 +170,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
                 maxLength={MAX_EXERCISE_NAME_LENGTH}
                 className={`
                     flex flex-row justify-center p-2 mx-4 rounded-md border-2 mt-1
-                    ${errors.name.length > 0 ? "border-red-600 text-red-600" : "border-black text-black"}
+                    ${errors.name.length > 0 ? "border-red-600 text-red-700" : "border-black text-black"}
                 `}
                 placeholder="e.g. Incline Dumbbell Press"
                 value={values.name}
@@ -188,7 +188,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
                 id="exercise-category"
                 className={`
                     flex flex-row justify-center p-2 mx-4 rounded-md border-2 mt-1 bg-white hover:cursor-pointer
-                    ${errors.category.length > 0 ? "border-red-600 text-red-600" : "border-black text-black"}
+                    ${errors.category.length > 0 ? "border-red-600 text-red-700" : "border-black text-black"}
                 `}
                 value={values.category}
                 onChange={(e) => handleCategoryChange(e.target.value as Category | "")}
@@ -310,7 +310,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
                     flex flex-row justify-center p-2 mx-4 rounded-md border-2 mt-1
                     ${!coefficientEnabled
                         ? "border-stone-400 bg-slate-300 text-stone-500 hover:cursor-not-allowed"
-                        : errors.weightCoefficient.length > 0 ? "border-red-600 text-red-600 bg-white" : "border-black text-black bg-white"}
+                        : errors.weightCoefficient.length > 0 ? "border-red-600 text-red-700 bg-white" : "border-black text-black bg-white"}
                 `}
                 placeholder={coefficientEnabled ? "Optional, e.g. 1 for pull-ups" : "Only for bodyweight exercises"}
                 value={values.weightCoefficient}
@@ -336,7 +336,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
                 maxLength={MAX_EXERCISE_DESCRIPTION_LENGTH}
                 className={`
                     p-2 mx-4 rounded-md border-2 mt-1 resize-y
-                    ${errors.description.length > 0 ? "border-red-600 text-red-600" : "border-black text-black"}
+                    ${errors.description.length > 0 ? "border-red-600 text-red-700" : "border-black text-black"}
                 `}
                 placeholder="Optional: setup, form cues, or variations"
                 value={values.description}

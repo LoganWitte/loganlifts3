@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import ExerciseBrowser from "./ExerciseBrowser";
+
+export const metadata: Metadata = { title: "Exercises" };
 
 // 'ExerciseBrowser' uses 'useSearchParams', so it must be wrapped in Suspense
 export default function ExercisesPage() {

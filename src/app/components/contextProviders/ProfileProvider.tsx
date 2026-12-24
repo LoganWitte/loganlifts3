@@ -31,6 +31,9 @@ type ProfileContextValue = {
     // Single profiles. 'getProfileEntry' returns an empty entry for profiles not fetched yet (or while the session loads).
     getProfileEntry: (id: string) => ProfileEntry,
     refreshProfile: (id: string) => void,
+    // Link to '/profiles' with the filters & page last used there, so profile pages can link back to the same results
+    browseHref: string,
+    setBrowseHref: (href: string) => void,
 };
 
 const ProfileContext = createContext<ProfileContextValue | null>(null);
@@ -42,6 +45,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
     const [profiles, setProfiles] = useState<PublicProfileSummary[] | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState("");
+    const [browseHref, setBrowseHref] = useState("/profiles");
 
     // Single profiles, keyed by 'viewer|id' (see 'entryKey')
     const [entries, setEntries] = useState<Record<string, ProfileEntry>>({});
@@ -126,7 +130,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
     }, [viewer]);
 
     return (
-        <ProfileContext.Provider value={{ profiles, isLoading, error, refreshProfiles, getProfileEntry, refreshProfile }}>
+        <ProfileContext.Provider value={{ profiles, isLoading, error, refreshProfiles, getProfileEntry, refreshProfile, browseHref, setBrowseHref }}>
             {children}
         </ProfileContext.Provider>
     );

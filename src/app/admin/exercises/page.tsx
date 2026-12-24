@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import AdminExerciseBrowser from "./AdminExerciseBrowser";
+
+export const metadata: Metadata = { title: "Moderate exercises" };
 
 // 'AdminExerciseBrowser' uses 'useSearchParams', so it must be wrapped in Suspense
 // Admin access to this page is enforced by middleware

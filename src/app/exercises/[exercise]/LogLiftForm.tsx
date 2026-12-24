@@ -122,7 +122,7 @@ const LogLiftForm = ({
         >
             <div className="w-full flex flex-col items-center p-3 rounded-md border-2 border-black bg-white">
 
-                <div className="text-lg sm:text-xl font-semibold mb-2">Log a lift</div>
+                <h2 className="text-lg sm:text-xl font-semibold mb-2">Log a lift</h2>
 
                 <LiftFieldInputs
                     values={values}
@@ -185,7 +185,7 @@ const LogLiftForm = ({
                     </div>
 
                     {logOutput.length > 0 && (
-                        <ul className={`w-0 min-w-full flex flex-col items-center text-sm mt-1 ${logOutputColor === "red" ? "text-red-600" : logOutputColor === "green" ? "text-green-600" : "text-black"}`}>
+                        <ul className={`w-0 min-w-full flex flex-col items-center text-sm mt-1 ${logOutputColor === "red" ? "text-red-700" : logOutputColor === "green" ? "text-green-800" : "text-black"}`}>
                             {logOutput.map((output, i) => {
                                 return <li key={i} className="mx-4">{output}</li>
                             })}
