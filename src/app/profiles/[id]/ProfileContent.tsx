@@ -7,6 +7,7 @@ import { useParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { ArrowDown } from 'lucide-react';
 import type { PublicLift } from '@/lib/models';
+import { getProfilePhotoLoader } from '@/lib/profilePhotoLoader';
 import UnitToggle from '@/app/components/UnitToggle';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
 import { formatLiftTime, formatWeight } from '@/app/exercises/[exercise]/liftDisplay';
@@ -250,6 +251,7 @@ const ProfileContent = () => {
             <div className="flex flex-col items-center mx-4 mb-2 gap-1">
                 <Image
                     className="border border-black"
+                    loader={getProfilePhotoLoader(profile.image)}
                     src={profile.image ?? "/default_avatar.webp"}
                     alt={profile.image !== null ? `${profile.name}'s profile image` : "Blank profile image"}
                     width={150}

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import type { PublicProfileSummary } from '@/lib/models';
+import { getProfilePhotoLoader } from '@/lib/profilePhotoLoader';
 
 // e.g. "Member since Oct 2, 2026"
 export function formatMemberSince(createdAt: string): string {
@@ -23,6 +24,7 @@ const ProfileCard = ({ profile }: { profile: PublicProfileSummary }) => {
         >
             <Image
                 className="shrink-0 border border-black rounded-md"
+                loader={getProfilePhotoLoader(profile.image)}
                 src={profile.image ?? "/default_avatar.webp"}
                 alt={profile.image !== null ? `${profile.name}'s profile image` : "Blank profile image"}
                 width={64}

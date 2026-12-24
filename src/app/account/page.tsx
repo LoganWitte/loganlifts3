@@ -8,6 +8,7 @@ import { checkBio, checkPassword, checkUsername, normalizeBio } from "@/lib/cred
 import { MAX_BIO_LENGTH, MAX_BODY_WEIGHT } from "@/lib/constants";
 import type { PrivacySettings } from "@/lib/models";
 import { kgsToPounds, poundsToKgs } from "@/lib/formulas";
+import { getProfilePhotoLoader } from "@/lib/profilePhotoLoader";
 import Link from 'next/link';
 import ContentsLinks from "@/app/components/ContentsLinks";
 import UnitToggle from "@/app/components/UnitToggle";
@@ -831,6 +832,7 @@ const Page = () => {
 
                 <Image
                     className="border-2 border-black"
+                    loader={getProfilePhotoLoader(imageURL)}
                     src={imageURL !== undefined ? imageURL : "/default_avatar.webp"}
                     alt={imageURL !== undefined ? "User's profile image" : "Blank profile image"}
                     width={300}
