@@ -1,5 +1,5 @@
 import { auth } from '@/auth';
-import { isUniqueError } from '@/lib/accountServer';
+import { getNoUserResponse, isUniqueError } from '@/lib/accountServer';
 import { checkUsername } from '@/lib/credentialChecks';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server';
 export async function POST(req: Request) {
     const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+        return getNoUserResponse(session);
     }
 
     const { newUsername: rawUsername } = await req.json();

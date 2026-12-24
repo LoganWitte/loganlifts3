@@ -8,6 +8,10 @@ export const proxy = auth((req) => {
     const { pathname, search } = req.nextUrl;
     const session = req.auth;
 
+    // The session couldn't be checked (see 'getUnavailableSession' in auth.ts), so the user may still be signed in.
+    // These pages don't contain private data themselves, as it's loaded from the API routes, which do their own checks.
+    if (session?.unavailable) return NextResponse.next();
+
     // Redirects signed-out users from account pages to login page, returning after signing in
     if (pathname.startsWith('/account') && !session?.user) {
         return NextResponse.redirect(new URL(withSignInRedirect('/login', pathname + search), req.nextUrl.origin));

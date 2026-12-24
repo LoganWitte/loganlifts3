@@ -2,6 +2,7 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { deleteProfilePhoto } from '@/lib/profilePhotoServer';
 import { NextResponse } from 'next/server';
+import { getNoUserResponse } from '@/lib/accountServer';
 
 // Permanently deletes the user's account. Used by the 'Delete account' form in '/account'.
 // - confirmUsername: must exactly match the user's username (or their email, if they have no username).
@@ -13,7 +14,7 @@ import { NextResponse } from 'next/server';
 export async function POST(req: Request) {
     const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+        return getNoUserResponse(session);
     }
 
     const { confirmUsername } = await req.json();

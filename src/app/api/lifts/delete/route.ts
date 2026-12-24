@@ -1,12 +1,13 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { getNoUserResponse } from '@/lib/accountServer';
 
 // Deletes one of the user's lifts. The user's account body weight is not changed.
 export async function POST(req: Request) {
     const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+        return getNoUserResponse(session);
     }
 
     const { id } = await req.json();

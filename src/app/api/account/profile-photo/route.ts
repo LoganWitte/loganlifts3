@@ -2,11 +2,12 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { deleteProfilePhoto, uploadProfilePhoto } from '@/lib/profilePhotoServer';
 import { NextResponse } from 'next/server';
+import { getNoUserResponse } from '@/lib/accountServer';
 
 export async function POST(req: Request) {
     const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+        return getNoUserResponse(session);
     }
 
     const formData = await req.formData();
@@ -75,7 +76,7 @@ export async function POST(req: Request) {
 export async function DELETE() {
     const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+        return getNoUserResponse(session);
     }
 
     try {

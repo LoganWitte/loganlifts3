@@ -1,4 +1,4 @@
-import NextAuth, { CredentialsSignin, type NextAuthConfig } from 'next-auth';
+import NextAuth, { CredentialsSignin, type NextAuthConfig, type Session } from 'next-auth';
 import Google from 'next-auth/providers/google';
 import GitHub from 'next-auth/providers/github';
 import Credentials from 'next-auth/providers/credentials';
@@ -54,6 +54,13 @@ async function getUniqueName(baseName: string): Promise<string> {
     }
 
     return name;
+}
+
+// Returned in place of the session when it can't be checked, as the database can't be reached. Has no user, so nothing
+// treats it as signed in, but the session cookie is kept (Auth.js deletes it if a callback throws an error).
+// 'user' must be present, as 'auth()' would otherwise fill it in from the token.
+function getUnavailableSession(expires: string): Session {
+    return { expires, unavailable: true, user: undefined } as unknown as Session;
 }
 
 const prismaAdapter = PrismaAdapter(prisma);
@@ -158,10 +165,19 @@ const config = {
                 return token;
             }
 
-            const user = await prisma.user.findUnique({
-                where: { id: token.sub },
-                select: { sessionsValidFrom: true, keptSessionId: true },
-            });
+            let user;
+            try {
+                user = await prisma.user.findUnique({
+                    where: { id: token.sub },
+                    select: { sessionsValidFrom: true, keptSessionId: true },
+                });
+            } catch (error) {
+                // Keeps the token, and 'session' below returns 'getUnavailableSession'
+                console.error('Session check error:', error);
+                token.unavailable = true;
+                return token;
+            }
+            delete token.unavailable;
 
             // Returning null signs this device out: the account was deleted, or its password was changed on another device
             if (!user) return null;
@@ -172,9 +188,11 @@ const config = {
             return token;
         },
         async session({ session, token }) {
+            if (token.unavailable) return getUnavailableSession(session.expires);
+
             if (session.user && token.sub) {
                 // Fetch updated user data from database
-                const user = await prisma.user.findUnique({
+                const userQuery = prisma.user.findUnique({
                     where: { id: token.sub },
                     select: {
                         password: true,
@@ -193,6 +211,14 @@ const config = {
                         prefersKgs: true,
                     },
                 });
+
+                let user;
+                try {
+                    user = await userQuery;
+                } catch (error) {
+                    console.error('Session data error:', error);
+                    return getUnavailableSession(session.expires);
+                }
 
                 session.user.id = token.sub; // Used to link to the user's own profile ('/profiles/[id]')
                 session.user.hasPassword = !!user?.password;

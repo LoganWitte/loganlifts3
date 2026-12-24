@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { getNoUserResponse } from '@/lib/accountServer';
 import { serializeExercise } from '@/lib/exerciseServer';
 
 // Fetches all exercises available to the current user, sorted alphabetically by name.
@@ -9,6 +10,8 @@ import { serializeExercise } from '@/lib/exerciseServer';
 // Lifts are not included, as this route is used for browsing exercises.
 export async function GET() {
     const session = await auth();
+    // Otherwise, a signed-in user's own exercises would be missing
+    if (session?.unavailable) return getNoUserResponse(session);
 
     let userId: string | null = null;
     if (session?.user?.email) {

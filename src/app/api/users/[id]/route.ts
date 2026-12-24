@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { getNoUserResponse } from '@/lib/accountServer';
 import {
     PUBLIC_LIFT_SELECT,
     PUBLIC_LIFT_WHERE,
@@ -18,6 +19,8 @@ export async function GET(_req: Request, ctx: RouteContext<'/api/users/[id]'>) {
 
     // 'session.user.id' is set from the token in 'auth.ts', so no extra lookup is needed
     const session = await auth();
+    // Otherwise, the owner of a private profile would be told it doesn't exist
+    if (session?.unavailable) return getNoUserResponse(session);
     const viewerId = session?.user?.id ?? null;
 
     const user = await prisma.user.findUnique({

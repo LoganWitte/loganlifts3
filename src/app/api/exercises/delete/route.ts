@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { getNoUserResponse } from '@/lib/accountServer';
 
 // Deletes an exercise, cascading to all lifts logged with it.
 // The frontend must warn users / admins about this before calling this route.
@@ -9,7 +10,7 @@ import { NextResponse } from 'next/server';
 export async function POST(req: Request) {
     const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+        return getNoUserResponse(session);
     }
 
     const { id } = await req.json();

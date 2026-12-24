@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { getNoUserResponse } from '@/lib/accountServer';
 import type { UpdateUnitPreferenceRequest } from '@/lib/models';
 
 // Updates the user's preferred unit (User 'prefersKgs'). Used by the 'General settings' section in '/account'.
@@ -9,7 +10,7 @@ import type { UpdateUnitPreferenceRequest } from '@/lib/models';
 export async function POST(req: Request) {
     const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+        return getNoUserResponse(session);
     }
 
     const body: Partial<UpdateUnitPreferenceRequest> = await req.json();

@@ -4,6 +4,7 @@ declare module 'next-auth' {
     interface Session {
         provider?: string;
         sessionId?: string; // Identifies this sign-in, so it can be kept when signing out other devices
+        unavailable?: boolean; // The session couldn't be checked, so 'user' is missing (see 'getUnavailableSession' in auth.ts)
         user: {
             hasPassword?: boolean;
             isAdmin: boolean;
@@ -25,5 +26,6 @@ declare module 'next-auth/jwt' {
         provider?: string;
         sessionId?: string;
         signedInAt?: number; // Milliseconds
+        unavailable?: boolean;
     }
 }

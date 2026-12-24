@@ -4,6 +4,7 @@ import { ExerciseProvider } from '@/app/components/contextProviders/ExerciseProv
 import { LiftProvider } from '@/app/components/contextProviders/LiftProvider';
 import { ProfileProvider } from '@/app/components/contextProviders/ProfileProvider';
 import { UnitProvider } from '@/app/components/contextProviders/UnitProvider';
+import SessionRefresher from '@/app/components/SessionRefresher';
 
 interface ProvidersProps {
     children: React.ReactNode;
@@ -11,7 +12,8 @@ interface ProvidersProps {
 
 export function Providers({ children }: ProvidersProps) {
     return (
-        <SessionProvider>
+        <SessionProvider refetchOnWindowFocus={false}>
+            <SessionRefresher />
             <UnitProvider>
                 <ExerciseProvider>
                     <LiftProvider>

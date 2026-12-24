@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { getNoUserResponse } from '@/lib/accountServer';
 import { serializeExercise } from '@/lib/exerciseServer';
 
 // Admin only. Fetches exercises for admin moderation (used by '/admin/exercises'), oldest first:
@@ -11,7 +12,7 @@ import { serializeExercise } from '@/lib/exerciseServer';
 export async function GET() {
     const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+        return getNoUserResponse(session);
     }
 
     const user = await prisma.user.findUnique({

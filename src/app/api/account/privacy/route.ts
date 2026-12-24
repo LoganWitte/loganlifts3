@@ -2,6 +2,7 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { deleteProfilePhoto, moveProfilePhoto } from '@/lib/profilePhotoServer';
 import { NextResponse } from 'next/server';
+import { getNoUserResponse } from '@/lib/accountServer';
 import { PRIVACY_SETTING_KEYS, type UpdatePrivacyRequest } from '@/lib/models';
 
 // Gives the user's photo a new address. Returns whether it succeeded.
@@ -34,7 +35,7 @@ async function changePhotoAddress(userId: string, oldUrl: string): Promise<boole
 export async function POST(req: Request) {
     const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+        return getNoUserResponse(session);
     }
 
     const body = await req.json();

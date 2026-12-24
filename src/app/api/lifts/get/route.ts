@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { getNoUserResponse } from '@/lib/accountServer';
 
 // Fetches all of the user's lifts for a given exercise, oldest first.
 // Usage: GET '/api/lifts/get?exerciseId=<id>'
@@ -8,7 +9,7 @@ import { NextResponse } from 'next/server';
 export async function GET(req: Request) {
     const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+        return getNoUserResponse(session);
     }
 
     const exerciseId = new URL(req.url).searchParams.get('exerciseId');

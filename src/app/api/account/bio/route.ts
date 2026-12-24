@@ -2,6 +2,7 @@ import { auth } from '@/auth';
 import { checkBio, normalizeBio } from '@/lib/credentialChecks';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { getNoUserResponse } from '@/lib/accountServer';
 
 // Updates the user's bio. Used by the 'Update bio' form in '/account'.
 // - bio: string, validated with 'checkBio' and saved after 'normalizeBio'. An empty bio (or null) removes it, like DELETE.
@@ -9,7 +10,7 @@ import { NextResponse } from 'next/server';
 export async function POST(req: Request) {
     const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+        return getNoUserResponse(session);
     }
 
     const { bio } = await req.json();
@@ -51,7 +52,7 @@ export async function POST(req: Request) {
 export async function DELETE() {
     const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+        return getNoUserResponse(session);
     }
 
     const user = await prisma.user.findUnique({
