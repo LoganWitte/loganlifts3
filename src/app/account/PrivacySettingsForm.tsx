@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { useSession } from 'next-auth/react';
 import { useState } from 'react';
@@ -12,15 +12,14 @@ import FormOutput from './FormOutput';
 
 // Settings which only apply while the profile is public, as [setting, label, start of the message after saving]
 const PUBLIC_SETTINGS = [
-    ["profilePhotoPublic", "Make profile photo public", "Profile photo is"],
-    ["bioPublic", "Make bio public", "Bio is"],
-    ["bodyWeightPublic", "Make body weight public", "Body weight is"],
-    ["liftsPublic", "Make lifts public", "Lifts are"],
+    ['profilePhotoPublic', 'Make profile photo public', 'Profile photo is'],
+    ['bioPublic', 'Make bio public', 'Bio is'],
+    ['bodyWeightPublic', 'Make body weight public', 'Body weight is'],
+    ['liftsPublic', 'Make lifts public', 'Lifts are'],
 ] as const;
 
 // 'Privacy settings' section of '/account'
 const PrivacySettingsForm = () => {
-
     const { data: session, update } = useSession();
     const user = session?.user;
     const hasUsername: boolean = !!user?.name;
@@ -45,7 +44,6 @@ const PrivacySettingsForm = () => {
     // Sends privacy setting changes to '/api/account/privacy', displaying the result
     // The new values are shown immediately, reverting if saving fails
     async function handleChange(changes: Partial<PrivacySettings>, successMessage: string) {
-
         const previous = current;
         setSaved({ ...current, ...changes });
 
@@ -59,7 +57,7 @@ const PrivacySettingsForm = () => {
         // Displays error / success from above endpoint
         if (!ok) {
             setSaved(previous);
-            fail(data.error ?? "Something went wrong. Try again later.");
+            fail(data.error ?? 'Something went wrong. Try again later.');
             return;
         }
 
@@ -81,58 +79,66 @@ const PrivacySettingsForm = () => {
         // state after a reload, which wouldn't match the server-rendered HTML (hydration mismatch). Nothing is submitted.
         <form
             id="privacy"
-            className="scroll-mt-4 flex flex-col mb-3 min-w-[80%]"
+            className="mb-3 flex min-w-[80%] scroll-mt-4 flex-col"
             autoComplete="off"
             onSubmit={(e) => e.preventDefault()}
         >
-
-            <h2 className="flex flex-row justify-center sm:text-lg mx-4 font-bold">
-                Privacy settings:
-            </h2>
+            <h2 className="mx-4 flex flex-row justify-center font-bold sm:text-lg">Privacy settings:</h2>
 
             {/* 'w-0 min-w-full' fills the section's width without widening it */}
             <div className="w-0 min-w-full px-4 text-sm text-stone-600">
-                A private profile is hidden from everyone, including your username.
-                The settings below only apply once your profile is public.
+                A private profile is hidden from everyone, including your username. The settings below only apply once
+                your profile is public.
             </div>
 
             {/* Saves immediately when clicked */}
             <AccountButton
                 loading={loading}
                 disabled={loading || usernameNeeded}
-                onClick={() => handleChange(
-                    { profilePublic: !current.profilePublic },
-                    current.profilePublic ? "Your profile is now private." : "Your profile is now public."
-                )}
+                onClick={() =>
+                    handleChange(
+                        { profilePublic: !current.profilePublic },
+                        current.profilePublic ? 'Your profile is now private.' : 'Your profile is now public.',
+                    )
+                }
             >
-                {current.profilePublic ? <FaLock className="scale-160 ml-2 mr-4" /> : <FaGlobe className="scale-160 ml-2 mr-4" />}
-                {current.profilePublic ? "Make profile private" : "Make profile public"}
+                {current.profilePublic ? (
+                    <FaLock className="mr-4 ml-2 scale-160" />
+                ) : (
+                    <FaGlobe className="mr-4 ml-2 scale-160" />
+                )}
+                {current.profilePublic ? 'Make profile private' : 'Make profile public'}
             </AccountButton>
 
             {usernameNeeded && (
-                <div className="w-0 min-w-full px-4 mt-1 text-xs text-stone-600">
+                <div className="mt-1 w-0 min-w-full px-4 text-xs text-stone-600">
                     Set a username in &quot;Update username&quot; before making your profile public.
                 </div>
             )}
 
             {/* Each saves immediately when toggled. Greyed out (but keeping their values) while the profile is private. */}
             {PUBLIC_SETTINGS.map(([key, label, messagePrefix]) => {
-                const cursor = !current.profilePublic ? "hover:cursor-not-allowed" : loading ? "hover:cursor-wait" : "hover:cursor-pointer";
+                const cursor = !current.profilePublic
+                    ? 'hover:cursor-not-allowed'
+                    : loading
+                      ? 'hover:cursor-wait'
+                      : 'hover:cursor-pointer';
                 return (
                     <label
                         key={key}
-                        className={`flex flex-row items-center gap-2 mx-4 mt-2 text-left sm:text-lg font-medium
-                            ${!current.profilePublic ? "opacity-50" : ""} ${cursor}`}
+                        className={`mx-4 mt-2 flex flex-row items-center gap-2 text-left font-medium sm:text-lg ${!current.profilePublic ? 'opacity-50' : ''} ${cursor}`}
                     >
                         <input
                             type="checkbox"
-                            className={`accent-orange-500 scale-125 ${cursor}`}
+                            className={`scale-125 accent-orange-500 ${cursor}`}
                             checked={current[key]}
                             disabled={loading || !current.profilePublic}
-                            onChange={(e) => handleChange(
-                                { [key]: e.target.checked },
-                                `${messagePrefix} now ${e.target.checked ? "public" : "private"}.`
-                            )}
+                            onChange={(e) =>
+                                handleChange(
+                                    { [key]: e.target.checked },
+                                    `${messagePrefix} now ${e.target.checked ? 'public' : 'private'}.`,
+                                )
+                            }
                         />
                         {label}
                     </label>
@@ -143,15 +149,14 @@ const PrivacySettingsForm = () => {
 
             {user?.id && (
                 <Link
-                    className="mx-4 text-blue-700 underline sm:no-underline hover:underline mt-1"
+                    className="mx-4 mt-1 text-blue-700 underline hover:underline sm:no-underline"
                     href={`/profiles/${user.id}`}
                 >
                     View your profile
                 </Link>
             )}
-
         </form>
     );
-}
+};
 
 export default PrivacySettingsForm;

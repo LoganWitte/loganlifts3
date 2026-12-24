@@ -37,7 +37,7 @@ export async function uploadProfilePhoto(buffer: Buffer): Promise<string> {
             (error, result) => {
                 if (error) reject(error);
                 else resolve(result as { secure_url: string });
-            }
+            },
         );
         stream.end(buffer);
     });
@@ -53,7 +53,9 @@ export async function moveProfilePhoto(imageUrl: string): Promise<string | null>
     if (publicId === null) return null;
 
     try {
-        const result = await cloudinary.uploader.rename(publicId, `${PROFILE_PHOTO_FOLDER}/${crypto.randomUUID()}`, { invalidate: true });
+        const result = await cloudinary.uploader.rename(publicId, `${PROFILE_PHOTO_FOLDER}/${crypto.randomUUID()}`, {
+            invalidate: true,
+        });
         return result.secure_url;
     } catch (error) {
         if ((error as { http_code?: number })?.http_code === 404) return null;

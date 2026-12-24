@@ -1,33 +1,33 @@
-import { prisma } from '@/lib/prisma'
-import { Resend } from 'resend'
-import { NextResponse } from 'next/server'
-import crypto from 'crypto'
-import { RESEND_COOLDOWN_MS } from '@/lib/constants'
-import { findUserByEmail } from '@/lib/accountServer'
+import { prisma } from '@/lib/prisma';
+import { Resend } from 'resend';
+import { NextResponse } from 'next/server';
+import crypto from 'crypto';
+import { RESEND_COOLDOWN_MS } from '@/lib/constants';
+import { findUserByEmail } from '@/lib/accountServer';
 
-const resend = new Resend(process.env.AUTH_RESEND_KEY)
+const resend = new Resend(process.env.AUTH_RESEND_KEY);
 
 export async function POST(req: Request) {
-    const { email } = await req.json()
+    const { email } = await req.json();
 
-    const user = await findUserByEmail(email)
+    const user = await findUserByEmail(email);
     if (!user) {
-        return NextResponse.json({ ok: true })
+        return NextResponse.json({ ok: true });
     }
 
     if (user.lastVerificationEmailSentAt) {
-        const elapsed = Date.now() - user.lastVerificationEmailSentAt.getTime()
+        const elapsed = Date.now() - user.lastVerificationEmailSentAt.getTime();
         if (elapsed < RESEND_COOLDOWN_MS) {
-            const secondsLeft = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000)
+            const secondsLeft = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000);
             return NextResponse.json(
                 { error: `Please wait ${secondsLeft}s before requesting another email.` },
-                { status: 429 }
-            )
+                { status: 429 },
+            );
         }
     }
 
-    const token = crypto.randomBytes(32).toString('hex')
-    const expiry = new Date(Date.now() + 1000 * 60 * 30) // 30m
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiry = new Date(Date.now() + 1000 * 60 * 30); // 30m
 
     await prisma.user.update({
         where: { id: user.id },
@@ -36,14 +36,13 @@ export async function POST(req: Request) {
             emailVerificationExpiry: expiry,
             lastVerificationEmailSentAt: new Date(),
         },
-    })
+    });
 
     const foundName = user.name !== null && user.name.length > 0;
     let verifyUrl: string;
     if (foundName) {
         verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL}/verify-email/confirm?name=${encodeURIComponent(user.name!)}&email=${encodeURIComponent(user.email!)}&token=${token}`;
-    }
-    else {
+    } else {
         verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL}/verify-email/confirm?email=${encodeURIComponent(user.email!)}&token=${token}`;
     }
 
@@ -53,19 +52,19 @@ export async function POST(req: Request) {
         to: user.email!,
         subject: 'LoganLifts - Verify your email',
         html: `<p>Click <a href="${verifyUrl}">here</a> to verify your email. This link expires in 30 minutes.</p>`,
-    })
+    });
 
     if (emailError) {
-        console.error('Verification email error:', emailError)
+        console.error('Verification email error:', emailError);
 
         // Clears the cooldown, so another email can be requested immediately
         await prisma.user.update({
             where: { id: user.id },
             data: { lastVerificationEmailSentAt: null },
-        })
+        });
 
-        return NextResponse.json({ error: 'The email could not be sent. Please try again later.' }, { status: 502 })
+        return NextResponse.json({ error: 'The email could not be sent. Please try again later.' }, { status: 502 });
     }
 
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true });
 }

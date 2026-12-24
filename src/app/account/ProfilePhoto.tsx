@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { useSession } from 'next-auth/react';
 import { useRef } from 'react';
@@ -13,7 +13,6 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 // 'Profile photo' section of '/account'
 const ProfilePhoto = () => {
-
     const { data, update } = useSession();
     const imageURL: string | undefined = data?.user?.image || undefined;
 
@@ -52,52 +51,55 @@ const ProfilePhoto = () => {
 
         const formData = new FormData();
         formData.append('file', file);
-        submitPhoto({ method: 'POST', body: formData }, 'Profile photo updated successfully.', 'Failed to upload image.');
+        submitPhoto(
+            { method: 'POST', body: formData },
+            'Profile photo updated successfully.',
+            'Failed to upload image.',
+        );
     }
 
     function handleRemove() {
-        const confirmed = window.confirm("Are you sure you would like to remove your existing profile photo? This action is permanent.");
+        const confirmed = window.confirm(
+            'Are you sure you would like to remove your existing profile photo? This action is permanent.',
+        );
         if (!confirmed) return;
 
         submitPhoto({ method: 'DELETE' }, 'Profile photo removed successfully.', 'Failed to delete image.');
     }
 
     return (
-        <div id="profile-photo" className="scroll-mt-4 flex flex-col items-center justify-center mx-4 mb-2 gap-2">
-
+        <div id="profile-photo" className="mx-4 mb-2 flex scroll-mt-4 flex-col items-center justify-center gap-2">
             <Image
                 className="border-2 border-black"
                 loader={getProfilePhotoLoader(imageURL)}
-                src={imageURL !== undefined ? imageURL : "/default_avatar.webp"}
-                alt={imageURL !== undefined ? "User's profile image" : "Blank profile image"}
+                src={imageURL !== undefined ? imageURL : '/default_avatar.webp'}
+                alt={imageURL !== undefined ? "User's profile image" : 'Blank profile image'}
                 width={300}
                 height={300}
             />
 
-            <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleFileSelect}
-                className="hidden"
-            />
+            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
 
-            <AccountButton className="w-full" loading={loading} disabled={loading} onClick={() => fileInputRef.current?.click()}>
-                <FaImage className="text-2xl mr-1" />
-                {imageURL !== undefined ? "Upload new profile photo" : "Upload profile photo"}
+            <AccountButton
+                className="w-full"
+                loading={loading}
+                disabled={loading}
+                onClick={() => fileInputRef.current?.click()}
+            >
+                <FaImage className="mr-1 text-2xl" />
+                {imageURL !== undefined ? 'Upload new profile photo' : 'Upload profile photo'}
             </AccountButton>
 
             {imageURL !== undefined && (
                 <AccountButton className="w-full" loading={loading} disabled={loading} onClick={handleRemove}>
-                    <FaTrash className="text-2xl mr-1" />
+                    <FaTrash className="mr-1 text-2xl" />
                     Remove existing profile photo
                 </AccountButton>
             )}
 
             <FormOutput message={message} />
-
         </div>
     );
-}
+};
 
 export default ProfilePhoto;

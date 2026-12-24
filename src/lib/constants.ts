@@ -20,8 +20,8 @@ export function convertToSlug(input: string): string {
     return input
         .toLowerCase()
         .trim()
-        .replace(/[\s\_]+/g, "-")        // Replace spaces/underscores with hyphen
-        .replace(/[^a-z0-9\-]+/g, "")    // Remove all non-alphanumeric except hyphen
-        .replace(/\-+/g, "-")            // Collapse multiple hyphens
-        .replace(/^\-+|\-+$/g, "");      // Trim hyphens from start/end
+        .replace(/[\s\_]+/g, '-') // Replace spaces/underscores with hyphen
+        .replace(/[^a-z0-9\-]+/g, '') // Remove all non-alphanumeric except hyphen
+        .replace(/\-+/g, '-') // Collapse multiple hyphens
+        .replace(/^\-+|\-+$/g, ''); // Trim hyphens from start/end
 }

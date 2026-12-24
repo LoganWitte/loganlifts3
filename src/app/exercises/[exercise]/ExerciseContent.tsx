@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -17,14 +17,20 @@ import LogLiftForm from './LogLiftForm';
 import EquivalentLifts from './EquivalentLifts';
 import LiftHistory, { PreviousBest } from './LiftHistory';
 import EditExercisePanel from './EditExercisePanel';
-import { getFormEffectiveWeight, toDateTimeInputValue, usesAccountBodyWeight, type LiftFormValues } from './LiftFieldInputs';
+import {
+    getFormEffectiveWeight,
+    toDateTimeInputValue,
+    usesAccountBodyWeight,
+    type LiftFormValues,
+} from './LiftFieldInputs';
 
 // Defaults when the URL has no 'weight' / 'reps' params, matching '/calculator'
 const DEFAULT_WEIGHT_LBS = 100;
 const DEFAULT_ADDED_WEIGHT_LBS = 0;
 const DEFAULT_REPS = 5;
 
-const PANEL_CLASS = "flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]";
+const PANEL_CLASS =
+    'flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]';
 
 interface ExerciseDetailProps {
     exercise: Exercise;
@@ -34,7 +40,6 @@ interface ExerciseDetailProps {
 
 // The page for a single exercise, once it has been found
 const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: ExerciseDetailProps) => {
-
     const { data, status, update } = useSession();
     const searchParams = useSearchParams();
 
@@ -44,10 +49,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     const isOwned = exercise.userId !== null;
 
     // Stored in pounds
-    const accountBodyWeight: number | null = useMemo(() =>
-        data?.user?.bodyWeight ?? null,
-        [data]
-    );
+    const accountBodyWeight: number | null = useMemo(() => data?.user?.bodyWeight ?? null, [data]);
 
     // Keeps the filters last used on '/exercises'
     const { browseHref } = useExerciseContext();
@@ -69,7 +71,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
             const raw = searchParams.get(paramName) ?? '';
             if (raw === '') return undefined;
             const value = parse(raw);
-            return (!isNaN(value) && value >= 0) ? value : fallback;
+            return !isNaN(value) && value >= 0 ? value : fallback;
         }
         return {
             weight: parseInitial('weight', parseFloat, traditional ? DEFAULT_WEIGHT_LBS : DEFAULT_ADDED_WEIGHT_LBS),
@@ -96,7 +98,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     // Fills body weight from the account once the session loads (if the user hasn't entered one)
     const bodyWeightPrefilled = useRef(accountBodyWeight !== null);
     useEffect(() => {
-        if (bodyWeightPrefilled.current || status === "loading") return;
+        if (bodyWeightPrefilled.current || status === 'loading') return;
         bodyWeightPrefilled.current = true;
         if (accountBodyWeight !== null && logValues.bodyWeight === undefined) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -107,9 +109,10 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
 
     // Current set's equivalent weight & estimated 1RM (pounds), matching how '/api/lifts/create' calculates them
     const effectiveWeight = getFormEffectiveWeight(logValues, weightCoefficient, accountBodyWeight);
-    const currentOneRepMax = (effectiveWeight !== undefined && effectiveWeight > 0 && logValues.reps !== undefined && logValues.reps > 0)
-        ? getOneRepMax(effectiveWeight, logValues.reps, "Recommended")
-        : undefined;
+    const currentOneRepMax =
+        effectiveWeight !== undefined && effectiveWeight > 0 && logValues.reps !== undefined && logValues.reps > 0
+            ? getOneRepMax(effectiveWeight, logValues.reps, 'Recommended')
+            : undefined;
 
     // User's lifts for this exercise, oldest first, stored in 'LiftProvider' so revisiting this page shows them immediately.
     // null while loading for the first time (or signed out).
@@ -117,19 +120,19 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     const liftEntry = getLiftEntry(exercise.id);
     const lifts: Lift[] | null = liftEntry.lifts;
     // Errors are only shown when there are no stored lifts to display (e.g. a failed refresh keeps the previous lifts)
-    const liftsError = lifts === null ? liftEntry.error : "";
+    const liftsError = lifts === null ? liftEntry.error : '';
 
     // Refreshes lifts each visit once signed in ('/api/lifts/get')
     // Re-fetches if the user signs in / out ('refreshLifts' changes with the signed-in user)
     useEffect(() => {
-        if (status !== "authenticated") return;
+        if (status !== 'authenticated') return;
         refreshLifts(exercise.id);
     }, [status, exercise.id, refreshLifts]);
 
     // Best lift (highest estimated 1RM)
     const bestLift: Lift | undefined = useMemo(() => {
         if (lifts === null || lifts.length === 0) return undefined;
-        return lifts.reduce((best, lift) => lift.oneRepMax > best.oneRepMax ? lift : best);
+        return lifts.reduce((best, lift) => (lift.oneRepMax > best.oneRepMax ? lift : best));
     }, [lifts]);
 
     // Rep table 1RM set by the user (pounds). null uses the previous best, or the current set if there is none.
@@ -155,16 +158,15 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
 
     return (
         <div className={PANEL_CLASS}>
-
             {/* Exercise info */}
-            <div className="flex flex-row flex-wrap items-center justify-center gap-1 mb-1">
-                <h1 className="text-xl sm:text-2xl font-semibold mr-1">{exercise.name}</h1>
+            <div className="mb-1 flex flex-row flex-wrap items-center justify-center gap-1">
+                <h1 className="mr-1 text-xl font-semibold sm:text-2xl">{exercise.name}</h1>
                 {isOwned && <StatusLabel label="Custom" color="orange" />}
                 {isOwned && exercise.isSuggested && <StatusLabel label="Suggested" color="green" />}
                 {isOwned && exercise.isRejected && <StatusLabel label="Rejected" color="red" />}
             </div>
 
-            <div className="text-sm text-black mb-1">
+            <div className="mb-1 text-sm text-black">
                 <Tag tag={exercise.category} />
                 {exercise.bodyParts.map((part) => (
                     <Tag key={part} tag={part} />
@@ -176,22 +178,20 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
 
             <Link
                 href={browseHref}
-                className="flex flex-row items-center gap-1 text-sm font-medium underline hover:text-orange-600 mb-2"
+                className="mb-2 flex flex-row items-center gap-1 text-sm font-medium underline hover:text-orange-600"
             >
                 <ArrowLeft size={16} />
                 Back to exercises
             </Link>
 
             {exercise.description !== null && (
-                <div className="w-0 min-w-full px-4 sm:text-lg whitespace-pre-wrap mb-1">
-                    {exercise.description}
-                </div>
+                <div className="mb-1 w-0 min-w-full px-4 whitespace-pre-wrap sm:text-lg">{exercise.description}</div>
             )}
 
             {!traditional && (
-                <div className="w-0 min-w-full px-4 text-sm text-stone-600 mb-1">
+                <div className="mb-1 w-0 min-w-full px-4 text-sm text-stone-600">
                     {weightCoefficient === 0
-                        ? "Bodyweight exercise: estimated from your body weight."
+                        ? 'Bodyweight exercise: estimated from your body weight.'
                         : `Weighted bodyweight exercise: equivalent weight = body weight + added weight ÷ ${weightCoefficient}.`}
                 </div>
             )}
@@ -205,7 +205,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                 />
             )}
 
-            <div className="w-full border-t border-black my-2" />
+            <div className="my-2 w-full border-t border-black" />
 
             <UnitToggle falseString="Pounds" trueString="Kilograms" value={useKgs} setValue={handleUnitToggle} />
 
@@ -231,7 +231,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
 
             <EquivalentLifts
                 autoOneRepMax={bestLift?.oneRepMax ?? currentOneRepMax}
-                autoSourceLabel={bestLift !== undefined ? "your previous best" : "the set above"}
+                autoSourceLabel={bestLift !== undefined ? 'your previous best' : 'the set above'}
                 overrideOneRepMax={tableOneRepMax}
                 setOverrideOneRepMax={setTableOneRepMax}
                 useKgs={useKgs}
@@ -239,7 +239,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                 bodyWeight={logValues.bodyWeight ?? accountBodyWeight ?? undefined}
             />
 
-            {status === "authenticated" && (
+            {status === 'authenticated' && (
                 <LiftHistory
                     lifts={lifts}
                     error={liftsError}
@@ -251,25 +251,24 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                     onDeleted={handleLiftDeleted}
                 />
             )}
-
         </div>
     );
-}
+};
 
 // Finds the exercise matching the URL slug in the exercise provider, refreshing it on each visit
 const ExerciseContent = () => {
-
     const { status } = useSession();
     const router = useRouter();
     const searchParams = useSearchParams();
     const params = useParams<{ exercise: string }>();
     const slug = decodeURIComponent(params.exercise);
 
-    const { exercises, isLoading, error, refreshExercises, upsertExercise, removeExercise, browseHref } = useExerciseContext();
+    const { exercises, isLoading, error, refreshExercises, upsertExercise, removeExercise, browseHref } =
+        useExerciseContext();
 
     // Refreshes exercises each visit once session has loaded, displaying previous data (if any) meanwhile
     useEffect(() => {
-        if (status === "loading") return;
+        if (status === 'loading') return;
         refreshExercises();
     }, [status, refreshExercises]);
 
@@ -279,8 +278,10 @@ const ExerciseContent = () => {
 
     const exercise = useMemo(() => {
         if (exercises === null) return undefined;
-        return exercises.find((ex) => ex.URLSlug === slug)
-            ?? (renamedSlug !== null ? exercises.find((ex) => ex.URLSlug === renamedSlug) : undefined);
+        return (
+            exercises.find((ex) => ex.URLSlug === slug) ??
+            (renamedSlug !== null ? exercises.find((ex) => ex.URLSlug === renamedSlug) : undefined)
+        );
     }, [exercises, slug, renamedSlug]);
 
     function handleExerciseUpdated(updated: Exercise) {
@@ -288,7 +289,7 @@ const ExerciseContent = () => {
         if (updated.URLSlug !== slug) {
             setRenamedSlug(updated.URLSlug);
             const query = searchParams.toString();
-            router.replace(`/exercises/${updated.URLSlug}${query ? "?" + query : ""}`, { scroll: false });
+            router.replace(`/exercises/${updated.URLSlug}${query ? '?' + query : ''}`, { scroll: false });
         }
     }
 
@@ -301,7 +302,7 @@ const ExerciseContent = () => {
     if (deleted) {
         return (
             <div className={PANEL_CLASS}>
-                <div className="flex flex-row justify-center text-lg mx-4 mb-2">
+                <div className="mx-4 mb-2 flex flex-row justify-center text-lg">
                     Exercise deleted. Returning to exercises...
                 </div>
             </div>
@@ -312,28 +313,23 @@ const ExerciseContent = () => {
         return (
             <div className={PANEL_CLASS}>
                 {/* Still loading, or refreshing (e.g. an exercise created since the last fetch) */}
-                {(exercises === null && error === "") || (exercises !== null && isLoading) ? (
-                    <div className="flex flex-row justify-center text-lg mx-4 mb-2">
-                        Loading...
-                    </div>
+                {(exercises === null && error === '') || (exercises !== null && isLoading) ? (
+                    <div className="mx-4 mb-2 flex flex-row justify-center text-lg">Loading...</div>
                 ) : exercises === null ? (
-                    <div className="flex flex-row justify-center text-sm text-red-700 mx-4 mb-2">
-                        {error}
-                    </div>
-                ) : <>
-                    <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
-                        Exercise not found
-                    </h1>
-                    <div className="flex flex-row justify-center sm:text-lg mx-4 mb-2">
-                        {status === "authenticated"
-                            ? "This exercise doesn't exist, or isn't available to you."
-                            : "This exercise doesn't exist, or you may need to sign in to view it."}
-                    </div>
-                </>}
-                <Link
-                    href={browseHref}
-                    className="text-blue-700 underline sm:no-underline hover:underline"
-                >
+                    <div className="mx-4 mb-2 flex flex-row justify-center text-sm text-red-700">{error}</div>
+                ) : (
+                    <>
+                        <h1 className="mb-2 flex flex-row justify-center text-xl font-semibold sm:text-2xl">
+                            Exercise not found
+                        </h1>
+                        <div className="mx-4 mb-2 flex flex-row justify-center sm:text-lg">
+                            {status === 'authenticated'
+                                ? "This exercise doesn't exist, or isn't available to you."
+                                : "This exercise doesn't exist, or you may need to sign in to view it."}
+                        </div>
+                    </>
+                )}
+                <Link href={browseHref} className="text-blue-700 underline hover:underline sm:no-underline">
                     Back to exercises
                 </Link>
             </div>
@@ -349,6 +345,6 @@ const ExerciseContent = () => {
             onExerciseDeleted={handleExerciseDeleted}
         />
     );
-}
+};
 
-export default ExerciseContent;
+export default ExerciseContent;

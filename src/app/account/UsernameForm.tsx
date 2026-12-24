@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { useSession } from 'next-auth/react';
 import { useState } from 'react';
@@ -12,7 +12,6 @@ import FormOutput from './FormOutput';
 
 // 'Update username' section of '/account'
 const UsernameForm = () => {
-
     const { update } = useSession();
 
     const [newUsername, setNewUsername] = useState('');
@@ -20,7 +19,6 @@ const UsernameForm = () => {
     const { loading, message, start, succeed, fail, clear } = useFormStatus();
 
     async function handleSubmit() {
-
         // Checks validity of username field
         const usernameCheck = checkUsername(newUsername);
         setErrors(usernameCheck.errors);
@@ -39,36 +37,30 @@ const UsernameForm = () => {
 
         // Displays error / success from above endpoint
         if (!ok) {
-            fail(data.error ?? "Something went wrong. Try again later.");
+            fail(data.error ?? 'Something went wrong. Try again later.');
             return;
         }
 
-        succeed("Username successfully updated.");
-        setNewUsername("");
+        succeed('Username successfully updated.');
+        setNewUsername('');
         await update(); // Updates { data, status } ('useSession')
     }
 
     return (
         <form
             id="username"
-            className="scroll-mt-4 flex flex-col mb-2 min-w-[80%]"
+            className="mb-2 flex min-w-[80%] scroll-mt-4 flex-col"
             onSubmit={(e) => {
                 e.preventDefault();
                 if (loading) return;
                 handleSubmit();
             }}
         >
-
-            <h2 className="flex flex-row justify-center sm:text-lg mx-4 font-bold">
-                Update username:
-            </h2>
+            <h2 className="mx-4 flex flex-row justify-center font-bold sm:text-lg">Update username:</h2>
 
             <input
                 type="text"
-                className={`
-                    flex flex-row justify-center p-2 mx-4 rounded-md border-2 mt-1
-                    ${errors.length > 0 ? "border-red-600 text-red-700" : "border-black text-black"}
-                `}
+                className={`mx-4 mt-1 flex flex-row justify-center rounded-md border-2 p-2 ${errors.length > 0 ? 'border-red-600 text-red-700' : 'border-black text-black'} `}
                 aria-label="New username"
                 placeholder="New username"
                 value={newUsername}
@@ -82,14 +74,13 @@ const UsernameForm = () => {
             <FieldErrors errors={errors} />
 
             <AccountButton loading={loading}>
-                <FaUser className="scale-160 ml-2 mr-4" />
+                <FaUser className="mr-4 ml-2 scale-160" />
                 Update username
             </AccountButton>
 
             <FormOutput message={message} />
-
         </form>
     );
-}
+};
 
 export default UsernameForm;

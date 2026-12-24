@@ -30,8 +30,7 @@ function sanitizeRedirect(value: string | null): string {
         // Checked again, as resolving can leave a path which leads to another site (e.g. '/.//example.com')
         if (url.pathname.startsWith('//')) return '/';
         return url.pathname + url.search + url.hash;
-    }
-    catch {
+    } catch {
         return '/';
     }
 }

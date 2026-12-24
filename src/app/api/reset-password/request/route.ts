@@ -1,39 +1,38 @@
-import { prisma } from '@/lib/prisma'
-import { Resend } from 'resend'
-import { NextResponse } from 'next/server'
-import crypto from 'crypto'
-import { RESEND_COOLDOWN_MS } from '@/lib/constants'
-import { findUserByEmail } from '@/lib/accountServer'
-import { checkEmail } from '@/lib/credentialChecks'
+import { prisma } from '@/lib/prisma';
+import { Resend } from 'resend';
+import { NextResponse } from 'next/server';
+import crypto from 'crypto';
+import { RESEND_COOLDOWN_MS } from '@/lib/constants';
+import { findUserByEmail } from '@/lib/accountServer';
+import { checkEmail } from '@/lib/credentialChecks';
 
-const resend = new Resend(process.env.AUTH_RESEND_KEY)
+const resend = new Resend(process.env.AUTH_RESEND_KEY);
 
 export async function POST(req: Request) {
-
-    const { email } = await req.json()
+    const { email } = await req.json();
 
     // Makes sure email address is valid before continuing
     if (!checkEmail(email).status) {
         // Does not reveal whether email address exists
-        return NextResponse.json({ ok: true })
+        return NextResponse.json({ ok: true });
     }
 
-    const user = await findUserByEmail(email)
+    const user = await findUserByEmail(email);
     if (!user) {
         // Does not reveal whether email address exists
-        return NextResponse.json({ ok: true })
+        return NextResponse.json({ ok: true });
     }
 
     if (user.lastVerificationEmailSentAt) {
-        const elapsed = Date.now() - user.lastVerificationEmailSentAt.getTime()
+        const elapsed = Date.now() - user.lastVerificationEmailSentAt.getTime();
         if (elapsed < RESEND_COOLDOWN_MS) {
             // Does not reveal whether email address exists
-            return NextResponse.json({ ok: true })
+            return NextResponse.json({ ok: true });
         }
     }
 
-    const token = crypto.randomBytes(32).toString('hex')
-    const expiry = new Date(Date.now() + 1000 * 60 * 30) // 30m
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiry = new Date(Date.now() + 1000 * 60 * 30); // 30m
 
     await prisma.user.update({
         where: { id: user.id },
@@ -42,14 +41,13 @@ export async function POST(req: Request) {
             resetTokenExpiry: expiry,
             lastVerificationEmailSentAt: new Date(),
         },
-    })
+    });
 
     const foundName = user.name !== null && user.name.length > 0;
     let resetUrl: string;
     if (foundName) {
         resetUrl = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password/confirm?name=${encodeURIComponent(user.name!)}&email=${encodeURIComponent(user.email!)}&token=${token}`;
-    }
-    else {
+    } else {
         resetUrl = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password/confirm?email=${encodeURIComponent(user.email!)}&token=${token}`;
     }
 
@@ -58,18 +56,18 @@ export async function POST(req: Request) {
         to: user.email!,
         subject: 'LoganLifts - Reset your password',
         html: `<p>Click <a href="${resetUrl}">here</a> to reset your password. This link expires in 30 minutes.</p>`,
-    })
+    });
 
     if (emailError) {
-        console.error('Password reset email error:', emailError)
+        console.error('Password reset email error:', emailError);
 
         // Clears the cooldown, so another email can be requested immediately
         await prisma.user.update({
             where: { id: user.id },
             data: { lastVerificationEmailSentAt: null },
-        })
+        });
         // Still returns "ok" below, as an error here would reveal that the email address exists
     }
 
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true });
 }

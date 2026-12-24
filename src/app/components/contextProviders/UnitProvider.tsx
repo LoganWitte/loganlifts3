@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSession } from 'next-auth/react';
@@ -13,23 +13,21 @@ import { useSession } from 'next-auth/react';
 // Must be placed inside <SessionProvider>, as it uses 'useSession'.
 
 type UnitContextValue = {
-    useKgs: boolean,
-    setUseKgs: (useKgs: boolean) => void,
+    useKgs: boolean;
+    setUseKgs: (useKgs: boolean) => void;
 };
 
 const UnitContext = createContext<UnitContextValue | null>(null);
 
 export const UnitProvider = ({ children }: { children: ReactNode }) => {
-
     const { data, status } = useSession();
 
     const [useKgs, setUseKgs] = useState(false);
 
     // Applies the preference whenever the signed-in user or their saved preference changes (not on every session refresh,
     // so a page toggle isn't undone). Signing out returns to pounds.
-    const preferenceKey = status === "loading"
-        ? undefined
-        : `${data?.user?.email ?? ""}|${data?.user?.prefersKgs === true}`;
+    const preferenceKey =
+        status === 'loading' ? undefined : `${data?.user?.email ?? ''}|${data?.user?.prefersKgs === true}`;
     const previousKey = useRef<string | undefined>(undefined);
     useEffect(() => {
         if (preferenceKey === undefined || preferenceKey === previousKey.current) return;
@@ -37,17 +35,13 @@ export const UnitProvider = ({ children }: { children: ReactNode }) => {
         setUseKgs(data?.user?.prefersKgs === true);
     }, [preferenceKey, data]);
 
-    return (
-        <UnitContext.Provider value={{ useKgs, setUseKgs }}>
-            {children}
-        </UnitContext.Provider>
-    );
-}
+    return <UnitContext.Provider value={{ useKgs, setUseKgs }}>{children}</UnitContext.Provider>;
+};
 
 export function useUnitContext(): UnitContextValue {
     const context = useContext(UnitContext);
     if (context === null) {
-        throw new Error("useUnitContext must be used within <UnitProvider>.");
+        throw new Error('useUnitContext must be used within <UnitProvider>.');
     }
     return context;
 }

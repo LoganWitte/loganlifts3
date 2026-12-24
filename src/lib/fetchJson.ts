@@ -3,24 +3,24 @@
 // 'ok' is false & 'data.error' has a message to display. Forms can then handle it like any other error from the route.
 
 type FetchJsonResult = {
-    ok: boolean,
-    data: Awaited<ReturnType<Response['json']>>, // Response body, as returned by the route
+    ok: boolean;
+    data: Awaited<ReturnType<Response['json']>>; // Response body, as returned by the route
 };
 
 export async function fetchJson(url: string, options?: RequestInit): Promise<FetchJsonResult> {
-
     let response: Response;
     try {
         response = await fetch(url, options);
-    }
-    catch {
-        return { ok: false, data: { error: "Server failed to respond. Confirm internet connection or try again later." } };
+    } catch {
+        return {
+            ok: false,
+            data: { error: 'Server failed to respond. Confirm internet connection or try again later.' },
+        };
     }
 
     try {
         return { ok: response.ok, data: await response.json() };
-    }
-    catch {
-        return { ok: false, data: { error: "Something went wrong. Try again later." } };
+    } catch {
+        return { ok: false, data: { error: 'Something went wrong. Try again later.' } };
     }
 }

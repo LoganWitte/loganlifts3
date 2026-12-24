@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import Link from 'next/link';
 import type { Exercise } from '@/lib/models';
@@ -7,8 +7,8 @@ import Tag from '@/app/components/Tag';
 
 // Optional calculator values, passed through to the exercise page (e.g. from '/calculator')
 export type CalculatorParams = {
-    weight: number | undefined,
-    reps: number | undefined,
+    weight: number | undefined;
+    reps: number | undefined;
 };
 
 interface ExerciseCardProps {
@@ -18,14 +18,13 @@ interface ExerciseCardProps {
 
 // Displays a single exercise, linking to its page
 const ExerciseCard = ({ exercise, calculatorParams }: ExerciseCardProps) => {
-
     // Constructs href link with optional weight & reps query params
     const { weight, reps } = calculatorParams;
     const params = new URLSearchParams();
-    if (weight !== undefined) params.set("weight", String(weight));
-    if (reps !== undefined) params.set("reps", String(reps));
+    if (weight !== undefined) params.set('weight', String(weight));
+    if (reps !== undefined) params.set('reps', String(reps));
     const query = params.toString();
-    const href = `/exercises/${exercise.URLSlug}${query ? "?" + query : ""}`;
+    const href = `/exercises/${exercise.URLSlug}${query ? '?' + query : ''}`;
 
     // Exercises returned from '/api/exercises/get' with a userId are always the current user's own
     const isOwned = exercise.userId !== null;
@@ -33,10 +32,10 @@ const ExerciseCard = ({ exercise, calculatorParams }: ExerciseCardProps) => {
     return (
         <Link
             href={href}
-            className="flex flex-col text-left p-3 rounded-md border-2 border-black bg-white hover:bg-orange-100 hover:cursor-pointer"
+            className="flex flex-col rounded-md border-2 border-black bg-white p-3 text-left hover:cursor-pointer hover:bg-orange-100"
         >
             <div className="flex flex-row flex-wrap items-center gap-1">
-                <span className="text-lg sm:text-xl font-bold mr-1">{exercise.name}</span>
+                <span className="mr-1 text-lg font-bold sm:text-xl">{exercise.name}</span>
                 {isOwned && <StatusLabel label="Custom" color="orange" />}
                 {isOwned && exercise.isSuggested && <StatusLabel label="Suggested" color="green" />}
                 {isOwned && exercise.isRejected && <StatusLabel label="Rejected" color="red" />}
@@ -54,6 +53,6 @@ const ExerciseCard = ({ exercise, calculatorParams }: ExerciseCardProps) => {
             </div>
         </Link>
     );
-}
+};
 
 export default ExerciseCard;

@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { useId, useRef, useState } from 'react';
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -19,10 +19,21 @@ export function getPageCount(total: number, perPage: number): number {
 // - Typed values are kept as a draft, so the field can be cleared & retyped without snapping back mid-edit.
 //   The draft is applied on Enter (each field is its own small form) or when the field loses focus.
 // - Escape discards the draft. Empty / invalid drafts are discarded, and out-of-range values are clamped.
-const NumberField = ({ id, value, min, max, label, onCommit }: {
-    id?: string, value: number, min: number, max: number, label: string, onCommit: (value: number) => void
+const NumberField = ({
+    id,
+    value,
+    min,
+    max,
+    label,
+    onCommit,
+}: {
+    id?: string;
+    value: number;
+    min: number;
+    max: number;
+    label: string;
+    onCommit: (value: number) => void;
 }) => {
-
     // null while not being edited, so the field always shows the current value otherwise
     const [draft, setDraft] = useState<string | null>(null);
 
@@ -55,12 +66,13 @@ const NumberField = ({ id, value, min, max, label, onCommit }: {
                 min={min}
                 max={max}
                 step={1}
-                className="w-14 p-0.5 text-center rounded-md border border-black bg-gray-300"
+                className="w-14 rounded-md border border-black bg-gray-300 p-0.5 text-center"
                 value={draft ?? value}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => {
-                    const inputType = (e.nativeEvent as InputEvent).inputType ?? "";
-                    const typed = typing.current || /^(insertText|insertFromPaste|insertCompositionText|delete)/.test(inputType);
+                    const inputType = (e.nativeEvent as InputEvent).inputType ?? '';
+                    const typed =
+                        typing.current || /^(insertText|insertFromPaste|insertCompositionText|delete)/.test(inputType);
                     if (typed) setDraft(e.target.value);
                     else apply(e.target.value);
                 }}
@@ -69,23 +81,34 @@ const NumberField = ({ id, value, min, max, label, onCommit }: {
                     typing.current = false;
                 }}
                 onKeyDown={(e) => {
-                    if (e.key === "Escape") {
+                    if (e.key === 'Escape') {
                         typing.current = false;
                         setDraft(null);
-                    }
-                    else if (e.key === "ArrowUp" || e.key === "ArrowDown") typing.current = false;
-                    else if (e.key.length === 1 || e.key === "Backspace" || e.key === "Delete") typing.current = true;
+                    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') typing.current = false;
+                    else if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') typing.current = true;
                 }}
-                onPaste={() => { typing.current = true; }}
+                onPaste={() => {
+                    typing.current = true;
+                }}
                 // Spinner clicks apply immediately, even after typing
-                onMouseDown={() => { typing.current = false; }}
+                onMouseDown={() => {
+                    typing.current = false;
+                }}
             />
         </form>
     );
-}
+};
 
-const PageButton = ({ title, disabled, onClick, children }: {
-    title: string, disabled: boolean, onClick: () => void, children: React.ReactNode
+const PageButton = ({
+    title,
+    disabled,
+    onClick,
+    children,
+}: {
+    title: string;
+    disabled: boolean;
+    onClick: () => void;
+    children: React.ReactNode;
 }) => {
     return (
         <button
@@ -95,7 +118,7 @@ const PageButton = ({ title, disabled, onClick, children }: {
             // 'aria-disabled' rather than 'disabled', as browsers (e.g. Firefox) may restore a button's previous
             // disabled state after a reload, which wouldn't match the server-rendered HTML (hydration mismatch)
             aria-disabled={disabled}
-            className={`p-0.5 rounded-full ${disabled ? "opacity-30 hover:cursor-not-allowed" : "hover:bg-stone-300 hover:cursor-pointer"}`}
+            className={`rounded-full p-0.5 ${disabled ? 'opacity-30 hover:cursor-not-allowed' : 'hover:cursor-pointer hover:bg-stone-300'}`}
             onClick={() => {
                 if (disabled) return;
                 onClick();
@@ -104,7 +127,7 @@ const PageButton = ({ title, disabled, onClick, children }: {
             {children}
         </button>
     );
-}
+};
 
 type PaginationProps = {
     page: number;
@@ -113,10 +136,9 @@ type PaginationProps = {
     setPerPage: (perPage: number) => void;
     total: number;
     itemLabel?: string; // e.g. "results"
-}
+};
 
-const Pagination = ({ page, setPage, perPage, setPerPage, total, itemLabel = "results" }: PaginationProps) => {
-
+const Pagination = ({ page, setPage, perPage, setPerPage, total, itemLabel = 'results' }: PaginationProps) => {
     // Unique per instance, since a page may show these controls more than once (e.g. above & below results)
     const perPageId = useId();
 
@@ -126,7 +148,6 @@ const Pagination = ({ page, setPage, perPage, setPerPage, total, itemLabel = "re
 
     return (
         <div className="flex flex-row flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-md border-2 border-black bg-white px-2 py-1 select-none">
-
             <span className="whitespace-nowrap">
                 {first}–{last} of {total} {itemLabel}
             </span>
@@ -152,11 +173,17 @@ const Pagination = ({ page, setPage, perPage, setPerPage, total, itemLabel = "re
             {/* Not wrapped in the label, as each field is its own form */}
             <div className="flex flex-row items-center gap-1 whitespace-nowrap">
                 <label htmlFor={perPageId}>Per page</label>
-                <NumberField id={perPageId} value={perPage} min={1} max={MAX_PER_PAGE} label="Results per page" onCommit={setPerPage} />
+                <NumberField
+                    id={perPageId}
+                    value={perPage}
+                    min={1}
+                    max={MAX_PER_PAGE}
+                    label="Results per page"
+                    onCommit={setPerPage}
+                />
             </div>
-
         </div>
     );
-}
+};
 
 export default Pagination;

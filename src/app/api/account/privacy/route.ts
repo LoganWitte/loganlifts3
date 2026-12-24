@@ -1,26 +1,26 @@
-import { auth } from '@/auth'
-import { prisma } from '@/lib/prisma'
-import { deleteProfilePhoto, moveProfilePhoto } from '@/lib/profilePhotoServer'
-import { NextResponse } from 'next/server'
-import { PRIVACY_SETTING_KEYS, type UpdatePrivacyRequest } from '@/lib/models'
+import { auth } from '@/auth';
+import { prisma } from '@/lib/prisma';
+import { deleteProfilePhoto, moveProfilePhoto } from '@/lib/profilePhotoServer';
+import { NextResponse } from 'next/server';
+import { PRIVACY_SETTING_KEYS, type UpdatePrivacyRequest } from '@/lib/models';
 
 // Gives the user's photo a new address. Returns whether it succeeded.
 async function changePhotoAddress(userId: string, oldUrl: string): Promise<boolean> {
     try {
-        const newUrl = await moveProfilePhoto(oldUrl)
-        if (newUrl === null) return true // Nothing to move
+        const newUrl = await moveProfilePhoto(oldUrl);
+        if (newUrl === null) return true; // Nothing to move
 
         // Only updated if the photo hasn't been replaced or removed in the meantime
         const { count } = await prisma.user.updateMany({
             where: { id: userId, image: oldUrl },
             data: { image: newUrl },
-        })
-        if (count === 0) await deleteProfilePhoto(newUrl)
+        });
+        if (count === 0) await deleteProfilePhoto(newUrl);
 
-        return true
+        return true;
     } catch (error) {
-        console.error('Profile photo address change error:', oldUrl, error)
-        return false
+        console.error('Profile photo address change error:', oldUrl, error);
+        return false;
     }
 }
 
@@ -32,10 +32,9 @@ async function changePhotoAddress(userId: string, oldUrl: string): Promise<boole
 // anyone who saved the old one can't keep opening it. If that fails, the settings are still saved & 'warning' is returned.
 // Returns all five saved values, so the page can display them without waiting for the session to refresh.
 export async function POST(req: Request) {
-
-    const session = await auth()
+    const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
 
     const body = await req.json();
@@ -45,13 +44,13 @@ export async function POST(req: Request) {
         const value = body?.[key];
         if (value === undefined) continue;
         if (typeof value !== 'boolean') {
-            return NextResponse.json({ error: `Invalid value provided for '${key}'.` }, { status: 400 })
+            return NextResponse.json({ error: `Invalid value provided for '${key}'.` }, { status: 400 });
         }
         data[key] = value;
     }
 
     if (Object.keys(data).length === 0) {
-        return NextResponse.json({ error: 'Nothing to update.' }, { status: 400 })
+        return NextResponse.json({ error: 'Nothing to update.' }, { status: 400 });
     }
 
     const user = await prisma.user.findUnique({
@@ -60,29 +59,36 @@ export async function POST(req: Request) {
     });
 
     if (!user) {
-        return NextResponse.json({ error: 'User not found.' }, { status: 404 })
+        return NextResponse.json({ error: 'User not found.' }, { status: 404 });
     }
 
     if (data.profilePublic === true && !user.name) {
-        return NextResponse.json({ error: 'Set a username before making your profile public.' }, { status: 400 })
+        return NextResponse.json({ error: 'Set a username before making your profile public.' }, { status: 400 });
     }
 
     const updated = await prisma.user.update({
         where: { id: user.id },
         data,
-        select: { profilePublic: true, profilePhotoPublic: true, bioPublic: true, bodyWeightPublic: true, liftsPublic: true },
-    })
+        select: {
+            profilePublic: true,
+            profilePhotoPublic: true,
+            bioPublic: true,
+            bodyWeightPublic: true,
+            liftsPublic: true,
+        },
+    });
 
     // The settings are saved first, so a problem with Cloudinary never stops a user from hiding their profile
-    const photoWasPublic = user.profilePublic && user.profilePhotoPublic
-    const photoIsPublic = updated.profilePublic && updated.profilePhotoPublic
-    if (user.image && photoWasPublic && !photoIsPublic && !await changePhotoAddress(user.id, user.image)) {
+    const photoWasPublic = user.profilePublic && user.profilePhotoPublic;
+    const photoIsPublic = updated.profilePublic && updated.profilePhotoPublic;
+    if (user.image && photoWasPublic && !photoIsPublic && !(await changePhotoAddress(user.id, user.image))) {
         return NextResponse.json({
             ok: true,
             ...updated,
-            warning: "Your photo is hidden, but anyone who saved its link may still be able to open it. To fix this, remove your photo or upload it again.",
-        })
+            warning:
+                'Your photo is hidden, but anyone who saved its link may still be able to open it. To fix this, remove your photo or upload it again.',
+        });
     }
 
-    return NextResponse.json({ ok: true, ...updated })
+    return NextResponse.json({ ok: true, ...updated });
 }

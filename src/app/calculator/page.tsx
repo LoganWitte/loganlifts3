@@ -1,23 +1,22 @@
-'use client'
+'use client';
 
 import { Suspense, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { allowedFormula, getOneRepMax, getWeight, poundsToKgs, kgsToPounds } from '@/lib/formulas';
-import { CircleQuestionMark, BicepsFlexed, LogIn, ArrowDown, MoveHorizontal } from 'lucide-react'
+import { CircleQuestionMark, BicepsFlexed, LogIn, ArrowDown, MoveHorizontal } from 'lucide-react';
 import UnitToggle from '@/app/components/UnitToggle';
 import { withSignInRedirect } from '@/lib/signInRedirect';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
 
 // Must mirror 'allowedFormula' from 'lib/formulas.ts':
 // "Recommended" | "Brzycki" | "Epley" | "Lombardi" | "OConnor";
-const FORMULA_OPTIONS: allowedFormula[] = ["Recommended", "Brzycki", "Epley", "Lombardi", "OConnor"];
+const FORMULA_OPTIONS: allowedFormula[] = ['Recommended', 'Brzycki', 'Epley', 'Lombardi', 'OConnor'];
 
 // Reads the URL via useSearchParams (needed to persist weight & reps across refreshes/
 // navigation), so it's wrapped in Suspense below.
 const CalculatorContent = () => {
-
     const { status } = useSession();
 
     const searchParams = useSearchParams();
@@ -29,7 +28,7 @@ const CalculatorContent = () => {
     // stored this way rather than as whatever unit is currently displayed.
     const defaultWeightLbs = 100;
     const defaultReps = 5;
-    const defaultFormula: allowedFormula = "Recommended";
+    const defaultFormula: allowedFormula = 'Recommended';
 
     // Displayed unit, shared across pages & initialized from the user's preference ('UnitProvider')
     const { useKgs, setUseKgs } = useUnitContext();
@@ -42,7 +41,12 @@ const CalculatorContent = () => {
     // A param that's simply absent (first-ever visit) falls back to the default; a param that's present but
     // empty (the field was explicitly cleared) stays undefined instead, so a cleared field survives a
     // refresh as cleared rather than silently repopulating with the default.
-    function parseInitial(paramName: string, isValid: (n: number) => boolean, parse: (raw: string) => number, fallback: number): number | undefined {
+    function parseInitial(
+        paramName: string,
+        isValid: (n: number) => boolean,
+        parse: (raw: string) => number,
+        fallback: number,
+    ): number | undefined {
         if (!searchParams.has(paramName)) return fallback;
         const raw = searchParams.get(paramName) ?? '';
         if (raw === '') return undefined;
@@ -51,10 +55,10 @@ const CalculatorContent = () => {
     }
 
     const [weightLbs, setWeightLbs] = useState<number | undefined>(
-        parseInitial('weight', (n) => !isNaN(n) && n >= 0, parseFloat, defaultWeightLbs)
+        parseInitial('weight', (n) => !isNaN(n) && n >= 0, parseFloat, defaultWeightLbs),
     );
     const [reps, setReps] = useState<number | undefined>(
-        parseInitial('reps', (n) => !isNaN(n) && n >= 0, parseInt, defaultReps)
+        parseInitial('reps', (n) => !isNaN(n) && n >= 0, parseInt, defaultReps),
     );
     const [formula, setFormula] = useState<allowedFormula>(defaultFormula);
 
@@ -111,7 +115,7 @@ const CalculatorContent = () => {
     function handleWeightBlur(e: React.FocusEvent<HTMLInputElement>) {
         const value = parseFloat(e.target.value);
         if (isNaN(value) || value < 0) {
-            e.target.value = "";
+            e.target.value = '';
         }
     }
 
@@ -129,7 +133,7 @@ const CalculatorContent = () => {
     function handleRepsBlur(e: React.FocusEvent<HTMLInputElement>) {
         const value = parseInt(e.target.value);
         if (isNaN(value) || value < 0) {
-            e.target.value = "";
+            e.target.value = '';
         }
     }
 
@@ -139,7 +143,14 @@ const CalculatorContent = () => {
     }, [displayWeight, reps, formula]);
 
     const equivalents = useMemo(() => {
-        if (oneRepMax === undefined || oneRepMax <= 0 || lowerLimit === undefined || upperLimit === undefined || lowerLimit >= upperLimit) return [];
+        if (
+            oneRepMax === undefined ||
+            oneRepMax <= 0 ||
+            lowerLimit === undefined ||
+            upperLimit === undefined ||
+            lowerLimit >= upperLimit
+        )
+            return [];
         return Array.from({ length: upperLimit - lowerLimit + 1 }, (_, i) => {
             const currentReps = i + lowerLimit;
             return getWeight(oneRepMax, currentReps, formula);
@@ -148,38 +159,42 @@ const CalculatorContent = () => {
 
     function handleLowerLimitChange(e: React.ChangeEvent<HTMLInputElement>) {
         const value = parseInt(e.target.value);
-        setLowerLimit((isNaN(value) || value < 0) ? undefined : value);
+        setLowerLimit(isNaN(value) || value < 0 ? undefined : value);
     }
     function handleUpperLimitChange(e: React.ChangeEvent<HTMLInputElement>) {
         const value = parseInt(e.target.value);
-        setUpperLimit((isNaN(value) || value < 0) ? undefined : value);
+        setUpperLimit(isNaN(value) || value < 0 ? undefined : value);
     }
 
     // Shared styles, matching inputs & cards elsewhere in this project (e.g. '/exercises')
-    const inputClass = "w-full p-2 rounded-md border-2 border-black text-black bg-white";
-    const cardClass = "w-full flex flex-col items-center p-3 rounded-md border-2 border-black bg-white";
-    const unit = useKgs ? "kg" : "lb";
+    const inputClass = 'w-full p-2 rounded-md border-2 border-black text-black bg-white';
+    const cardClass = 'w-full flex flex-col items-center p-3 rounded-md border-2 border-black bg-white';
+    const unit = useKgs ? 'kg' : 'lb';
 
     return (
-        <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]">
+        <div className="flex min-w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:w-[60vw] sm:min-w-160 sm:border-t sm:border-r sm:border-l">
+            <h1 className="mb-1 flex flex-row justify-center text-xl font-semibold sm:text-2xl">Lift Calculator</h1>
 
-            <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-1">
-                Lift Calculator
-            </h1>
-
-            <div className="text-sm text-stone-600 mx-4 mb-3">
+            <div className="mx-4 mb-3 text-sm text-stone-600">
                 Estimate your one-rep max from any set, and see what you could lift for other rep counts.
             </div>
 
             <UnitToggle falseString="Pounds" trueString="Kilograms" value={useKgs} setValue={handleUnitToggle} />
 
             {/* Inputs */}
-            <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-2 px-4 text-left">
+            <div className="grid w-full grid-cols-1 gap-2 px-4 text-left sm:grid-cols-3">
                 <div className="flex flex-col gap-1">
-                    <label htmlFor="weight" className="font-semibold sm:text-lg">Weight ({useKgs ? "kgs" : "lbs"})</label>
+                    <label htmlFor="weight" className="font-semibold sm:text-lg">
+                        Weight ({useKgs ? 'kgs' : 'lbs'})
+                    </label>
                     <input
-                        key={useKgs ? "kg" : "lb"}
-                        type="number" id="weight" name="weight" min="1" step="1" defaultValue={displayWeight ?? ""}
+                        key={useKgs ? 'kg' : 'lb'}
+                        type="number"
+                        id="weight"
+                        name="weight"
+                        min="1"
+                        step="1"
+                        defaultValue={displayWeight ?? ''}
                         className={inputClass}
                         onChange={handleWeightChange}
                         onBlur={handleWeightBlur}
@@ -187,9 +202,16 @@ const CalculatorContent = () => {
                 </div>
 
                 <div className="flex flex-col gap-1">
-                    <label htmlFor="reps" className="font-semibold sm:text-lg">Reps</label>
+                    <label htmlFor="reps" className="font-semibold sm:text-lg">
+                        Reps
+                    </label>
                     <input
-                        type="number" id="reps" name="reps" min="1" step="1" defaultValue={reps ?? ""}
+                        type="number"
+                        id="reps"
+                        name="reps"
+                        min="1"
+                        step="1"
+                        defaultValue={reps ?? ''}
                         className={inputClass}
                         onChange={handleRepsChange}
                         onBlur={handleRepsBlur}
@@ -198,9 +220,14 @@ const CalculatorContent = () => {
 
                 <div className="flex flex-col gap-1">
                     <div className="flex flex-row items-center gap-1">
-                        <label htmlFor="formula" className="font-semibold sm:text-lg">Formula</label>
+                        <label htmlFor="formula" className="font-semibold sm:text-lg">
+                            Formula
+                        </label>
                         <Link href="/calculator/info" title="How the formulas work" aria-label="How the formulas work">
-                            <CircleQuestionMark size={20} className="opacity-75 hover:opacity-100 hover:cursor-pointer" />
+                            <CircleQuestionMark
+                                size={20}
+                                className="opacity-75 hover:cursor-pointer hover:opacity-100"
+                            />
                         </Link>
                     </div>
                     <select
@@ -223,25 +250,25 @@ const CalculatorContent = () => {
             </div>
 
             {/* Result */}
-            <div className="w-full px-4 mt-3">
+            <div className="mt-3 w-full px-4">
                 <div className={cardClass}>
                     <div className="text-sm font-semibold text-stone-600">Estimated 1RM</div>
-                    <div className="text-3xl sm:text-4xl font-bold mb-3">
-                        {oneRepMax !== undefined ? `${oneRepMax.toFixed(2)}${unit}` : "N/A"}
+                    <div className="mb-3 text-3xl font-bold sm:text-4xl">
+                        {oneRepMax !== undefined ? `${oneRepMax.toFixed(2)}${unit}` : 'N/A'}
                     </div>
 
-                    {status === "loading" ? (
-                        <div className="flex flex-row items-center justify-center sm:text-lg font-medium p-2 px-6 rounded-md border-2 border-black text-black bg-[oklch(63.5%_0.213_47.604)] hover:cursor-wait">
+                    {status === 'loading' ? (
+                        <div className="flex flex-row items-center justify-center rounded-md border-2 border-black bg-[oklch(63.5%_0.213_47.604)] p-2 px-6 font-medium text-black hover:cursor-wait sm:text-lg">
                             Loading...
                         </div>
                     ) : oneRepMax === undefined ? (
-                        <div className="flex flex-row items-center justify-center sm:text-lg font-medium p-2 px-6 rounded-md border-2 border-black text-stone-600 bg-stone-300 hover:cursor-not-allowed">
+                        <div className="flex flex-row items-center justify-center rounded-md border-2 border-black bg-stone-300 p-2 px-6 font-medium text-stone-600 hover:cursor-not-allowed sm:text-lg">
                             <BicepsFlexed className="mr-2" />
                             Enter weight &amp; reps to log
                         </div>
-                    ) : status === "authenticated" ? (
+                    ) : status === 'authenticated' ? (
                         <Link
-                            className="flex flex-row items-center justify-center sm:text-lg font-medium p-2 px-6 rounded-md border-2 border-black text-black bg-orange-500 hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"
+                            className="flex flex-row items-center justify-center rounded-md border-2 border-black bg-orange-500 p-2 px-6 font-medium text-black hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] sm:text-lg"
                             href={`/exercises?weight=${weightLbs}&reps=${reps}`}
                         >
                             <BicepsFlexed className="mr-2" />
@@ -249,7 +276,7 @@ const CalculatorContent = () => {
                         </Link>
                     ) : (
                         <Link
-                            className="flex flex-row items-center justify-center sm:text-lg font-medium p-2 px-6 rounded-md border-2 border-black text-black bg-orange-500 hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"
+                            className="flex flex-row items-center justify-center rounded-md border-2 border-black bg-orange-500 p-2 px-6 font-medium text-black hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] sm:text-lg"
                             href={withSignInRedirect('/login', `/exercises?weight=${weightLbs}&reps=${reps}`)}
                         >
                             <LogIn className="mr-2" />
@@ -260,83 +287,105 @@ const CalculatorContent = () => {
             </div>
 
             {/* Equivalent lifts */}
-            <div className="w-full px-4 mt-3">
+            <div className="mt-3 w-full px-4">
                 <div className={cardClass}>
-
                     <h2>
                         <button
                             type="button"
                             aria-expanded={expanded}
-                            className="text-lg sm:text-xl font-semibold flex items-center hover:bg-stone-200 px-2 py-1 rounded-md hover:cursor-pointer"
+                            className="flex items-center rounded-md px-2 py-1 text-lg font-semibold hover:cursor-pointer hover:bg-stone-200 sm:text-xl"
                             onClick={() => setExpanded(!expanded)}
                         >
                             Equivalent Lifts
-                            <ArrowDown className={`ml-1 transition-[rotate] duration-300 ease-in-out ${expanded && "-rotate-180"}`} />
+                            <ArrowDown
+                                className={`ml-1 transition-[rotate] duration-300 ease-in-out ${expanded && '-rotate-180'}`}
+                            />
                         </button>
                     </h2>
 
-                    {expanded && <>
-                        <div className="text-sm text-stone-600 mb-2">
-                            Estimated weight for each rep count, based on your 1RM.
-                        </div>
-
-                        <div className="flex flex-row items-center justify-center gap-2 mb-2">
-                            <span className="font-semibold">Rep range:</span>
-                            <input
-                                type="number" id="lowerLimit" name="lowerLimit" aria-label="Lowest rep count" min="1" max={(upperLimit === undefined || isNaN(upperLimit)) ? 10000 : upperLimit - 1} step="1" value={lowerLimit ?? ""}
-                                className="w-16 p-1 text-center rounded-md border-2 border-black bg-white"
-                                onChange={handleLowerLimitChange}
-                            />
-                            <MoveHorizontal />
-                            <input
-                                type="number" id="upperLimit" name="upperLimit" aria-label="Highest rep count" min={(lowerLimit === undefined || isNaN(lowerLimit)) ? 1 : lowerLimit + 1} max="10000" step="1" value={upperLimit ?? ""}
-                                className="w-16 p-1 text-center rounded-md border-2 border-black bg-white"
-                                onChange={handleUpperLimitChange}
-                            />
-                        </div>
-
-                        <div className="w-full sm:w-96 max-h-80 overflow-y-auto border-2 border-black sm:text-lg">
-                            <div className="sticky top-0 flex flex-row font-semibold bg-slate-200 border-b-2 border-black">
-                                <div className="w-1/2 py-1 text-center border-r border-black">Reps</div>
-                                <div className="w-1/2 py-1 text-center">Weight</div>
+                    {expanded && (
+                        <>
+                            <div className="mb-2 text-sm text-stone-600">
+                                Estimated weight for each rep count, based on your 1RM.
                             </div>
-                            {equivalents.length === 0 ? (
-                                <div className="py-2 text-sm text-stone-600">Enter weight, reps &amp; a valid rep range.</div>
-                            ) : equivalents
-                                .filter((equivalent): equivalent is number => equivalent !== undefined)
-                                .map((equivalent, index) => {
-                                    const rowReps = index + (lowerLimit ?? 0);
-                                    return (
-                                        <div
-                                            key={index}
-                                            className={`flex flex-row border-b border-black last:border-b-0 ${rowReps === reps ? "bg-orange-100 font-semibold" : ""}`}
-                                        >
-                                            <div className="w-1/2 py-0.5 text-center border-r border-black">{rowReps}</div>
-                                            <div className="w-1/2 py-0.5 text-center">{`${equivalent.toFixed(2)}${unit}`}</div>
-                                        </div>
-                                    );
-                                })
-                            }
-                        </div>
-                    </>}
 
+                            <div className="mb-2 flex flex-row items-center justify-center gap-2">
+                                <span className="font-semibold">Rep range:</span>
+                                <input
+                                    type="number"
+                                    id="lowerLimit"
+                                    name="lowerLimit"
+                                    aria-label="Lowest rep count"
+                                    min="1"
+                                    max={upperLimit === undefined || isNaN(upperLimit) ? 10000 : upperLimit - 1}
+                                    step="1"
+                                    value={lowerLimit ?? ''}
+                                    className="w-16 rounded-md border-2 border-black bg-white p-1 text-center"
+                                    onChange={handleLowerLimitChange}
+                                />
+                                <MoveHorizontal />
+                                <input
+                                    type="number"
+                                    id="upperLimit"
+                                    name="upperLimit"
+                                    aria-label="Highest rep count"
+                                    min={lowerLimit === undefined || isNaN(lowerLimit) ? 1 : lowerLimit + 1}
+                                    max="10000"
+                                    step="1"
+                                    value={upperLimit ?? ''}
+                                    className="w-16 rounded-md border-2 border-black bg-white p-1 text-center"
+                                    onChange={handleUpperLimitChange}
+                                />
+                            </div>
+
+                            <div className="max-h-80 w-full overflow-y-auto border-2 border-black sm:w-96 sm:text-lg">
+                                <div className="sticky top-0 flex flex-row border-b-2 border-black bg-slate-200 font-semibold">
+                                    <div className="w-1/2 border-r border-black py-1 text-center">Reps</div>
+                                    <div className="w-1/2 py-1 text-center">Weight</div>
+                                </div>
+                                {equivalents.length === 0 ? (
+                                    <div className="py-2 text-sm text-stone-600">
+                                        Enter weight, reps &amp; a valid rep range.
+                                    </div>
+                                ) : (
+                                    equivalents
+                                        .filter((equivalent): equivalent is number => equivalent !== undefined)
+                                        .map((equivalent, index) => {
+                                            const rowReps = index + (lowerLimit ?? 0);
+                                            return (
+                                                <div
+                                                    key={index}
+                                                    className={`flex flex-row border-b border-black last:border-b-0 ${rowReps === reps ? 'bg-orange-100 font-semibold' : ''}`}
+                                                >
+                                                    <div className="w-1/2 border-r border-black py-0.5 text-center">
+                                                        {rowReps}
+                                                    </div>
+                                                    <div className="w-1/2 py-0.5 text-center">{`${equivalent.toFixed(2)}${unit}`}</div>
+                                                </div>
+                                            );
+                                        })
+                                )}
+                            </div>
+                        </>
+                    )}
                 </div>
             </div>
-
         </div>
     );
-}
+};
 
 const Page = () => {
     return (
-        <Suspense fallback={
-            <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]">
-                Loading...
-            </div>
-        }>
+        <Suspense
+            fallback={
+                <div className="flex min-w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:w-[60vw] sm:min-w-160 sm:border-t sm:border-r sm:border-l">
+                    Loading...
+                </div>
+            }
+        >
             <CalculatorContent />
         </Suspense>
     );
-}
+};
 
 export default Page;

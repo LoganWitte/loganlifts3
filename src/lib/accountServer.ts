@@ -13,6 +13,8 @@ export function isUniqueError(error: unknown): boolean {
 // Emails are saved normalized, but accounts created before that may still contain uppercase letters or spaces.
 // The email is tried exactly as typed first, so those accounts can still be found.
 export async function findUserByEmail(email: string) {
-    return await prisma.user.findUnique({ where: { email } })
-        ?? await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
+    return (
+        (await prisma.user.findUnique({ where: { email } })) ??
+        (await prisma.user.findUnique({ where: { email: normalizeEmail(email) } }))
+    );
 }

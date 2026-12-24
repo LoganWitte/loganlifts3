@@ -46,14 +46,19 @@ export type PublicLiftRow = Prisma.LiftGetPayload<{ select: typeof PUBLIC_LIFT_S
 
 // Whether the viewer may see this profile at all. A private profile, or one without a username (which can't be
 // made public), is only visible to its owner. Callers must return the same 404 as for a nonexistent user otherwise.
-export function canViewProfile(user: { id: string, name: string | null, profilePublic: boolean }, viewerId: string | null): boolean {
+export function canViewProfile(
+    user: { id: string; name: string | null; profilePublic: boolean },
+    viewerId: string | null,
+): boolean {
     if (viewerId !== null && user.id === viewerId) return true;
     return user.profilePublic && user.name !== null;
 }
 
 // Applies the sub-flags to a user's profile fields. Assumes 'canViewProfile' has already passed.
 // The sub-flags are applied as if the profile were public, so owners previewing a private profile see what others would.
-export function toPublicProfileSummary(user: PublicUserRow): Omit<PublicProfileSummary, "name"> & { name: string | null } {
+export function toPublicProfileSummary(
+    user: PublicUserRow,
+): Omit<PublicProfileSummary, 'name'> & { name: string | null } {
     return {
         id: user.id,
         name: user.name,

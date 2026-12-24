@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { useSession } from 'next-auth/react';
 import { useState } from 'react';
@@ -15,7 +15,6 @@ import PasswordInput from './PasswordInput';
 // 'Update password' section of '/account'
 // Users without a password (e.g. who sign in with Google) can set one, without entering an old password
 const PasswordForm = () => {
-
     const { data: session, update } = useSession();
     const email: string | null = session?.user?.email || null;
     const hasPassword: boolean = session?.user?.hasPassword ?? false;
@@ -27,11 +26,10 @@ const PasswordForm = () => {
     const { loading, message, start, succeed, fail, clear } = useFormStatus();
 
     async function handleSubmit() {
-
         // Checks validity of input fields, displaying their errors
         const oldPasswordMissing = hasPassword && oldPassword.length === 0;
         const newPasswordCheck = checkPassword(newPassword);
-        setOldPasswordErrors(oldPasswordMissing ? ["Old password missing."] : []);
+        setOldPasswordErrors(oldPasswordMissing ? ['Old password missing.'] : []);
         setNewPasswordErrors(newPasswordCheck.errors);
 
         // Returns before hitting API if any inputs are invalid
@@ -53,30 +51,27 @@ const PasswordForm = () => {
 
         // Displays error / success from above endpoint
         if (!ok) {
-            fail(data.error ?? "Something went wrong. Try again later.");
+            fail(data.error ?? 'Something went wrong. Try again later.');
             return;
         }
 
-        succeed("Password successfully updated.");
-        setOldPassword("");
-        setNewPassword("");
+        succeed('Password successfully updated.');
+        setOldPassword('');
+        setNewPassword('');
         await update(); // Updates { data, status } ('useSession')
     }
 
     return (
         <form
             id="password"
-            className="scroll-mt-4 flex flex-col mb-3 min-w-[80%]"
+            className="mb-3 flex min-w-[80%] scroll-mt-4 flex-col"
             onSubmit={(e) => {
                 e.preventDefault();
                 if (loading) return;
                 handleSubmit();
             }}
         >
-
-            <h2 className="flex flex-row justify-center sm:text-lg mx-4 font-bold mb-1">
-                Update password:
-            </h2>
+            <h2 className="mx-4 mb-1 flex flex-row justify-center font-bold sm:text-lg">Update password:</h2>
 
             {hasPassword && (
                 <PasswordInput
@@ -111,7 +106,7 @@ const PasswordForm = () => {
             <FieldErrors errors={newPasswordErrors} />
 
             <AccountButton loading={loading}>
-                <FaKey className="scale-160 ml-2 mr-4" />
+                <FaKey className="mr-4 ml-2 scale-160" />
                 Update password
             </AccountButton>
 
@@ -119,15 +114,14 @@ const PasswordForm = () => {
 
             {hasPassword && (
                 <Link
-                    className="mx-4 text-blue-700 underline sm:no-underline hover:underline mt-1"
-                    href={`/reset-password/request${email !== null ? "?email=" + encodeURIComponent(email) : ""}`}
+                    className="mx-4 mt-1 text-blue-700 underline hover:underline sm:no-underline"
+                    href={`/reset-password/request${email !== null ? '?email=' + encodeURIComponent(email) : ''}`}
                 >
                     Forgot Password?
                 </Link>
             )}
-
         </form>
     );
-}
+};
 
 export default PasswordForm;

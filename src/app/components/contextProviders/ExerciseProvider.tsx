@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSession } from 'next-auth/react';
@@ -13,16 +13,16 @@ import type { Exercise } from '@/lib/models';
 // Must be placed inside <SessionProvider>, as it uses 'useSession'.
 
 type ExerciseContextValue = {
-    exercises: Exercise[] | null,   // null until the first fetch completes
-    isLoading: boolean,             // Whether a fetch is in progress
-    error: string,                  // Error from the most recent fetch, or ""
-    refreshExercises: () => void,
+    exercises: Exercise[] | null; // null until the first fetch completes
+    isLoading: boolean; // Whether a fetch is in progress
+    error: string; // Error from the most recent fetch, or ""
+    refreshExercises: () => void;
     // Local updates after a successful create / update / delete, so pages don't display stale data
-    upsertExercise: (exercise: Exercise) => void,
-    removeExercise: (id: string) => void,
+    upsertExercise: (exercise: Exercise) => void;
+    removeExercise: (id: string) => void;
     // Link to '/exercises' with the filters & page last used there, so exercise pages can link back to the same results
-    browseHref: string,
-    setBrowseHref: (href: string) => void,
+    browseHref: string;
+    setBrowseHref: (href: string) => void;
 };
 
 const ExerciseContext = createContext<ExerciseContextValue | null>(null);
@@ -33,13 +33,12 @@ function sortExercises(exercises: Exercise[]): Exercise[] {
 }
 
 export const ExerciseProvider = ({ children }: { children: ReactNode }) => {
-
     const { data, status } = useSession();
 
     const [exercises, setExercises] = useState<Exercise[] | null>(null);
     const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState("");
-    const [browseHref, setBrowseHref] = useState("/exercises");
+    const [error, setError] = useState('');
+    const [browseHref, setBrowseHref] = useState('/exercises');
 
     // Only the most recent fetch may update state, so an older, slower response can't overwrite a newer one
     const latestRequestId = useRef(0);
@@ -47,7 +46,7 @@ export const ExerciseProvider = ({ children }: { children: ReactNode }) => {
     const refreshExercises = useCallback(async () => {
         const requestId = ++latestRequestId.current;
         setIsLoading(true);
-        setError("");
+        setError('');
 
         try {
             const result = await fetch('/api/exercises/get');
@@ -55,54 +54,61 @@ export const ExerciseProvider = ({ children }: { children: ReactNode }) => {
             if (requestId !== latestRequestId.current) return;
 
             if (!result.ok) {
-                setError(data.error ?? "Something went wrong. Try again later.");
-            }
-            else {
+                setError(data.error ?? 'Something went wrong. Try again later.');
+            } else {
                 setExercises(data.exercises);
             }
-        }
-        catch {
+        } catch {
             if (requestId !== latestRequestId.current) return;
-            setError("Server failed to respond. Confirm internet connection or try again later.");
+            setError('Server failed to respond. Confirm internet connection or try again later.');
         }
 
         setIsLoading(false);
     }, []);
 
     const upsertExercise = useCallback((exercise: Exercise) => {
-        setExercises((current) => current === null
-            ? current
-            : sortExercises([...current.filter((ex) => ex.id !== exercise.id), exercise])
+        setExercises((current) =>
+            current === null ? current : sortExercises([...current.filter((ex) => ex.id !== exercise.id), exercise]),
         );
     }, []);
 
     const removeExercise = useCallback((id: string) => {
-        setExercises((current) => current === null ? current : current.filter((ex) => ex.id !== id));
+        setExercises((current) => (current === null ? current : current.filter((ex) => ex.id !== id)));
     }, []);
 
     // Clears data when the signed-in user changes (not on the first session load)
     const previousEmail = useRef<string | null | undefined>(undefined);
-    const email = status === "loading" ? undefined : (data?.user?.email ?? null);
+    const email = status === 'loading' ? undefined : (data?.user?.email ?? null);
     useEffect(() => {
         if (email === undefined) return;
         if (previousEmail.current !== undefined && previousEmail.current !== email) {
-
             setExercises(null);
         }
         previousEmail.current = email;
     }, [email]);
 
     return (
-        <ExerciseContext.Provider value={{ exercises, isLoading, error, refreshExercises, upsertExercise, removeExercise, browseHref, setBrowseHref }}>
+        <ExerciseContext.Provider
+            value={{
+                exercises,
+                isLoading,
+                error,
+                refreshExercises,
+                upsertExercise,
+                removeExercise,
+                browseHref,
+                setBrowseHref,
+            }}
+        >
             {children}
         </ExerciseContext.Provider>
     );
-}
+};
 
 export function useExerciseContext(): ExerciseContextValue {
     const context = useContext(ExerciseContext);
     if (context === null) {
-        throw new Error("useExerciseContext must be used within <ExerciseProvider>.");
+        throw new Error('useExerciseContext must be used within <ExerciseProvider>.');
     }
     return context;
 }

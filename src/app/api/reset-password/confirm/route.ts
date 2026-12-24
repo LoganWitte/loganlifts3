@@ -1,15 +1,17 @@
-import { prisma } from '@/lib/prisma'
-import bcrypt from 'bcryptjs'
-import { NextResponse } from 'next/server'
-import { checkPassword } from '@/lib/credentialChecks'
+import { prisma } from '@/lib/prisma';
+import bcrypt from 'bcryptjs';
+import { NextResponse } from 'next/server';
+import { checkPassword } from '@/lib/credentialChecks';
 
 export async function POST(req: Request) {
-
-    const { token, newPassword } = await req.json()
+    const { token, newPassword } = await req.json();
 
     // Prisma ignores undefined filters, so a missing token would match any user with a pending reset
     if (typeof token !== 'string' || token.length === 0) {
-        return NextResponse.json({ error: 'Invalid or expired token. Try again by requesting a new reset link.' }, { status: 400 })
+        return NextResponse.json(
+            { error: 'Invalid or expired token. Try again by requesting a new reset link.' },
+            { status: 400 },
+        );
     }
 
     const passwordCheck = checkPassword(newPassword);
@@ -17,19 +19,22 @@ export async function POST(req: Request) {
     if (!passwordCheck.status) {
         return NextResponse.json(
             { error: 'Invalid password provided.', details: { password: passwordCheck.errors } },
-            { status: 400 }
-        )
+            { status: 400 },
+        );
     }
 
     const user = await prisma.user.findFirst({
         where: { resetToken: token, resetTokenExpiry: { gt: new Date() } },
-    })
+    });
 
     if (!user) {
-        return NextResponse.json({ error: 'Invalid or expired token. Try again by requesting a new reset link.' }, { status: 400 })
+        return NextResponse.json(
+            { error: 'Invalid or expired token. Try again by requesting a new reset link.' },
+            { status: 400 },
+        );
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, 12)
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
 
     // Also verifies users email
     await prisma.user.update({
@@ -42,7 +47,7 @@ export async function POST(req: Request) {
             emailVerificationToken: null,
             emailVerificationExpiry: null,
         },
-    })
+    });
 
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true });
 }

@@ -1,44 +1,43 @@
-'use client'
+'use client';
 
-import { useSession } from "next-auth/react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useSession } from 'next-auth/react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import ProfileCard from "./ProfileCard";
-import { useProfileContext } from "@/app/components/contextProviders/ProfileProvider";
-import Pagination, { getPageCount, MAX_PER_PAGE } from "@/app/components/Pagination";
+import ProfileCard from './ProfileCard';
+import { useProfileContext } from '@/app/components/contextProviders/ProfileProvider';
+import Pagination, { getPageCount, MAX_PER_PAGE } from '@/app/components/Pagination';
 
 // Number of profiles shown per page by default (matching '/exercises')
 const DEFAULT_PER_PAGE = 12;
 
 // Search param keys used to save filters in the URL
-const SEARCH_PARAM = "search";
-const SORT_PARAM = "sort";
-const HAS_LIFTS_PARAM = "hasLifts";
-const PAGE_PARAM = "page";
-const PER_PAGE_PARAM = "perPage";
+const SEARCH_PARAM = 'search';
+const SORT_PARAM = 'sort';
+const HAS_LIFTS_PARAM = 'hasLifts';
+const PAGE_PARAM = 'page';
+const PER_PAGE_PARAM = 'perPage';
 
 // Parses a positive whole number search param, or returns the fallback if missing / invalid
 function parsePositiveIntParam(value: string | null, fallback: number, max: number): number {
     const parsed = value === null ? NaN : parseInt(value);
-    return (isNaN(parsed) || parsed < 1) ? fallback : Math.min(parsed, max);
+    return isNaN(parsed) || parsed < 1 ? fallback : Math.min(parsed, max);
 }
 
 // Sort options, as [URL value, label]. The first is the default, matching the order from '/api/users/get'.
 const SORT_OPTIONS = [
-    ["name", "Username (A–Z)"],
-    ["newest", "Newest members"],
-    ["oldest", "Oldest members"],
-    ["lifts", "Most lifts"],
+    ['name', 'Username (A–Z)'],
+    ['newest', 'Newest members'],
+    ['oldest', 'Oldest members'],
+    ['lifts', 'Most lifts'],
 ] as const;
-type SortOption = typeof SORT_OPTIONS[number][0];
+type SortOption = (typeof SORT_OPTIONS)[number][0];
 
 function isSortOption(value: string | null): value is SortOption {
     return SORT_OPTIONS.some(([option]) => option === value);
 }
 
 const Page = () => {
-
     const { data, status } = useSession();
     const router = useRouter();
     const pathname = usePathname();
@@ -49,16 +48,24 @@ const Page = () => {
     const paramSort = searchParams.get(SORT_PARAM);
 
     // Form inputs (filters)
-    const [searchQuery, setSearchQuery] = useState(paramSearch ?? "");
+    const [searchQuery, setSearchQuery] = useState(paramSearch ?? '');
     const [sort, setSort] = useState<SortOption>(isSortOption(paramSort) ? paramSort : SORT_OPTIONS[0][0]);
-    const [hasLiftsOnly, setHasLiftsOnly] = useState(searchParams.get(HAS_LIFTS_PARAM) === "true");
+    const [hasLiftsOnly, setHasLiftsOnly] = useState(searchParams.get(HAS_LIFTS_PARAM) === 'true');
     // Pagination (1-based page). Reset to the first page whenever a filter or the sort changes.
     const [page, setPage] = useState(parsePositiveIntParam(searchParams.get(PAGE_PARAM), 1, Number.MAX_SAFE_INTEGER));
-    const [perPage, setPerPage] = useState(parsePositiveIntParam(searchParams.get(PER_PAGE_PARAM), DEFAULT_PER_PAGE, MAX_PER_PAGE));
+    const [perPage, setPerPage] = useState(
+        parsePositiveIntParam(searchParams.get(PER_PAGE_PARAM), DEFAULT_PER_PAGE, MAX_PER_PAGE),
+    );
 
     // Pulls profiles from context. 'storedProfiles' is null until the first fetch completes,
     // otherwise it holds the most recent data (possibly from a previous visit) while refreshing.
-    const { profiles: storedProfiles, isLoading, error: fetchError, refreshProfiles, setBrowseHref } = useProfileContext();
+    const {
+        profiles: storedProfiles,
+        isLoading,
+        error: fetchError,
+        refreshProfiles,
+        setBrowseHref,
+    } = useProfileContext();
     const profiles = useMemo(() => storedProfiles ?? [], [storedProfiles]);
 
     // Saves filters to URL (without adding history entries), preserving any other params
@@ -72,7 +79,7 @@ const Page = () => {
         };
         setOrDelete(SEARCH_PARAM, searchQuery.trim().length > 0 ? searchQuery : null);
         setOrDelete(SORT_PARAM, sort !== SORT_OPTIONS[0][0] ? sort : null);
-        setOrDelete(HAS_LIFTS_PARAM, hasLiftsOnly ? "true" : null);
+        setOrDelete(HAS_LIFTS_PARAM, hasLiftsOnly ? 'true' : null);
         setOrDelete(PAGE_PARAM, page !== 1 ? String(page) : null);
         setOrDelete(PER_PAGE_PARAM, perPage !== DEFAULT_PER_PAGE ? String(perPage) : null);
 
@@ -94,18 +101,15 @@ const Page = () => {
         const filtered = profiles.filter(
             (profile) =>
                 (!hasLiftsOnly || (profile.liftCount ?? 0) > 0) &&
-                (profile.name.toLowerCase().includes(query) ||
-                    (profile.bio?.toLowerCase().includes(query) ?? false))
+                (profile.name.toLowerCase().includes(query) || (profile.bio?.toLowerCase().includes(query) ?? false)),
         );
 
         // Already sorted by username from '/api/users/get', which is also the tiebreaker for the other sorts (stable sort)
-        if (sort === "newest") {
+        if (sort === 'newest') {
             filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-        }
-        else if (sort === "oldest") {
+        } else if (sort === 'oldest') {
             filtered.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-        }
-        else if (sort === "lifts") {
+        } else if (sort === 'lifts') {
             // Private lift counts sort last
             filtered.sort((a, b) => (b.liftCount ?? -1) - (a.liftCount ?? -1));
         }
@@ -128,23 +132,19 @@ const Page = () => {
     const resultsRef = useRef<HTMLDivElement>(null);
     function handleBottomPageChange(newPage: number) {
         setPage(newPage);
-        resultsRef.current?.scrollIntoView({ block: "start" });
+        resultsRef.current?.scrollIntoView({ block: 'start' });
     }
 
     return (
-        <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]">
-
-            <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
-                Profiles
-            </h1>
+        <div className="flex min-w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:w-[60vw] sm:min-w-160 sm:border-t sm:border-r sm:border-l">
+            <h1 className="mb-2 flex flex-row justify-center text-xl font-semibold sm:text-2xl">Profiles</h1>
 
             {/* Search + Filters */}
-            <div className="flex flex-col w-full">
-
+            <div className="flex w-full flex-col">
                 <input
                     type="text"
                     aria-label="Search profiles"
-                    className="flex flex-row justify-center p-2 mx-4 rounded-md border-2 border-black text-black bg-white"
+                    className="mx-4 flex flex-row justify-center rounded-md border-2 border-black bg-white p-2 text-black"
                     placeholder="Search by username or bio"
                     value={searchQuery}
                     onChange={(e) => {
@@ -153,10 +153,10 @@ const Page = () => {
                     }}
                 />
 
-                <div className="flex flex-col sm:flex-row gap-2 mx-4 mt-2">
+                <div className="mx-4 mt-2 flex flex-col gap-2 sm:flex-row">
                     <select
                         aria-label="Sort profiles"
-                        className="grow p-2 rounded-md border-2 border-black text-black bg-white hover:cursor-pointer"
+                        className="grow rounded-md border-2 border-black bg-white p-2 text-black hover:cursor-pointer"
                         value={sort}
                         onChange={(e) => {
                             setSort(e.target.value as SortOption);
@@ -164,17 +164,20 @@ const Page = () => {
                         }}
                     >
                         {SORT_OPTIONS.map(([option, label]) => {
-                            return <option key={option} value={option}>{label}</option>
+                            return (
+                                <option key={option} value={option}>
+                                    {label}
+                                </option>
+                            );
                         })}
                     </select>
                 </div>
 
-                <div className="flex flex-row flex-wrap items-center justify-between gap-2 mx-4 mt-2">
-
-                    <label className="flex flex-row items-center gap-2 text-left sm:text-lg font-medium hover:cursor-pointer">
+                <div className="mx-4 mt-2 flex flex-row flex-wrap items-center justify-between gap-2">
+                    <label className="flex flex-row items-center gap-2 text-left font-medium hover:cursor-pointer sm:text-lg">
                         <input
                             type="checkbox"
-                            className="accent-orange-500 scale-125 hover:cursor-pointer"
+                            className="scale-125 accent-orange-500 hover:cursor-pointer"
                             checked={hasLiftsOnly}
                             onChange={(e) => {
                                 setHasLiftsOnly(e.target.checked);
@@ -192,43 +195,33 @@ const Page = () => {
                         total={filteredProfiles.length}
                         itemLabel="profiles"
                     />
-
                 </div>
             </div>
 
             {/* Results */}
-            <div ref={resultsRef} className="scroll-mt-4 w-full px-4 mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div
+                ref={resultsRef}
+                className="mt-3 grid w-full scroll-mt-4 grid-cols-1 gap-3 px-4 sm:grid-cols-2 lg:grid-cols-3"
+            >
                 {/* Previous data (if any) is displayed while refreshing */}
-                {storedProfiles === null && fetchError === "" ? (
-                    <p className="col-span-full text-center text-lg font-semibold">
-                        Loading profiles...
-                    </p>
+                {storedProfiles === null && fetchError === '' ? (
+                    <p className="col-span-full text-center text-lg font-semibold">Loading profiles...</p>
                 ) : storedProfiles === null ? (
-                    <p className="col-span-full text-center text-sm text-red-700">
-                        {fetchError}
-                    </p>
+                    <p className="col-span-full text-center text-sm text-red-700">{fetchError}</p>
                 ) : profiles.length === 0 && isLoading ? (
-                    <p className="col-span-full text-center text-lg font-semibold">
-                        Loading profiles...
-                    </p>
+                    <p className="col-span-full text-center text-lg font-semibold">Loading profiles...</p>
                 ) : profiles.length === 0 ? (
-                    <p className="col-span-full text-center text-lg font-semibold">
-                        No public profiles yet.
-                    </p>
+                    <p className="col-span-full text-center text-lg font-semibold">No public profiles yet.</p>
                 ) : filteredProfiles.length === 0 ? (
-                    <p className="col-span-full text-center text-lg font-semibold">
-                        No profiles match these filters.
-                    </p>
+                    <p className="col-span-full text-center text-lg font-semibold">No profiles match these filters.</p>
                 ) : (
-                    pageProfiles.map((profile) => (
-                        <ProfileCard key={profile.id} profile={profile} />
-                    ))
+                    pageProfiles.map((profile) => <ProfileCard key={profile.id} profile={profile} />)
                 )}
             </div>
 
             {/* Bottom page controls, so the next page can be reached without scrolling back up */}
             {pageCount > 1 && (
-                <div className="flex flex-row justify-center w-full px-4 mt-3">
+                <div className="mt-3 flex w-full flex-row justify-center px-4">
                     <Pagination
                         page={currentPage}
                         setPage={handleBottomPageChange}
@@ -241,24 +234,23 @@ const Page = () => {
             )}
 
             {/* Failed refresh while previous data is displayed */}
-            {storedProfiles !== null && fetchError !== "" && (
-                <p className="w-full px-4 mt-2 text-center text-sm text-red-700">
+            {storedProfiles !== null && fetchError !== '' && (
+                <p className="mt-2 w-full px-4 text-center text-sm text-red-700">
                     Couldn&apos;t refresh profiles: {fetchError}
                 </p>
             )}
 
             {/* Prompts signed in users to make their own profile public */}
-            {status === "authenticated" && !data?.user?.profilePublic && (
-                <div className="w-full px-4 mt-3 text-sm text-stone-600">
-                    Want to appear here?{" "}
-                    <Link className="text-blue-700 underline sm:no-underline hover:underline" href="/account">
+            {status === 'authenticated' && !data?.user?.profilePublic && (
+                <div className="mt-3 w-full px-4 text-sm text-stone-600">
+                    Want to appear here?{' '}
+                    <Link className="text-blue-700 underline hover:underline sm:no-underline" href="/account">
                         Make your profile public in your account settings.
                     </Link>
                 </div>
             )}
-
         </div>
     );
-}
+};
 
 export default Page;

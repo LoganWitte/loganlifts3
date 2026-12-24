@@ -1,62 +1,66 @@
 import Link from 'next/link';
-import { Wrench, Calculator, Dumbbell, Users } from 'lucide-react'
+import { Wrench, Calculator, Dumbbell, Users } from 'lucide-react';
 
 const Page = () => {
     return (
-        <div className="flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
-
-            <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
+        <div className="flex min-w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:min-w-160 sm:border-t sm:border-r sm:border-l">
+            <h1 className="mb-2 flex flex-row justify-center text-xl font-semibold sm:text-2xl">
                 Welcome to LoganLifts
             </h1>
 
-            <div className="flex flex-row items-center justify-center gap-2 sm:text-lg mx-4 mb-2 p-1 pr-2 rounded-md border-2 border-black bg-gray-300">
+            <div className="mx-4 mb-2 flex flex-row items-center justify-center gap-2 rounded-md border-2 border-black bg-gray-300 p-1 pr-2 sm:text-lg">
                 <Wrench />
-                <span>This site is currently in-progress. Features may be missing, incomplete, or subject to change.</span>
+                <span>
+                    This site is currently in-progress. Features may be missing, incomplete, or subject to change.
+                </span>
             </div>
 
-            <div className="sm:text-lg mx-4 mb-2">
+            <div className="mx-4 mb-2 sm:text-lg">
                 All-in-one lifting platform. Track lifts, view PR&apos;s, and estimate your one-rep max all in one spot!
             </div>
 
-            <h2 className="flex flex-row justify-center text-lg sm:text-xl font-semibold mb-2">
-                Available Tools
-            </h2>
+            <h2 className="mb-2 flex flex-row justify-center text-lg font-semibold sm:text-xl">Available Tools</h2>
 
             <Link
                 href="/calculator"
-                className="w-fit sm:w-[80%] flex flex-row items-center text-left sm:text-lg font-medium p-2 mx-4 mb-2 rounded-md border sm:border-2 border-black text-black bg-orange-500 hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"
+                className="mx-4 mb-2 flex w-fit flex-row items-center rounded-md border border-black bg-orange-500 p-2 text-left font-medium text-black hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] sm:w-[80%] sm:border-2 sm:text-lg"
             >
                 <Calculator className="mr-2" />
                 <div className="flex flex-col items-start">
                     <span className="font-semibold">Lift Calculator</span>
-                    <span className="text-sm font-normal">Estimate your one-rep max and see equivalent weights across rep ranges.</span>
+                    <span className="text-sm font-normal">
+                        Estimate your one-rep max and see equivalent weights across rep ranges.
+                    </span>
                 </div>
             </Link>
 
             <Link
                 href="/exercises"
-                className="w-fit sm:w-[80%] flex flex-row items-center text-left sm:text-lg font-medium p-2 mx-4 mb-2 rounded-md border sm:border-2 border-black text-black bg-orange-500 hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"
+                className="mx-4 mb-2 flex w-fit flex-row items-center rounded-md border border-black bg-orange-500 p-2 text-left font-medium text-black hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] sm:w-[80%] sm:border-2 sm:text-lg"
             >
                 <Dumbbell className="mr-2" />
                 <div className="flex flex-col items-start">
                     <span className="font-semibold">Exercises</span>
-                    <span className="text-sm font-normal">Browse exercises, log your lifts, and track your previous bests.</span>
+                    <span className="text-sm font-normal">
+                        Browse exercises, log your lifts, and track your previous bests.
+                    </span>
                 </div>
             </Link>
 
             <Link
                 href="/profiles"
-                className="w-fit sm:w-[80%] flex flex-row items-center text-left sm:text-lg font-medium p-2 mx-4 mb-2 rounded-md border sm:border-2 border-black text-black bg-orange-500 hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"
+                className="mx-4 mb-2 flex w-fit flex-row items-center rounded-md border border-black bg-orange-500 p-2 text-left font-medium text-black hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] sm:w-[80%] sm:border-2 sm:text-lg"
             >
                 <Users className="mr-2" />
                 <div className="flex flex-col items-start">
                     <span className="font-semibold">Profiles</span>
-                    <span className="text-sm font-normal">Browse public profiles and see other lifters&apos; PR&apos;s.</span>
+                    <span className="text-sm font-normal">
+                        Browse public profiles and see other lifters&apos; PR&apos;s.
+                    </span>
                 </div>
             </Link>
-
         </div>
     );
-}
+};
 
 export default Page;

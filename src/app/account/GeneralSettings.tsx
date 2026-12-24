@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { useSession } from 'next-auth/react';
 import { useState } from 'react';
@@ -10,7 +10,6 @@ import FormOutput from './FormOutput';
 
 // 'General settings' section of '/account'
 const GeneralSettings = () => {
-
     const { data: session, update } = useSession();
     const { setUseKgs } = useUnitContext();
 
@@ -41,37 +40,41 @@ const GeneralSettings = () => {
         if (!ok) {
             setSaved(previous);
             setUseKgs(previous);
-            fail(data.error ?? "Something went wrong. Try again later.");
+            fail(data.error ?? 'Something went wrong. Try again later.');
             return;
         }
 
         setSaved(data.prefersKgs);
-        succeed(`Weights are now shown in ${data.prefersKgs ? "kilograms" : "pounds"} by default.`);
+        succeed(`Weights are now shown in ${data.prefersKgs ? 'kilograms' : 'pounds'} by default.`);
         await update(); // Updates { data, status } ('useSession')
     }
 
     return (
-        <div id="general-settings" className="scroll-mt-4 flex flex-col mb-3 min-w-[80%]">
-
-            <h2 className="flex flex-row justify-center sm:text-lg mx-4 font-bold mb-1">
-                General settings:
-            </h2>
+        <div id="general-settings" className="mb-3 flex min-w-[80%] scroll-mt-4 flex-col">
+            <h2 className="mx-4 mb-1 flex flex-row justify-center font-bold sm:text-lg">General settings:</h2>
 
             {/* Saves immediately when toggled */}
-            <div className={`flex flex-row flex-wrap items-center justify-center gap-x-3 mx-4 ${loading ? "hover:cursor-wait" : ""}`}>
-                <span className="sm:text-lg font-medium mb-2">Preferred unit:</span>
-                <UnitToggle falseString="Pounds" trueString="Kilograms" value={prefersKgs} setValue={handleUnitChange} />
+            <div
+                className={`mx-4 flex flex-row flex-wrap items-center justify-center gap-x-3 ${loading ? 'hover:cursor-wait' : ''}`}
+            >
+                <span className="mb-2 font-medium sm:text-lg">Preferred unit:</span>
+                <UnitToggle
+                    falseString="Pounds"
+                    trueString="Kilograms"
+                    value={prefersKgs}
+                    setValue={handleUnitChange}
+                />
             </div>
 
             {/* 'w-0 min-w-full' fills the section's width without widening it */}
             <div className="w-0 min-w-full px-4 text-xs text-stone-600">
-                Used for weights across the site each time you visit. Unit toggles on other pages only change it until you reload.
+                Used for weights across the site each time you visit. Unit toggles on other pages only change it until
+                you reload.
             </div>
 
             <FormOutput message={message} />
-
         </div>
     );
-}
+};
 
 export default GeneralSettings;

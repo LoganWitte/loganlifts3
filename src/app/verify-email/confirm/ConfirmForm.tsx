@@ -1,14 +1,13 @@
-'use client'
+'use client';
 
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { MIN_USERNAME_LENGTH, MAX_USERNAME_LENGTH, MIN_EMAIL_LENGTH, MAX_EMAIL_LENGTH } from "@/lib/constants";
-import { checkUsername, checkEmail } from "@/lib/credentialChecks";
-import { fetchJson } from "@/lib/fetchJson";
+import { MIN_USERNAME_LENGTH, MAX_USERNAME_LENGTH, MIN_EMAIL_LENGTH, MAX_EMAIL_LENGTH } from '@/lib/constants';
+import { checkUsername, checkEmail } from '@/lib/credentialChecks';
+import { fetchJson } from '@/lib/fetchJson';
 
 const Page = () => {
-
     // Form outputs
     const [submitResponse, setSubmitResponse] = useState<string[]>([]);
     const [responseIsError, setResponseIsError] = useState(false);
@@ -19,12 +18,24 @@ const Page = () => {
     const name = searchParams.get('name');
     const email = searchParams.get('email');
     const paramToken: string | null = searchParams.get('token');
-    const token = ((paramToken !== null && paramToken.length > 0) ? paramToken : null);
+    const token = paramToken !== null && paramToken.length > 0 ? paramToken : null;
 
     // Sanitizes data from searchParams, sets to null if invalid
     // Missing data here will simply not be displayed
-    const sanitizedName = (name !== null && name.length >= MIN_USERNAME_LENGTH && name.length <= MAX_USERNAME_LENGTH && checkUsername(name).status) ? name : null;
-    const sanitizedEmail = (email !== null && email.length >= MIN_EMAIL_LENGTH && email.length <= MAX_EMAIL_LENGTH && checkEmail(email).status) ? email : null;
+    const sanitizedName =
+        name !== null &&
+        name.length >= MIN_USERNAME_LENGTH &&
+        name.length <= MAX_USERNAME_LENGTH &&
+        checkUsername(name).status
+            ? name
+            : null;
+    const sanitizedEmail =
+        email !== null &&
+        email.length >= MIN_EMAIL_LENGTH &&
+        email.length <= MAX_EMAIL_LENGTH &&
+        checkEmail(email).status
+            ? email
+            : null;
 
     // The token only works once, so it must only be submitted once (React runs effects twice in development)
     const submittedToken = useRef<string | null>(null);
@@ -36,12 +47,13 @@ const Page = () => {
 
         // Handles form submission
         async function submit() {
-
             // Clears submit response
             setSubmitResponse([]);
 
             if (token === null) {
-                setSubmitResponse(["Error: Invalid token. Try clicking the link in your inbox again, or send another email link if that does not work."]);
+                setSubmitResponse([
+                    'Error: Invalid token. Try clicking the link in your inbox again, or send another email link if that does not work.',
+                ]);
                 setResponseIsError(true);
                 return;
             }
@@ -53,65 +65,88 @@ const Page = () => {
                 body: JSON.stringify({
                     token: token,
                 }),
-            })
+            });
 
             // Populates 'submitResponse' with either server error or success message
             const data = result.data;
             if (!result.ok) {
-                setSubmitResponse([data.error ?? "Something went wrong. Try again later."]);
+                setSubmitResponse([data.error ?? 'Something went wrong. Try again later.']);
                 setResponseIsError(true);
                 return;
             }
 
             // Sets success message
-            setSubmitResponse(["Success! Email has been verified. Sign in to continue."]);
+            setSubmitResponse(['Success! Email has been verified. Sign in to continue.']);
             setResponseIsError(false);
             return;
         }
         submit();
-    }, [token])
+    }, [token]);
 
     return (
-        <div className="flex flex-col p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
-            <h1 className="flex flex-row justify-center text-2xl font-semibold mb-2">
-                Verify Email
-            </h1>
-            {sanitizedName !== null && <div className="flex flex-row justify-center text-lg mx-4 mb-2">
-                <span className="font-bold mr-1">Name:</span>
-                {sanitizedName}
-            </div>}
-
-            {sanitizedEmail !== null && <div className="flex flex-row justify-center text-lg mx-4 mb-2">
-                <span className="font-bold mr-1">Email:</span>
-                {sanitizedEmail}
-            </div>}
-            {submitResponse.length > 0 ?
-                <ul className={`w-full flex flex-col items-start text-sm list-disc mb-1 ${responseIsError ? "text-red-700" : "text-green-800"}`}>
-                    {submitResponse.map((error, i) => {
-                        return <li key={i} className="mx-7">{error}</li>
-                    })}
-                    {!responseIsError &&
-                        <li className="mx-7 text-black">
-                            Click<Link className="mx-1 text-blue-700 underline sm:no-underline hover:underline"
-                                href={`/login${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}>here</Link>to sign in.
-                        </li>
-                    }
-                    {responseIsError &&
-                        <li className="mx-7 text-black">
-                            Already verified? <Link className="text-blue-700 underline sm:no-underline hover:underline"
-                                href={`/login${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}>Sign in</Link>.
-                            Otherwise, <Link className="text-blue-700 underline sm:no-underline hover:underline"
-                                href={`/verify-email/request${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}>request another email link</Link>.
-                        </li>
-                    }
-                </ul>
-                :
-                <div className="flex flex-row justify-center text-lg mx-4 mb-2">
-                    Loading...
+        <div className="flex min-w-full flex-col border-b border-black bg-slate-200 p-4 text-black sm:m-4 sm:min-w-160 sm:border-t sm:border-r sm:border-l">
+            <h1 className="mb-2 flex flex-row justify-center text-2xl font-semibold">Verify Email</h1>
+            {sanitizedName !== null && (
+                <div className="mx-4 mb-2 flex flex-row justify-center text-lg">
+                    <span className="mr-1 font-bold">Name:</span>
+                    {sanitizedName}
                 </div>
-            }
+            )}
+
+            {sanitizedEmail !== null && (
+                <div className="mx-4 mb-2 flex flex-row justify-center text-lg">
+                    <span className="mr-1 font-bold">Email:</span>
+                    {sanitizedEmail}
+                </div>
+            )}
+            {submitResponse.length > 0 ? (
+                <ul
+                    className={`mb-1 flex w-full list-disc flex-col items-start text-sm ${responseIsError ? 'text-red-700' : 'text-green-800'}`}
+                >
+                    {submitResponse.map((error, i) => {
+                        return (
+                            <li key={i} className="mx-7">
+                                {error}
+                            </li>
+                        );
+                    })}
+                    {!responseIsError && (
+                        <li className="mx-7 text-black">
+                            Click
+                            <Link
+                                className="mx-1 text-blue-700 underline hover:underline sm:no-underline"
+                                href={`/login${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
+                            >
+                                here
+                            </Link>
+                            to sign in.
+                        </li>
+                    )}
+                    {responseIsError && (
+                        <li className="mx-7 text-black">
+                            Already verified?{' '}
+                            <Link
+                                className="text-blue-700 underline hover:underline sm:no-underline"
+                                href={`/login${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
+                            >
+                                Sign in
+                            </Link>
+                            . Otherwise,{' '}
+                            <Link
+                                className="text-blue-700 underline hover:underline sm:no-underline"
+                                href={`/verify-email/request${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
+                            >
+                                request another email link
+                            </Link>
+                            .
+                        </li>
+                    )}
+                </ul>
+            ) : (
+                <div className="mx-4 mb-2 flex flex-row justify-center text-lg">Loading...</div>
+            )}
         </div>
     );
-}
+};
 
 export default Page;

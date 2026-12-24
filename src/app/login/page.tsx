@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
-import { Suspense } from "react"
-import LoginForm from "./LoginForm"
-import LoginLoading from "./LoginLoading"
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import LoginForm from './LoginForm';
+import LoginLoading from './LoginLoading';
 
-export const metadata: Metadata = { title: "Sign in" }
+export const metadata: Metadata = { title: 'Sign in' };
 
 const Page = () => {
     return (
@@ -11,6 +11,6 @@ const Page = () => {
             <LoginForm />
         </Suspense>
     );
-}
+};
 
 export default Page;

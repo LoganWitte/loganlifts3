@@ -1,18 +1,17 @@
-'use client'
+'use client';
 
-import { useSession, signIn } from 'next-auth/react'
-import Link from 'next/link'
+import { useSession, signIn } from 'next-auth/react';
+import Link from 'next/link';
 import { useState, useCallback, useEffect } from 'react';
-import { FaEnvelope, FaGithub, FaGoogle, FaEye, FaEyeSlash, FaKey } from 'react-icons/fa'
-import { useRouter } from 'next/navigation'
-import { checkEmail } from '@/lib/credentialChecks'
-import { loginWithMagicLink } from '@/lib/loginWithMagicLink'
-import { safeSignIn } from '@/lib/safeSignIn'
-import { getSignInRedirect, withSignInRedirect } from '@/lib/signInRedirect'
-import { useSearchParams } from "next/navigation";
+import { FaEnvelope, FaGithub, FaGoogle, FaEye, FaEyeSlash, FaKey } from 'react-icons/fa';
+import { useRouter } from 'next/navigation';
+import { checkEmail } from '@/lib/credentialChecks';
+import { loginWithMagicLink } from '@/lib/loginWithMagicLink';
+import { safeSignIn } from '@/lib/safeSignIn';
+import { getSignInRedirect, withSignInRedirect } from '@/lib/signInRedirect';
+import { useSearchParams } from 'next/navigation';
 
 const Page = () => {
-
     const searchParams = useSearchParams();
     const { status } = useSession();
     const router = useRouter();
@@ -23,26 +22,28 @@ const Page = () => {
 
     // Redirect if user is signed in. Replaces this page, so the back button doesn't return to it.
     useEffect(() => {
-        if (status === "authenticated") {
+        if (status === 'authenticated') {
             router.replace(redirect);
         }
     }, [router, status, redirect]);
 
     // Form inputs
-    const paramEmail = searchParams.get("email");
-    const [credentialsEmail, setCredentialsEmail] = useState((paramEmail !== null && paramEmail.length > 0) ? paramEmail : '');
+    const paramEmail = searchParams.get('email');
+    const [credentialsEmail, setCredentialsEmail] = useState(
+        paramEmail !== null && paramEmail.length > 0 ? paramEmail : '',
+    );
     const [password, setPassword] = useState('');
     const [linkEmail, setLinkEmail] = useState('');
     const [passwordVisible, setPasswordVisible] = useState(false);
 
     // Form outputs
-    const [credentialsErrors, setCredentialsErrors] = useState("");
-    const [linkOutput, setLinkOutput] = useState("");
-    const [linkOutputColor, setLinkOutputColor] = useState<"black" | "red" | "green">("black");
+    const [credentialsErrors, setCredentialsErrors] = useState('');
+    const [linkOutput, setLinkOutput] = useState('');
+    const [linkOutputColor, setLinkOutputColor] = useState<'black' | 'red' | 'green'>('black');
     const [credentialsEmailHighlighted, setCredentialsEmailHighlighted] = useState(false);
     const [passwordHighlighted, setPasswordHighlighted] = useState(false);
     const [linkEmailHighlighted, setLinkEmailHighlighted] = useState(false);
-    const [oauthError, setOauthError] = useState("");
+    const [oauthError, setOauthError] = useState('');
     const [formLoading1, setFormLoading1] = useState(false);
     const [formLoading2, setFormLoading2] = useState(false);
     const [formLoading3, setFormLoading3] = useState(false);
@@ -50,13 +51,12 @@ const Page = () => {
 
     // Form submit handlers
     async function handleCredentialsSubmit() {
-
-        document.body.style.cursor = "wait";
+        document.body.style.cursor = 'wait';
 
         setFormLoading1(true);
 
         // Clears output fields
-        setCredentialsErrors("");
+        setCredentialsErrors('');
         setCredentialsEmailHighlighted(false);
         setPasswordHighlighted(false);
 
@@ -66,22 +66,21 @@ const Page = () => {
         const passwordPresent = password.length > 0;
 
         // Populates 'credentialErrors' with errors from email and password fields
-        let credentialErrors: string = "";
+        let credentialErrors: string = '';
         if (passwordPresent) {
             if (!emailPresent) {
-                credentialErrors = "Missing email.";
+                credentialErrors = 'Missing email.';
+                setCredentialsEmailHighlighted(true);
+            } else if (!emailValid) {
+                credentialErrors = 'Invalid email.';
                 setCredentialsEmailHighlighted(true);
             }
-            else if (!emailValid) {
-                credentialErrors = "Invalid email.";
-                setCredentialsEmailHighlighted(true);
-            }
-        }
-        else {
-            credentialErrors =
-                !emailPresent ? "Missing email and password." :
-                    !emailValid ? "Invalid email and missing password." :
-                        "Missing password.";
+        } else {
+            credentialErrors = !emailPresent
+                ? 'Missing email and password.'
+                : !emailValid
+                  ? 'Invalid email and missing password.'
+                  : 'Missing password.';
             setPasswordHighlighted(true);
             if (!emailPresent || !emailValid) {
                 setCredentialsEmailHighlighted(true);
@@ -89,25 +88,27 @@ const Page = () => {
         }
 
         // Populates output with new errors if necessary
-        if (credentialErrors !== "") {
+        if (credentialErrors !== '') {
             setCredentialsErrors(credentialErrors);
-            document.body.style.cursor = "default";
+            document.body.style.cursor = 'default';
 
             setFormLoading1(false);
             return;
         }
 
         // Signs in using credentials 'signIn' function
-        const attempt = await safeSignIn(() => signIn('credentials', {
-            email: credentialsEmail,
-            password: password,
-            redirect: false,
-        }));
+        const attempt = await safeSignIn(() =>
+            signIn('credentials', {
+                email: credentialsEmail,
+                password: password,
+                redirect: false,
+            }),
+        );
 
         // Displays error if the server couldn't be reached
         if (!attempt.ok) {
             setCredentialsErrors(attempt.error);
-            document.body.style.cursor = "default";
+            document.body.style.cursor = 'default';
             setFormLoading1(false);
             return;
         }
@@ -116,26 +117,24 @@ const Page = () => {
         // Populates output with new errors if necessary
         if (result?.error) {
             if (result.code === 'email_not_verified') {
-                setCredentialsErrors("Email is not verified.");
-            }
-            else {
-                setCredentialsErrors("Invalid email or password.");
+                setCredentialsErrors('Email is not verified.');
+            } else {
+                setCredentialsErrors('Invalid email or password.');
             }
         }
-        document.body.style.cursor = "default";
+        document.body.style.cursor = 'default';
 
         setFormLoading1(false);
         return;
     }
     async function handleEmailLinkSubmit() {
-
-        document.body.style.cursor = "wait";
+        document.body.style.cursor = 'wait';
 
         setFormLoading2(true);
 
         // Clears output fields
-        setLinkOutput("");
-        setLinkOutputColor("black");
+        setLinkOutput('');
+        setLinkOutputColor('black');
         setLinkEmailHighlighted(false);
 
         // Checks validity of input field
@@ -144,124 +143,126 @@ const Page = () => {
 
         // Populates output with error from email field if necessary
         if (!emailPresent) {
-            setLinkOutput("Missing email.");
-            setLinkOutputColor("red");
+            setLinkOutput('Missing email.');
+            setLinkOutputColor('red');
             setLinkEmailHighlighted(true);
-            document.body.style.cursor = "default";
+            document.body.style.cursor = 'default';
 
             setFormLoading2(false);
             return;
-        }
-        else if (!emailValid) {
-            setLinkOutput("Invalid email.");
-            setLinkOutputColor("red");
+        } else if (!emailValid) {
+            setLinkOutput('Invalid email.');
+            setLinkOutputColor('red');
             setLinkEmailHighlighted(true);
-            document.body.style.cursor = "default";
+            document.body.style.cursor = 'default';
 
             setFormLoading2(false);
             return;
         }
 
         // Signs in using 'loginWithMagicLink' function and populates output with new errors if necessary
-        const result = await loginWithMagicLink(linkEmail)
+        const result = await loginWithMagicLink(linkEmail);
         if (result.success) {
-            setLinkOutput("Success: check your email for the sign-in link.");
-            setLinkOutputColor("green");
-        }
-        else {
+            setLinkOutput('Success: check your email for the sign-in link.');
+            setLinkOutputColor('green');
+        } else {
             setLinkOutput(result.error);
-            setLinkOutputColor("red");
+            setLinkOutputColor('red');
         }
-        document.body.style.cursor = "default";
+        document.body.style.cursor = 'default';
 
         setFormLoading2(false);
         return;
     }
     async function handleGoogleSubmit() {
-
-        document.body.style.cursor = "wait";
+        document.body.style.cursor = 'wait';
 
         setFormLoading3(true);
 
-        setOauthError("");
+        setOauthError('');
         const attempt = await safeSignIn(() => signIn('google'));
         if (!attempt.ok) setOauthError(attempt.error);
 
-        document.body.style.cursor = "default";
+        document.body.style.cursor = 'default';
 
         setFormLoading3(false);
         return;
     }
     async function handleGithubSubmit() {
-
-        document.body.style.cursor = "wait";
+        document.body.style.cursor = 'wait';
 
         setFormLoading4(true);
 
-        setOauthError("");
+        setOauthError('');
         const attempt = await safeSignIn(() => signIn('github'));
         if (!attempt.ok) setOauthError(attempt.error);
 
-        document.body.style.cursor = "default";
+        document.body.style.cursor = 'default';
 
         setFormLoading4(false);
         return;
     }
 
-    // Updates form inputs when user navigates back to this page and the input fields are pre-filled 
+    // Updates form inputs when user navigates back to this page and the input fields are pre-filled
     // with their previous values (e.g. after a failed login attempt)
-    const credentialEmailInputRef = useCallback((node: HTMLInputElement | null) => {
-        if (node !== null && node.value !== credentialsEmail) {
-            setCredentialsEmail(node.value);
-        }
-    }, [credentialsEmail]);
-    const credentialPasswordInputRef = useCallback((node: HTMLInputElement | null) => {
-        if (node !== null && node.value !== password) {
-            setPassword(node.value);
-        }
-    }, [password]);
-    const emailLinkInputRef = useCallback((node: HTMLInputElement | null) => {
-        if (node !== null && node.value !== linkEmail) {
-            setLinkEmail(node.value);
-        }
-    }, [linkEmail]);
+    const credentialEmailInputRef = useCallback(
+        (node: HTMLInputElement | null) => {
+            if (node !== null && node.value !== credentialsEmail) {
+                setCredentialsEmail(node.value);
+            }
+        },
+        [credentialsEmail],
+    );
+    const credentialPasswordInputRef = useCallback(
+        (node: HTMLInputElement | null) => {
+            if (node !== null && node.value !== password) {
+                setPassword(node.value);
+            }
+        },
+        [password],
+    );
+    const emailLinkInputRef = useCallback(
+        (node: HTMLInputElement | null) => {
+            if (node !== null && node.value !== linkEmail) {
+                setLinkEmail(node.value);
+            }
+        },
+        [linkEmail],
+    );
 
     return (
-        <div className="flex flex-col p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
+        <div className="flex min-w-full flex-col border-b border-black bg-slate-200 p-4 text-black sm:m-4 sm:min-w-160 sm:border-t sm:border-r sm:border-l">
+            <h1 className="mb-2 flex flex-row justify-center text-2xl font-semibold">Sign in to LoganLifts</h1>
 
-            <h1 className="flex flex-row justify-center text-2xl font-semibold mb-2">
-                Sign in to LoganLifts
-            </h1>
-
-            <button className={`flex flex-row items-center justify-center text-lg font-medium p-2 mx-4 my-2 rounded-md border-2 border-black text-black
-                                ${formLoading3 ? "bg-[oklch(58.75%_0.1603_148.5)] hover:cursor-wait" : "bg-[oklch(64.75%_0.1603_148.5)] hover:bg-[oklch(58.75%_0.1603_148.5)] hover:cursor-pointer"}`}
+            <button
+                className={`mx-4 my-2 flex flex-row items-center justify-center rounded-md border-2 border-black p-2 text-lg font-medium text-black ${formLoading3 ? 'bg-[oklch(58.75%_0.1603_148.5)] hover:cursor-wait' : 'bg-[oklch(64.75%_0.1603_148.5)] hover:cursor-pointer hover:bg-[oklch(58.75%_0.1603_148.5)]'}`}
                 onClick={() => {
                     if (formLoading3) return;
                     handleGoogleSubmit();
-                }}>
-                <FaGoogle className="scale-160 ml-2 mr-4" />
+                }}
+            >
+                <FaGoogle className="mr-4 ml-2 scale-160" />
                 Continue with Google
             </button>
 
-            <button className={`flex flex-row items-center justify-center text-lg font-medium p-2 mx-4 my-2 rounded-md border-2 border-black  text-white 
-                                ${formLoading4 ? "bg-[oklch(0.5202_0.2585_295.66)] hover:cursor-wait" : "bg-[oklch(0.5502_0.2585_295.66)] hover:bg-[oklch(0.5202_0.2585_295.66)] hover:cursor-pointer"}`}
+            <button
+                className={`mx-4 my-2 flex flex-row items-center justify-center rounded-md border-2 border-black p-2 text-lg font-medium text-white ${formLoading4 ? 'bg-[oklch(0.5202_0.2585_295.66)] hover:cursor-wait' : 'bg-[oklch(0.5502_0.2585_295.66)] hover:cursor-pointer hover:bg-[oklch(0.5202_0.2585_295.66)]'}`}
                 onClick={() => {
                     if (formLoading4) return;
                     handleGithubSubmit();
-                }}>
-                <FaGithub className="scale-160 ml-2 mr-4" />
+                }}
+            >
+                <FaGithub className="mr-4 ml-2 scale-160" />
                 Continue with GitHub
             </button>
 
-            {oauthError !== "" && (
-                <div className="flex flex-col items-center justify-center text-sm mx-4 text-red-700">
-                    {oauthError}
-                </div>
+            {oauthError !== '' && (
+                <div className="mx-4 flex flex-col items-center justify-center text-sm text-red-700">{oauthError}</div>
             )}
 
             <div className="flex flex-row items-center justify-evenly">
                 <div className="grow border-t border-black" />
-                <div className="w-fit mx-3 text-center">or</div>
+                <div className="mx-3 w-fit text-center">or</div>
                 <div className="grow border-t border-black" />
             </div>
 
@@ -274,47 +275,47 @@ const Page = () => {
                     handleCredentialsSubmit();
                 }}
             >
-                <label htmlFor="login-email" className="mx-4 mt-2 font-medium">Email</label>
+                <label htmlFor="login-email" className="mx-4 mt-2 font-medium">
+                    Email
+                </label>
                 <input
                     id="login-email"
                     ref={credentialEmailInputRef}
                     type="email"
                     autoComplete="username" // Password managers save the email address as the username
-                    className={`flex flex-row justify-center p-2 mx-4 mt-1 rounded-md border-2 ${credentialsEmailHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}`}
+                    className={`mx-4 mt-1 flex flex-row justify-center rounded-md border-2 p-2 ${credentialsEmailHighlighted ? 'border-red-600 text-red-700' : 'border-black text-black'}`}
                     placeholder="Email"
                     value={credentialsEmail}
-                    onChange={
-                        (e) => {
-                            setCredentialsEmail(e.target.value);
-                            setCredentialsEmailHighlighted(false);
-                            setCredentialsErrors("");
-                        }
-                    }
+                    onChange={(e) => {
+                        setCredentialsEmail(e.target.value);
+                        setCredentialsEmailHighlighted(false);
+                        setCredentialsErrors('');
+                    }}
                 />
 
-                <label htmlFor="login-password" className="mx-4 mt-2 font-medium">Password</label>
-                <div className="flex flex-row relative mx-4 mt-1 mb-2">
+                <label htmlFor="login-password" className="mx-4 mt-2 font-medium">
+                    Password
+                </label>
+                <div className="relative mx-4 mt-1 mb-2 flex flex-row">
                     <input
                         id="login-password"
                         autoComplete="current-password"
                         ref={credentialPasswordInputRef}
-                        type={passwordVisible ? "text" : "password"}
-                        className={`w-full flex justify-center p-2 rounded-md border-2 ${passwordHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}`}
+                        type={passwordVisible ? 'text' : 'password'}
+                        className={`flex w-full justify-center rounded-md border-2 p-2 ${passwordHighlighted ? 'border-red-600 text-red-700' : 'border-black text-black'}`}
                         placeholder="Password"
                         value={password}
-                        onChange={
-                            (e) => {
-                                setPassword(e.target.value);
-                                setPasswordHighlighted(false);
-                                setCredentialsErrors("");
-                            }
-                        }
+                        onChange={(e) => {
+                            setPassword(e.target.value);
+                            setPasswordHighlighted(false);
+                            setCredentialsErrors('');
+                        }}
                     />
                     <button
                         type="button"
                         title="Toggle password visibility"
-                        aria-label={passwordVisible ? "Hide password" : "Show password"}
-                        className="absolute right-2 top-1/2 transform -translate-y-1/2 hover:cursor-pointer rounded-full p-1 scale-125 hover:bg-stone-400 opacity-75"
+                        aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+                        className="absolute top-1/2 right-2 -translate-y-1/2 scale-125 transform rounded-full p-1 opacity-75 hover:cursor-pointer hover:bg-stone-400"
                         onClick={() => setPasswordVisible(!passwordVisible)}
                     >
                         {passwordVisible ? <FaEyeSlash /> : <FaEye />}
@@ -323,38 +324,43 @@ const Page = () => {
 
                 <button
                     type="submit"
-                    className={`flex flex-row items-center justify-center text-lg font-medium p-2 mx-4 mb-1 rounded-md border-2 border-black text-black 
-                        ${formLoading1 ? "bg-[oklch(63.5%_0.213_47.604)] hover:cursor-wait" : "bg-orange-500 hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"}`}
+                    className={`mx-4 mb-1 flex flex-row items-center justify-center rounded-md border-2 border-black p-2 text-lg font-medium text-black ${formLoading1 ? 'bg-[oklch(63.5%_0.213_47.604)] hover:cursor-wait' : 'bg-orange-500 hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)]'}`}
                 >
-                    <FaKey className="scale-160 mr-3" />
+                    <FaKey className="mr-3 scale-160" />
                     Sign in with credentials
                 </button>
 
-                {credentialsErrors !== "" && credentialsErrors !== "Email is not verified." && (
+                {credentialsErrors !== '' && credentialsErrors !== 'Email is not verified.' && (
                     <div className="flex flex-col items-center justify-center text-sm text-red-700">
                         {credentialsErrors}
                     </div>
                 )}
 
-                {credentialsErrors === "Email is not verified." && (
+                {credentialsErrors === 'Email is not verified.' && (
                     <div className="flex flex-col items-center justify-center text-sm">
-                        <div className='text-red-700'>{credentialsErrors}</div>
-                        <Link href={`/verify-email/request${credentialsEmail ? "?email=" + encodeURIComponent(credentialsEmail) : linkEmail ? "?email=" + encodeURIComponent(linkEmail) : ""}`}
-                            className='text-blue-700 underline sm:no-underline hover:underline'>Click here to verify email.</Link>
+                        <div className="text-red-700">{credentialsErrors}</div>
+                        <Link
+                            href={`/verify-email/request${credentialsEmail ? '?email=' + encodeURIComponent(credentialsEmail) : linkEmail ? '?email=' + encodeURIComponent(linkEmail) : ''}`}
+                            className="text-blue-700 underline hover:underline sm:no-underline"
+                        >
+                            Click here to verify email.
+                        </Link>
                     </div>
                 )}
-
             </form>
 
-            <div className="flex flex-row justify-center mx-4">
+            <div className="mx-4 flex flex-row justify-center">
                 <Link
-                    href={`/reset-password/request${credentialsEmail ? "?email=" + encodeURIComponent(credentialsEmail) : linkEmail ? "?email=" + encodeURIComponent(linkEmail) : ""}`}
-                    className="text-blue-700 underline sm:no-underline hover:underline">Forgot password?</Link>
+                    href={`/reset-password/request${credentialsEmail ? '?email=' + encodeURIComponent(credentialsEmail) : linkEmail ? '?email=' + encodeURIComponent(linkEmail) : ''}`}
+                    className="text-blue-700 underline hover:underline sm:no-underline"
+                >
+                    Forgot password?
+                </Link>
             </div>
 
             <div className="flex flex-row items-center justify-evenly">
                 <div className="grow border-t border-black" />
-                <div className="w-fit mx-3 text-center">or</div>
+                <div className="mx-3 w-fit text-center">or</div>
                 <div className="grow border-t border-black" />
             </div>
 
@@ -367,57 +373,56 @@ const Page = () => {
                     handleEmailLinkSubmit();
                 }}
             >
-                <label htmlFor="login-link-email" className="mx-4 mt-2 font-medium">Email</label>
+                <label htmlFor="login-link-email" className="mx-4 mt-2 font-medium">
+                    Email
+                </label>
                 <input
                     id="login-link-email"
                     type="email"
                     autoComplete="email"
-                    className={`flex flex-row items-center justify-center p-2 mx-4 mt-1 rounded-md border-2 ${linkEmailHighlighted ? "border-red-600 text-red-700" : "border-black text-black"}`}
+                    className={`mx-4 mt-1 flex flex-row items-center justify-center rounded-md border-2 p-2 ${linkEmailHighlighted ? 'border-red-600 text-red-700' : 'border-black text-black'}`}
                     placeholder="Email"
                     value={linkEmail}
-                    onChange={
-                        (e) => {
-                            setLinkEmail(e.target.value);
-                            setLinkOutput("");
-                            setLinkOutputColor("black");
-                            setLinkEmailHighlighted(false);
-                        }
-                    }
+                    onChange={(e) => {
+                        setLinkEmail(e.target.value);
+                        setLinkOutput('');
+                        setLinkOutputColor('black');
+                        setLinkEmailHighlighted(false);
+                    }}
                     ref={emailLinkInputRef}
                 />
 
                 <button
                     type="submit"
-                    className={`flex flex-row items-center justify-center text-lg font-medium p-2 mx-4 mt-2 rounded-md border-2 border-black text-black 
-                        ${formLoading2 ? "bg-[oklch(63.5%_0.213_47.604)] hover:cursor-wait" : "bg-orange-500 hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"}`}
+                    className={`mx-4 mt-2 flex flex-row items-center justify-center rounded-md border-2 border-black p-2 text-lg font-medium text-black ${formLoading2 ? 'bg-[oklch(63.5%_0.213_47.604)] hover:cursor-wait' : 'bg-orange-500 hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)]'}`}
                 >
-                    <FaEnvelope className="scale-160 mr-3" />
+                    <FaEnvelope className="mr-3 scale-160" />
                     Sign in with email link
                 </button>
 
-                {linkOutput !== "" && (
-                    <div className={
-                        `flex flex-col items-center justify-center text-sm mt-1 
-                        ${linkOutputColor === "red" ? "text-red-700" : linkOutputColor === "green" ? "text-green-800" : "text-black"}`
-                    }>
+                {linkOutput !== '' && (
+                    <div
+                        className={`mt-1 flex flex-col items-center justify-center text-sm ${linkOutputColor === 'red' ? 'text-red-700' : linkOutputColor === 'green' ? 'text-green-800' : 'text-black'}`}
+                    >
                         {linkOutput}
                     </div>
                 )}
 
-                <div className="flex flex-row items-center justify-evenly mt-2">
+                <div className="mt-2 flex flex-row items-center justify-evenly">
                     <div className="grow border-t border-black" />
-                    <div className="w-fit mx-3 text-center">or</div>
+                    <div className="mx-3 w-fit text-center">or</div>
                     <div className="grow border-t border-black" />
                 </div>
 
                 <Link
                     href={withSignInRedirect('/signup', redirect)}
-                    className="flex flex-row text-blue-700 underline sm:no-underline hover:underline justify-center mb-3">Need to create an account?
+                    className="mb-3 flex flex-row justify-center text-blue-700 underline hover:underline sm:no-underline"
+                >
+                    Need to create an account?
                 </Link>
-
             </form>
         </div>
     );
-}
+};
 
 export default Page;

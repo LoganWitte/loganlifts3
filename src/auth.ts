@@ -1,20 +1,20 @@
-import NextAuth, { CredentialsSignin, type NextAuthConfig } from 'next-auth'
-import Google from 'next-auth/providers/google'
-import GitHub from 'next-auth/providers/github'
-import Credentials from 'next-auth/providers/credentials'
-import Resend from 'next-auth/providers/resend'
-import type { Adapter } from 'next-auth/adapters'
-import { PrismaAdapter } from '@auth/prisma-adapter'
-import { prisma } from '@/lib/prisma'
-import bcrypt from 'bcryptjs'
-import { sendVerificationRequestCustom } from './lib/sendMagicLink'
-import { checkUsername } from './lib/credentialChecks'
-import { MAX_USERNAME_LENGTH } from './lib/constants'
-import { findUserByEmail, isUniqueError } from './lib/accountServer'
-import { uploadProfilePhoto } from './lib/profilePhotoServer'
+import NextAuth, { CredentialsSignin, type NextAuthConfig } from 'next-auth';
+import Google from 'next-auth/providers/google';
+import GitHub from 'next-auth/providers/github';
+import Credentials from 'next-auth/providers/credentials';
+import Resend from 'next-auth/providers/resend';
+import type { Adapter } from 'next-auth/adapters';
+import { PrismaAdapter } from '@auth/prisma-adapter';
+import { prisma } from '@/lib/prisma';
+import bcrypt from 'bcryptjs';
+import { sendVerificationRequestCustom } from './lib/sendMagicLink';
+import { checkUsername } from './lib/credentialChecks';
+import { MAX_USERNAME_LENGTH } from './lib/constants';
+import { findUserByEmail, isUniqueError } from './lib/accountServer';
+import { uploadProfilePhoto } from './lib/profilePhotoServer';
 
 class EmailNotVerifiedError extends CredentialsSignin {
-    code = 'email_not_verified'
+    code = 'email_not_verified';
 }
 
 function isOAuthImageUrl(url: string): boolean {
@@ -56,31 +56,31 @@ async function getUniqueName(baseName: string): Promise<string> {
     return name;
 }
 
-const prismaAdapter = PrismaAdapter(prisma)
+const prismaAdapter = PrismaAdapter(prisma);
 
 // Names from Google & GitHub may be invalid or already taken as a username. Usernames must be unique in the database,
 // so they're checked before the user is created. Users without a valid name can set a username on '/account'.
 const adapter: Adapter = {
     ...prismaAdapter,
     async createUser(user) {
-        const name = user.name?.trim()
-        const username = name && checkUsername(name).status ? await getUniqueName(name) : null
+        const name = user.name?.trim();
+        const username = name && checkUsername(name).status ? await getUniqueName(name) : null;
 
         try {
-            return await prismaAdapter.createUser!({ ...user, name: username })
+            return await prismaAdapter.createUser!({ ...user, name: username });
         } catch (error) {
             // The username was taken by someone else in the meantime, so the user is created without one
-            if (username === null || !isUniqueError(error)) throw error
-            return await prismaAdapter.createUser!({ ...user, name: null })
+            if (username === null || !isUniqueError(error)) throw error;
+            return await prismaAdapter.createUser!({ ...user, name: null });
         }
     },
-}
+};
 
 const config = {
     theme: {
-        colorScheme: "light",
-        brandColor: "#F97316",
-        buttonText: "#000000",
+        colorScheme: 'light',
+        brandColor: '#F97316',
+        buttonText: '#000000',
         logo: `${process.env.NEXT_PUBLIC_PRODUCTION_URL}/logo.webp`,
     },
     adapter,
@@ -99,39 +99,37 @@ const config = {
                 password: { label: 'Password', type: 'password' },
             },
             authorize: async (credentials) => {
-                if (!credentials?.email || !credentials?.password) return null
+                if (!credentials?.email || !credentials?.password) return null;
 
-                const user = await findUserByEmail(credentials.email as string)
+                const user = await findUserByEmail(credentials.email as string);
 
-                if (!user || !user.password) return null
+                if (!user || !user.password) return null;
 
-                const isValid = await bcrypt.compare(
-                    credentials.password as string,
-                    user.password
-                )
+                const isValid = await bcrypt.compare(credentials.password as string, user.password);
 
-                if (!isValid) return null
+                if (!isValid) return null;
 
                 if (!user.emailVerified) {
-                    throw new EmailNotVerifiedError()
+                    throw new EmailNotVerifiedError();
                 }
 
-                return user
+                return user;
             },
         }),
     ],
     callbacks: {
         async signIn({ user, account, email }) {
             // Also called when a magic link is requested, before the user has proven they own the email address
-            if (email?.verificationRequest) return true
+            if (email?.verificationRequest) return true;
 
-            const provesEmail = account?.provider === 'google' || account?.provider === 'github' || account?.provider === 'resend'
+            const provesEmail =
+                account?.provider === 'google' || account?.provider === 'github' || account?.provider === 'resend';
 
             if (provesEmail && user.email) {
                 const existingUser = await prisma.user.findUnique({
                     where: { email: user.email },
                     select: { emailVerified: true },
-                })
+                });
 
                 // Any password on an unverified account may have been set by someone who doesn't own the email address,
                 // so it is removed. The user can set a new one from '/account'.
@@ -144,16 +142,16 @@ const config = {
                             emailVerificationToken: null,
                             emailVerificationExpiry: null,
                         },
-                    })
+                    });
                 }
             }
-            return true
+            return true;
         },
         async jwt({ token, account }) {
             if (account) {
-                token.provider = account.provider
+                token.provider = account.provider;
             }
-            return token
+            return token;
         },
         async session({ session, token }) {
             if (session.user && token.sub) {
@@ -176,29 +174,29 @@ const config = {
                         liftsPublic: true,
                         prefersKgs: true,
                     },
-                })
+                });
 
-                session.user.id = token.sub // Used to link to the user's own profile ('/profiles/[id]')
-                session.user.hasPassword = !!user?.password
-                session.user.isAdmin = !!user?.isAdmin
-                session.user.name = user?.name ?? null
-                session.user.image = user?.image ?? null
-                if (user?.email) session.user.email = user.email
-                session.user.bodyWeight = user?.bodyWeight ?? null // Stored in pounds
-                session.user.bodyWeightAutoUpdate = user?.bodyWeightAutoUpdate ?? true
-                session.user.bio = user?.bio ?? null
+                session.user.id = token.sub; // Used to link to the user's own profile ('/profiles/[id]')
+                session.user.hasPassword = !!user?.password;
+                session.user.isAdmin = !!user?.isAdmin;
+                session.user.name = user?.name ?? null;
+                session.user.image = user?.image ?? null;
+                if (user?.email) session.user.email = user.email;
+                session.user.bodyWeight = user?.bodyWeight ?? null; // Stored in pounds
+                session.user.bodyWeightAutoUpdate = user?.bodyWeightAutoUpdate ?? true;
+                session.user.bio = user?.bio ?? null;
                 // Privacy settings, defaulting to the database defaults
-                session.user.profilePublic = user?.profilePublic ?? false
-                session.user.profilePhotoPublic = user?.profilePhotoPublic ?? true
-                session.user.bioPublic = user?.bioPublic ?? true
-                session.user.bodyWeightPublic = user?.bodyWeightPublic ?? false
-                session.user.liftsPublic = user?.liftsPublic ?? false
+                session.user.profilePublic = user?.profilePublic ?? false;
+                session.user.profilePhotoPublic = user?.profilePhotoPublic ?? true;
+                session.user.bioPublic = user?.bioPublic ?? true;
+                session.user.bodyWeightPublic = user?.bodyWeightPublic ?? false;
+                session.user.liftsPublic = user?.liftsPublic ?? false;
                 // Preferred unit, defaulting to pounds (the database default). Used by 'UnitProvider'.
-                session.user.prefersKgs = user?.prefersKgs ?? false
+                session.user.prefersKgs = user?.prefersKgs ?? false;
             }
 
-            session.provider = token.provider as string | undefined
-            return session
+            session.provider = token.provider as string | undefined;
+            return session;
         },
     },
     events: {
@@ -228,6 +226,6 @@ const config = {
             }
         },
     },
-} satisfies NextAuthConfig
+} satisfies NextAuthConfig;
 
-export const { handlers, auth, signIn, signOut } = NextAuth(config)
+export const { handlers, auth, signIn, signOut } = NextAuth(config);

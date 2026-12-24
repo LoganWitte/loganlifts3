@@ -10,9 +10,9 @@ export function toDisplayWeight(pounds: number, useKgs: boolean): number {
 
 // e.g. "135.00lb" / "61.23kg", matching '/calculator'
 export function formatWeight(pounds: number, useKgs: boolean): string {
-    return `${toDisplayWeight(pounds, useKgs).toFixed(2)}${useKgs ? "kg" : "lb"}`;
+    return `${toDisplayWeight(pounds, useKgs).toFixed(2)}${useKgs ? 'kg' : 'lb'}`;
 }
 
 export function formatLiftTime(time: string): string {
-    return new Date(time).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    return new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }

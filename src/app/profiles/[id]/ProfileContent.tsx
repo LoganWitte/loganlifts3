@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
@@ -15,14 +15,15 @@ import { formatLiftTime, formatWeight } from '@/app/exercises/[exercise]/liftDis
 import { formatMemberSince } from '../ProfileCard';
 import { useProfileContext } from '@/app/components/contextProviders/ProfileProvider';
 
-const PANEL_CLASS = "flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]";
+const PANEL_CLASS =
+    'flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]';
 
 // Most recent lifts shown in 'Recent Lifts'. All lifts are still used for PRs.
 const RECENT_LIFTS_LIMIT = 50;
 
 // Displays "—" for values hidden by the user's privacy settings (or not recorded)
 function formatOptionalWeight(pounds: number | null, useKgs: boolean): string {
-    return pounds !== null ? formatWeight(pounds, useKgs) : "—";
+    return pounds !== null ? formatWeight(pounds, useKgs) : '—';
 }
 
 // Short summary of a lift, e.g. "135.00lb × 5 (1RM 157.50lb)".
@@ -30,11 +31,11 @@ function formatOptionalWeight(pounds: number | null, useKgs: boolean): string {
 function formatLiftSummary(lift: PublicLift, useKgs: boolean): string {
     const traditional = lift.exercise.weightCoefficient === null;
     if (lift.weight !== null && lift.oneRepMax !== null) {
-        return `${traditional ? "" : "Equivalent to "}${formatWeight(lift.weight, useKgs)} × ${lift.reps} (1RM ${formatWeight(lift.oneRepMax, useKgs)})`;
+        return `${traditional ? '' : 'Equivalent to '}${formatWeight(lift.weight, useKgs)} × ${lift.reps} (1RM ${formatWeight(lift.oneRepMax, useKgs)})`;
     }
     return lift.addedWeight !== null
         ? `+${formatWeight(lift.addedWeight, useKgs)} × ${lift.reps}`
-        : `${lift.reps} ${lift.reps === 1 ? "rep" : "reps"}`;
+        : `${lift.reps} ${lift.reps === 1 ? 'rep' : 'reps'}`;
 }
 
 // Whether lift 'a' is a better PR than lift 'b' for the same exercise: highest estimated 1RM,
@@ -49,54 +50,59 @@ function isBetterLift(a: PublicLift, b: PublicLift): boolean {
 }
 
 // Values displayed for each recent lift, matching 'LiftStats' in 'LiftHistory'
-const PublicLiftStats = ({ lift, useKgs }: { lift: PublicLift, useKgs: boolean }) => {
+const PublicLiftStats = ({ lift, useKgs }: { lift: PublicLift; useKgs: boolean }) => {
     const traditional = lift.exercise.weightCoefficient === null;
     return (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-left">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-left sm:grid-cols-3">
             <LiftStat label="Time" value={formatLiftTime(lift.time)} />
             <LiftStat label="Body weight" value={formatOptionalWeight(lift.bodyWeight, useKgs)} />
             {!traditional && <LiftStat label="Added weight" value={formatOptionalWeight(lift.addedWeight, useKgs)} />}
-            <LiftStat label={traditional ? "Weight" : "Equivalent weight"} value={formatOptionalWeight(lift.weight, useKgs)} />
+            <LiftStat
+                label={traditional ? 'Weight' : 'Equivalent weight'}
+                value={formatOptionalWeight(lift.weight, useKgs)}
+            />
             <LiftStat label="Reps" value={String(lift.reps)} />
             <LiftStat label="Estimated 1RM" value={formatOptionalWeight(lift.oneRepMax, useKgs)} />
         </div>
     );
-}
+};
 
 // Collapsible section with a scrolling list, matching 'Previous Lifts' in 'LiftHistory'
-const CollapsibleList = ({ title, children }: { title: string, children: ReactNode }) => {
-
+const CollapsibleList = ({ title, children }: { title: string; children: ReactNode }) => {
     const [expanded, setExpanded] = useState(true);
 
     return (
-        <div className="w-full flex flex-col items-center mb-2">
-
+        <div className="mb-2 flex w-full flex-col items-center">
             <h2>
                 <button
                     type="button"
-                    className="text-xl sm:text-2xl flex items-center hover:bg-stone-400 p-1 mt-1 mb-2 rounded-md hover:cursor-pointer"
+                    className="mt-1 mb-2 flex items-center rounded-md p-1 text-xl hover:cursor-pointer hover:bg-stone-400 sm:text-2xl"
                     aria-expanded={expanded}
                     onClick={() => setExpanded(!expanded)}
                 >
                     {title}
-                    <ArrowDown className={`ml-1 transition-[rotate] duration-300 ease-in-out ${expanded && "-rotate-180"}`} />
+                    <ArrowDown
+                        className={`ml-1 transition-[rotate] duration-300 ease-in-out ${expanded && '-rotate-180'}`}
+                    />
                 </button>
             </h2>
 
             {/* Scrolls open / closed like 'Previous Lifts' */}
-            <div className={`w-full px-4 transition-all duration-300 ease-in-out overflow-hidden ${expanded ? "max-h-128" : "max-h-0"}`}>
-                <div className={`w-full max-h-128 overflow-y-auto flex flex-col gap-2 ${expanded ? "border border-gray-500 rounded-lg p-2" : ""}`}>
+            <div
+                className={`w-full overflow-hidden px-4 transition-all duration-300 ease-in-out ${expanded ? 'max-h-128' : 'max-h-0'}`}
+            >
+                <div
+                    className={`flex max-h-128 w-full flex-col gap-2 overflow-y-auto ${expanded ? 'rounded-lg border border-gray-500 p-2' : ''}`}
+                >
                     {children}
                 </div>
             </div>
-
         </div>
     );
-}
+};
 
 // Public lifts: collapsible lists of the best lift per exercise ('PRs'), then recent lifts
-const ProfileLifts = ({ lifts, useKgs }: { lifts: PublicLift[], useKgs: boolean }) => {
-
+const ProfileLifts = ({ lifts, useKgs }: { lifts: PublicLift[]; useKgs: boolean }) => {
     // Best lift per exercise, sorted by exercise name
     const prs: PublicLift[] = useMemo(() => {
         const best = new Map<string, PublicLift>();
@@ -106,15 +112,13 @@ const ProfileLifts = ({ lifts, useKgs }: { lifts: PublicLift[], useKgs: boolean 
                 best.set(lift.exercise.URLSlug, lift);
             }
         }
-        return [...best.values()].sort((a, b) => a.exercise.name.localeCompare(b.exercise.name, undefined, { sensitivity: 'base' }));
+        return [...best.values()].sort((a, b) =>
+            a.exercise.name.localeCompare(b.exercise.name, undefined, { sensitivity: 'base' }),
+        );
     }, [lifts]);
 
     if (lifts.length === 0) {
-        return (
-            <div className="sm:text-lg mx-4 mb-2">
-                No lifts logged yet.
-            </div>
-        );
+        return <div className="mx-4 mb-2 sm:text-lg">No lifts logged yet.</div>;
     }
 
     return (
@@ -124,7 +128,7 @@ const ProfileLifts = ({ lifts, useKgs }: { lifts: PublicLift[], useKgs: boolean 
                     <Link
                         key={lift.exercise.URLSlug}
                         href={`/exercises/${lift.exercise.URLSlug}`}
-                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-left p-3 rounded-md border-2 border-black bg-white hover:bg-orange-100 hover:cursor-pointer"
+                        className="flex flex-col gap-1 rounded-md border-2 border-black bg-white p-3 text-left hover:cursor-pointer hover:bg-orange-100 sm:flex-row sm:items-center sm:justify-between"
                     >
                         <span className="text-lg font-bold">{lift.exercise.name}</span>
                         <span className="flex flex-col sm:items-end">
@@ -135,13 +139,15 @@ const ProfileLifts = ({ lifts, useKgs }: { lifts: PublicLift[], useKgs: boolean 
                 ))}
             </CollapsibleList>
 
-            <CollapsibleList title={`Recent Lifts (${Math.min(lifts.length, RECENT_LIFTS_LIMIT)}${lifts.length > RECENT_LIFTS_LIMIT ? ` of ${lifts.length}` : ""})`}>
+            <CollapsibleList
+                title={`Recent Lifts (${Math.min(lifts.length, RECENT_LIFTS_LIMIT)}${lifts.length > RECENT_LIFTS_LIMIT ? ` of ${lifts.length}` : ''})`}
+            >
                 {/* Already sorted newest first by '/api/users/[id]' */}
                 {lifts.slice(0, RECENT_LIFTS_LIMIT).map((lift) => (
-                    <div key={lift.id} className="flex flex-col p-3 rounded-md border-2 border-black bg-white">
+                    <div key={lift.id} className="flex flex-col rounded-md border-2 border-black bg-white p-3">
                         <Link
                             href={`/exercises/${lift.exercise.URLSlug}`}
-                            className="w-fit text-left font-bold text-blue-700 underline sm:no-underline hover:underline mb-1"
+                            className="mb-1 w-fit text-left font-bold text-blue-700 underline hover:underline sm:no-underline"
                         >
                             {lift.exercise.name}
                         </Link>
@@ -151,11 +157,10 @@ const ProfileLifts = ({ lifts, useKgs }: { lifts: PublicLift[], useKgs: boolean 
             </CollapsibleList>
         </>
     );
-}
+};
 
 // The page for a single public profile ('/profiles/[id]')
 const ProfileContent = () => {
-
     const { id } = useParams<{ id: string }>();
     const { status } = useSession();
 
@@ -174,20 +179,17 @@ const ProfileContent = () => {
     // Refreshes the profile each visit once session has loaded, as owners may view their own private profile
     // Re-fetches if the user signs in / out ('refreshProfile' changes with the signed-in user)
     useEffect(() => {
-        if (status === "loading") return;
+        if (status === 'loading') return;
         refreshProfile(id);
     }, [status, id, refreshProfile]);
 
     if (notFound) {
         return (
             <div className={PANEL_CLASS}>
-                <h1 className="flex flex-row justify-center text-xl sm:text-2xl font-semibold mb-2">
+                <h1 className="mb-2 flex flex-row justify-center text-xl font-semibold sm:text-2xl">
                     User does not exist
                 </h1>
-                <Link
-                    href={browseHref}
-                    className="text-blue-700 underline sm:no-underline hover:underline"
-                >
+                <Link href={browseHref} className="text-blue-700 underline hover:underline sm:no-underline">
                     Back to profiles
                 </Link>
             </div>
@@ -197,19 +199,12 @@ const ProfileContent = () => {
     if (profile === null) {
         return (
             <div className={PANEL_CLASS}>
-                {error === "" ? (
-                    <div className="flex flex-row justify-center text-lg mx-4 mb-2">
-                        Loading...
-                    </div>
+                {error === '' ? (
+                    <div className="mx-4 mb-2 flex flex-row justify-center text-lg">Loading...</div>
                 ) : (
-                    <div className="flex flex-row justify-center text-sm text-red-700 mx-4 mb-2">
-                        {error}
-                    </div>
+                    <div className="mx-4 mb-2 flex flex-row justify-center text-sm text-red-700">{error}</div>
                 )}
-                <Link
-                    href={browseHref}
-                    className="text-blue-700 underline sm:no-underline hover:underline"
-                >
+                <Link href={browseHref} className="text-blue-700 underline hover:underline sm:no-underline">
                     Back to profiles
                 </Link>
             </div>
@@ -218,22 +213,21 @@ const ProfileContent = () => {
 
     return (
         <div className={PANEL_CLASS}>
-
             {/* Shown only to the profile's owner */}
             {profile.isOwnProfile && (
-                <div className="w-full px-4 mb-2">
-                    <div className="flex flex-col items-center p-2 rounded-md border-2 border-black bg-gray-300">
+                <div className="mb-2 w-full px-4">
+                    <div className="flex flex-col items-center rounded-md border-2 border-black bg-gray-300 p-2">
                         <span className="font-semibold">
                             {profile.profilePublic
-                                ? "This is your public profile, as others see it."
-                                : "Only you can see this. Your profile is private."}
+                                ? 'This is your public profile, as others see it.'
+                                : 'Only you can see this. Your profile is private.'}
                         </span>
                         {!profile.profilePublic && (
                             <span className="text-sm">This is how it will look to others once it is public.</span>
                         )}
                         <Link
                             href="/account"
-                            className="text-sm text-blue-700 underline sm:no-underline hover:underline"
+                            className="text-sm text-blue-700 underline hover:underline sm:no-underline"
                         >
                             Change privacy settings
                         </Link>
@@ -242,16 +236,16 @@ const ProfileContent = () => {
             )}
 
             {/* Header */}
-            <div className="flex flex-col items-center mx-4 mb-2 gap-1">
+            <div className="mx-4 mb-2 flex flex-col items-center gap-1">
                 <Image
                     className="border border-black"
                     loader={getProfilePhotoLoader(profile.image)}
-                    src={profile.image ?? "/default_avatar.webp"}
-                    alt={profile.image !== null ? `${profile.name}'s profile image` : "Blank profile image"}
+                    src={profile.image ?? '/default_avatar.webp'}
+                    alt={profile.image !== null ? `${profile.name}'s profile image` : 'Blank profile image'}
                     width={150}
                     height={150}
                 />
-                <h1 className="text-xl sm:text-2xl font-semibold break-all">
+                <h1 className="text-xl font-semibold break-all sm:text-2xl">
                     {profile.name ?? <span className="text-stone-600">No username set</span>}
                 </h1>
                 <div className="text-sm text-stone-600">{formatMemberSince(profile.createdAt)}</div>
@@ -264,38 +258,39 @@ const ProfileContent = () => {
 
             {/* Displayed as plain text only. Line breaks are kept, and links aren't clickable. */}
             {profile.bio !== null && (
-                <div className="w-full px-4 mb-2">
-                    <p className="p-3 rounded-md border-2 border-black bg-white text-left whitespace-pre-wrap wrap-break-word">
+                <div className="mb-2 w-full px-4">
+                    <p className="rounded-md border-2 border-black bg-white p-3 text-left wrap-break-word whitespace-pre-wrap">
                         {profile.bio}
                     </p>
                 </div>
             )}
 
-            <div className="w-full border-t border-black my-2" />
+            <div className="my-2 w-full border-t border-black" />
 
             {profile.lifts === null ? (
-                <div className="sm:text-lg mx-4 mb-2">
-                    This user&apos;s lifts are private.
-                </div>
-            ) : <>
-                <UnitToggle falseString="Pounds" trueString="Kilograms" value={useKgs} setValue={handleUnitToggle} />
-                <ProfileLifts lifts={profile.lifts} useKgs={useKgs} />
-            </>}
+                <div className="mx-4 mb-2 sm:text-lg">This user&apos;s lifts are private.</div>
+            ) : (
+                <>
+                    <UnitToggle
+                        falseString="Pounds"
+                        trueString="Kilograms"
+                        value={useKgs}
+                        setValue={handleUnitToggle}
+                    />
+                    <ProfileLifts lifts={profile.lifts} useKgs={useKgs} />
+                </>
+            )}
 
             {/* Unit toggle for body weight, when there are no lifts to show it above */}
             {profile.lifts === null && profile.bodyWeight !== null && (
                 <UnitToggle falseString="Pounds" trueString="Kilograms" value={useKgs} setValue={handleUnitToggle} />
             )}
 
-            <Link
-                href={browseHref}
-                className="mt-2 text-blue-700 underline sm:no-underline hover:underline"
-            >
+            <Link href={browseHref} className="mt-2 text-blue-700 underline hover:underline sm:no-underline">
                 Back to profiles
             </Link>
-
         </div>
     );
-}
+};
 
 export default ProfileContent;

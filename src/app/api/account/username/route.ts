@@ -1,14 +1,13 @@
-import { auth } from '@/auth'
-import { isUniqueError } from '@/lib/accountServer'
-import { checkUsername } from '@/lib/credentialChecks'
-import { prisma } from '@/lib/prisma'
-import { NextResponse } from 'next/server'
+import { auth } from '@/auth';
+import { isUniqueError } from '@/lib/accountServer';
+import { checkUsername } from '@/lib/credentialChecks';
+import { prisma } from '@/lib/prisma';
+import { NextResponse } from 'next/server';
 
 export async function POST(req: Request) {
-
-    const session = await auth()
+    const session = await auth();
     if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
 
     const { newUsername: rawUsername } = await req.json();
@@ -18,33 +17,35 @@ export async function POST(req: Request) {
     if (!usernameCheck.status) {
         return NextResponse.json(
             { error: 'Invalid username provided.', details: { password: usernameCheck.errors } },
-            { status: 400 }
-        )
+            { status: 400 },
+        );
     }
 
-    const newUsername = rawUsername.trim() // 'checkUsername' ignores surrounding spaces, so they must not be saved
+    const newUsername = rawUsername.trim(); // 'checkUsername' ignores surrounding spaces, so they must not be saved
 
     const user = await prisma.user.findUnique({
         where: { email: session.user.email },
     });
 
     if (!user) {
-        return NextResponse.json({ error: 'User not found.' }, { status: 404 })
+        return NextResponse.json({ error: 'User not found.' }, { status: 404 });
     }
 
     // Ignores capitalization, like the database does (see 'name' in schema.prisma)
     const userWithName = await prisma.user.findFirst({
-        where: { name: newUsername }
-    })
+        where: { name: newUsername },
+    });
 
     if (userWithName) {
         if (userWithName.id === user.id) {
             // Users may change the capitalization of their own username
             if (userWithName.name === newUsername) {
-                return NextResponse.json({ error: 'Username already associated with current account.' }, { status: 409 });
+                return NextResponse.json(
+                    { error: 'Username already associated with current account.' },
+                    { status: 409 },
+                );
             }
-        }
-        else {
+        } else {
             return NextResponse.json({ error: 'Username already in use by another user.' }, { status: 409 });
         }
     }
@@ -53,12 +54,12 @@ export async function POST(req: Request) {
         await prisma.user.update({
             where: { email: session.user.email },
             data: { name: newUsername },
-        })
+        });
     } catch (error) {
         // The username was taken by someone else since the check above
-        if (!isUniqueError(error)) throw error
+        if (!isUniqueError(error)) throw error;
         return NextResponse.json({ error: 'Username already in use by another user.' }, { status: 409 });
     }
 
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true });
 }

@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
-import { Suspense } from "react"
-import ConfirmForm from "./ConfirmForm"
-import ConfirmLoading from "./ConfirmLoading"
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import ConfirmForm from './ConfirmForm';
+import ConfirmLoading from './ConfirmLoading';
 
-export const metadata: Metadata = { title: "Verify email" }
+export const metadata: Metadata = { title: 'Verify email' };
 
 const Page = () => {
     return (
@@ -11,6 +11,6 @@ const Page = () => {
             <ConfirmForm />
         </Suspense>
     );
-}
+};
 
 export default Page;

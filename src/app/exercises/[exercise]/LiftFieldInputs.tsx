@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { useState } from 'react';
 import { kgsToPounds } from '@/lib/formulas';
@@ -14,15 +14,15 @@ import { toDisplayWeight } from './liftDisplay';
 
 // Form state. Weights are in pounds. undefined is an empty field.
 export type LiftFormValues = {
-    weight: number | undefined,         // Traditional exercises only
-    addedWeight: number | undefined,    // Non-traditional exercises only
-    bodyWeight: number | undefined,
-    reps: number | undefined,
-    time: string,                       // 'datetime-local' input value (local time)
+    weight: number | undefined; // Traditional exercises only
+    addedWeight: number | undefined; // Non-traditional exercises only
+    bodyWeight: number | undefined;
+    reps: number | undefined;
+    time: string; // 'datetime-local' input value (local time)
     // Whether the user changed the time. If not, 'originalTime' is sent, or the time it's submitted for new lifts.
-    timeEdited: boolean,
+    timeEdited: boolean;
     // The lift's exact time when editing, as 'time' has no seconds. Omitted for new lifts.
-    originalTime?: string,
+    originalTime?: string;
 };
 
 export const EMPTY_LIFT_FIELD_ERRORS: LiftFieldErrors = {
@@ -52,7 +52,11 @@ export function toLiftFields(values: LiftFormValues, weightCoefficient: number |
         bodyWeight: values.bodyWeight ?? null,
         addedWeight: traditional ? null : (values.addedWeight ?? null),
         // Invalid input is sent as-is so 'checkLiftTime' reports it
-        time: !values.timeEdited ? (values.originalTime ?? null) : Number.isNaN(date.getTime()) ? values.time : date.toISOString(),
+        time: !values.timeEdited
+            ? (values.originalTime ?? null)
+            : Number.isNaN(date.getTime())
+              ? values.time
+              : date.toISOString(),
     };
 }
 
@@ -72,18 +76,33 @@ export function fromLift(lift: Lift, weightCoefficient: number | null): LiftForm
 
 // The weight used for 1RM calculations (pounds), matching how '/api/lifts/*' calculates it.
 // Falls back to the account body weight for bodyweight exercises, like the API.
-export function getFormEffectiveWeight(values: LiftFormValues, weightCoefficient: number | null, accountBodyWeight: number | null): number | undefined {
+export function getFormEffectiveWeight(
+    values: LiftFormValues,
+    weightCoefficient: number | null,
+    accountBodyWeight: number | null,
+): number | undefined {
     return calculateLiftWeight(
         weightCoefficient,
-        { weight: values.weight ?? null, bodyWeight: values.bodyWeight ?? null, addedWeight: values.addedWeight ?? null },
+        {
+            weight: values.weight ?? null,
+            bodyWeight: values.bodyWeight ?? null,
+            addedWeight: values.addedWeight ?? null,
+        },
         accountBodyWeight,
     );
 }
 
 // Whether the effective weight only exists because of the account body weight fallback
-export function usesAccountBodyWeight(values: LiftFormValues, weightCoefficient: number | null, accountBodyWeight: number | null): boolean {
-    return weightCoefficient !== null && accountBodyWeight !== null &&
-        getFormEffectiveWeight(values, weightCoefficient, null) === undefined;
+export function usesAccountBodyWeight(
+    values: LiftFormValues,
+    weightCoefficient: number | null,
+    accountBodyWeight: number | null,
+): boolean {
+    return (
+        weightCoefficient !== null &&
+        accountBodyWeight !== null &&
+        getFormEffectiveWeight(values, weightCoefficient, null) === undefined
+    );
 }
 
 interface LiftFieldInputsProps {
@@ -101,25 +120,38 @@ interface LiftFieldInputsProps {
     onChange?: () => void;
 }
 
-const LiftFieldInputs = ({ values, setValues, errors, setErrors, weightCoefficient, useKgs, resetKey, idPrefix, onChange }: LiftFieldInputsProps) => {
-
+const LiftFieldInputs = ({
+    values,
+    setValues,
+    errors,
+    setErrors,
+    weightCoefficient,
+    useKgs,
+    resetKey,
+    idPrefix,
+    onChange,
+}: LiftFieldInputsProps) => {
     const traditional = weightCoefficient === null;
 
     // Latest allowed date / time (now + clock drift tolerance). Kept in state rather than calculated each render,
     // as reading the current time during render is impure. Refreshed whenever the input is focused.
     const [maxTime, setMaxTime] = useState(() => toDateTimeInputValue(new Date(Date.now() + FUTURE_TIME_TOLERANCE_MS)));
 
-    const unitLabel = useKgs ? "(kgs)" : "(lbs)";
-    const inputKey = `${useKgs ? "kg" : "lb"}-${resetKey}`;
+    const unitLabel = useKgs ? '(kgs)' : '(lbs)';
+    const inputKey = `${useKgs ? 'kg' : 'lb'}-${resetKey}`;
 
-    function updateField<K extends keyof LiftFormValues>(key: K, value: LiftFormValues[K], extra?: Partial<LiftFormValues>) {
+    function updateField<K extends keyof LiftFormValues>(
+        key: K,
+        value: LiftFormValues[K],
+        extra?: Partial<LiftFormValues>,
+    ) {
         setValues({ ...values, [key]: value, ...extra });
         if (key in errors) setErrors({ ...errors, [key]: [] });
         onChange?.();
     }
 
     // A negative, empty, or otherwise invalid field clears the value, matching '/calculator'
-    function handleWeightChange(key: "weight" | "addedWeight" | "bodyWeight", raw: string) {
+    function handleWeightChange(key: 'weight' | 'addedWeight' | 'bodyWeight', raw: string) {
         const value = parseFloat(raw);
         if (isNaN(value) || value < 0) {
             updateField(key, undefined);
@@ -130,50 +162,61 @@ const LiftFieldInputs = ({ values, setValues, errors, setErrors, weightCoefficie
 
     function handleRepsChange(raw: string) {
         const value = parseInt(raw);
-        updateField("reps", (isNaN(value) || value < 0) ? undefined : value);
+        updateField('reps', isNaN(value) || value < 0 ? undefined : value);
     }
 
     // Clears invalid text left in an uncontrolled input once the user leaves it, matching '/calculator'
     function handleNumberBlur(e: React.FocusEvent<HTMLInputElement>) {
         const value = parseFloat(e.target.value);
         if (isNaN(value) || value < 0) {
-            e.target.value = "";
+            e.target.value = '';
         }
     }
 
-    const displayed = (pounds: number | undefined) => pounds === undefined ? "" : toDisplayWeight(pounds, useKgs);
+    const displayed = (pounds: number | undefined) => (pounds === undefined ? '' : toDisplayWeight(pounds, useKgs));
     // Matches inputs elsewhere in this project (e.g. '/calculator')
     const inputClass = (hasErrors: boolean) =>
-        `w-full p-2 rounded-md border-2 bg-white ${hasErrors ? "border-red-600 text-red-700" : "border-black text-black"}`;
-    const labelClass = "font-semibold sm:text-lg";
+        `w-full p-2 rounded-md border-2 bg-white ${hasErrors ? 'border-red-600 text-red-700' : 'border-black text-black'}`;
+    const labelClass = 'font-semibold sm:text-lg';
 
     return (
-        <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2 text-left">
-
+        <div className="grid w-full grid-cols-1 gap-x-3 gap-y-2 text-left sm:grid-cols-2">
             {traditional ? (
                 <div className="flex flex-col gap-1">
-                    <label htmlFor={`${idPrefix}-weight`} className={labelClass}>Weight {unitLabel}</label>
+                    <label htmlFor={`${idPrefix}-weight`} className={labelClass}>
+                        Weight {unitLabel}
+                    </label>
                     <input
                         key={inputKey}
-                        type="number" id={`${idPrefix}-weight`} min="0" step="any" defaultValue={displayed(values.weight)}
+                        type="number"
+                        id={`${idPrefix}-weight`}
+                        min="0"
+                        step="any"
+                        defaultValue={displayed(values.weight)}
                         className={inputClass(errors.weight.length > 0)}
-                        onChange={(e) => handleWeightChange("weight", e.target.value)}
+                        onChange={(e) => handleWeightChange('weight', e.target.value)}
                         onBlur={handleNumberBlur}
                     />
                     <FieldErrors compact errors={errors.weight} />
                 </div>
             ) : (
                 <div className="flex flex-col gap-1">
-                    <label htmlFor={`${idPrefix}-added-weight`} className={labelClass}>Added weight {unitLabel}</label>
+                    <label htmlFor={`${idPrefix}-added-weight`} className={labelClass}>
+                        Added weight {unitLabel}
+                    </label>
                     <input
                         key={inputKey}
-                        type="number" id={`${idPrefix}-added-weight`} min="0" step="any" defaultValue={displayed(values.addedWeight)}
+                        type="number"
+                        id={`${idPrefix}-added-weight`}
+                        min="0"
+                        step="any"
+                        defaultValue={displayed(values.addedWeight)}
                         className={inputClass(errors.addedWeight.length > 0)}
-                        onChange={(e) => handleWeightChange("addedWeight", e.target.value)}
+                        onChange={(e) => handleWeightChange('addedWeight', e.target.value)}
                         onBlur={handleNumberBlur}
                     />
                     {weightCoefficient === 0 && (
-                        <div className="w-0 min-w-full text-xs text-left text-stone-600">
+                        <div className="w-0 min-w-full text-left text-xs text-stone-600">
                             Recorded only. Added weight isn&apos;t counted toward this exercise&apos;s 1RM.
                         </div>
                     )}
@@ -182,23 +225,35 @@ const LiftFieldInputs = ({ values, setValues, errors, setErrors, weightCoefficie
             )}
 
             <div className="flex flex-col gap-1">
-                <label htmlFor={`${idPrefix}-body-weight`} className={labelClass}>Body weight {unitLabel}</label>
+                <label htmlFor={`${idPrefix}-body-weight`} className={labelClass}>
+                    Body weight {unitLabel}
+                </label>
                 <input
                     key={inputKey}
-                    type="number" id={`${idPrefix}-body-weight`} min="0" step="any" defaultValue={displayed(values.bodyWeight)}
+                    type="number"
+                    id={`${idPrefix}-body-weight`}
+                    min="0"
+                    step="any"
+                    defaultValue={displayed(values.bodyWeight)}
                     placeholder="Optional"
                     className={inputClass(errors.bodyWeight.length > 0)}
-                    onChange={(e) => handleWeightChange("bodyWeight", e.target.value)}
+                    onChange={(e) => handleWeightChange('bodyWeight', e.target.value)}
                     onBlur={handleNumberBlur}
                 />
                 <FieldErrors compact errors={errors.bodyWeight} />
             </div>
 
             <div className="flex flex-col gap-1">
-                <label htmlFor={`${idPrefix}-reps`} className={labelClass}>Reps</label>
+                <label htmlFor={`${idPrefix}-reps`} className={labelClass}>
+                    Reps
+                </label>
                 <input
                     key={inputKey}
-                    type="number" id={`${idPrefix}-reps`} min="1" step="1" defaultValue={values.reps ?? ""}
+                    type="number"
+                    id={`${idPrefix}-reps`}
+                    min="1"
+                    step="1"
+                    defaultValue={values.reps ?? ''}
                     className={inputClass(errors.reps.length > 0)}
                     onChange={(e) => handleRepsChange(e.target.value)}
                     onBlur={handleNumberBlur}
@@ -207,20 +262,22 @@ const LiftFieldInputs = ({ values, setValues, errors, setErrors, weightCoefficie
             </div>
 
             <div className="flex flex-col gap-1">
-                <label htmlFor={`${idPrefix}-time`} className={labelClass}>Date / time</label>
+                <label htmlFor={`${idPrefix}-time`} className={labelClass}>
+                    Date / time
+                </label>
                 <input
-                    type="datetime-local" id={`${idPrefix}-time`}
+                    type="datetime-local"
+                    id={`${idPrefix}-time`}
                     max={maxTime}
                     value={values.time}
                     onFocus={() => setMaxTime(toDateTimeInputValue(new Date(Date.now() + FUTURE_TIME_TOLERANCE_MS)))}
                     className={inputClass(errors.time.length > 0)}
-                    onChange={(e) => updateField("time", e.target.value, { timeEdited: true })}
+                    onChange={(e) => updateField('time', e.target.value, { timeEdited: true })}
                 />
                 <FieldErrors compact errors={errors.time} />
             </div>
-
         </div>
     );
-}
+};
 
 export default LiftFieldInputs;

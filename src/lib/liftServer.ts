@@ -10,10 +10,7 @@ export async function getLoggableExercise(exerciseId: string, userId: string) {
     return prisma.exercise.findFirst({
         where: {
             id: exerciseId,
-            OR: [
-                { userId: null, isApproved: true },
-                { userId },
-            ],
+            OR: [{ userId: null, isApproved: true }, { userId }],
         },
         select: { id: true, weightCoefficient: true },
     });
@@ -26,7 +23,7 @@ export async function getLoggableExercise(exerciseId: string, userId: string) {
 // 'bodyWeightUpdatedAt' is set to the lift's time, so older (backdated) lifts can't overwrite it later.
 // Returns whether the body weight was updated.
 export async function autoUpdateBodyWeight(
-    user: { id: string, bodyWeightAutoUpdate: boolean, bodyWeightUpdatedAt: Date | null },
+    user: { id: string; bodyWeightAutoUpdate: boolean; bodyWeightUpdatedAt: Date | null },
     liftBodyWeight: number | null,
     liftTime: Date,
 ): Promise<boolean> {
@@ -46,7 +43,11 @@ export async function autoUpdateBodyWeight(
 // Uses only each lift's recorded body weight / added weight. Lifts with no body weight are calculated with it as null
 // (never falling back to the owner's account body weight), and their 'bodyWeight' stays null.
 // Lifts whose weight can't be recalculated this way (or would become invalid) are left unchanged.
-export async function recalculateExerciseLifts(tx: Prisma.TransactionClient, exerciseId: string, weightCoefficient: number | null): Promise<number> {
+export async function recalculateExerciseLifts(
+    tx: Prisma.TransactionClient,
+    exerciseId: string,
+    weightCoefficient: number | null,
+): Promise<number> {
     if (weightCoefficient === null) return 0;
 
     const lifts = await tx.lift.findMany({
