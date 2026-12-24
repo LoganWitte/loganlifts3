@@ -7,6 +7,7 @@ import { useSession } from 'next-auth/react';
 import { allowedFormula, getOneRepMax, getWeight, poundsToKgs, kgsToPounds } from '@/lib/formulas';
 import { CircleQuestionMark, BicepsFlexed, LogIn, ArrowDown, MoveHorizontal } from 'lucide-react'
 import UnitToggle from '@/app/components/UnitToggle';
+import { withSignInRedirect } from '@/lib/signInRedirect';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
 
 // Must mirror 'allowedFormula' from 'lib/formulas.ts':
@@ -249,7 +250,7 @@ const CalculatorContent = () => {
                     ) : (
                         <Link
                             className="flex flex-row items-center justify-center sm:text-lg font-medium p-2 px-6 rounded-md border-2 border-black text-black bg-orange-500 hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"
-                            href="/login"
+                            href={withSignInRedirect('/login', `/exercises?weight=${weightLbs}&reps=${reps}`)}
                         >
                             <LogIn className="mr-2" />
                             Sign in to log lift

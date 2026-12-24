@@ -65,6 +65,11 @@ const Page = () => {
         return { weight, reps };
     }, [searchParams]);
 
+    // Pulls exercises from context. 'storedExercises' is null until the first fetch completes,
+    // otherwise it holds the most recent data (possibly from a previous visit) while refreshing.
+    const { exercises: storedExercises, isLoading, error: fetchError, refreshExercises, setBrowseHref } = useExerciseContext();
+    const exercises = useMemo(() => storedExercises ?? [], [storedExercises]);
+
     // Saves filters to URL (without adding history entries), preserving any other params (e.g. calculator values)
     // Only non-default filter values are written, keeping the URL short
     useEffect(() => {
@@ -82,14 +87,11 @@ const Page = () => {
         setOrDelete(PER_PAGE_PARAM, perPage !== DEFAULT_PER_PAGE ? String(perPage) : null);
 
         const query = params.toString();
+        const href = query ? `${pathname}?${query}` : pathname;
+        setBrowseHref(href); // Used by "Back to exercises"
         if (query === searchParams.toString()) return;
-        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-    }, [searchQuery, category, bodyPart, mineOnly, page, perPage, searchParams, pathname, router]);
-
-    // Pulls exercises from context. 'storedExercises' is null until the first fetch completes,
-    // otherwise it holds the most recent data (possibly from a previous visit) while refreshing.
-    const { exercises: storedExercises, isLoading, error: fetchError, refreshExercises } = useExerciseContext();
-    const exercises = useMemo(() => storedExercises ?? [], [storedExercises]);
+        router.replace(href, { scroll: false });
+    }, [searchQuery, category, bodyPart, mineOnly, page, perPage, searchParams, pathname, router, setBrowseHref]);
 
     // Refreshes exercises each visit once session has loaded ('/api/exercises/get')
     // Re-fetches if the user signs in / out, since the result includes the user's own exercises

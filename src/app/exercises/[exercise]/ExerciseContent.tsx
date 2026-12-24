@@ -64,6 +64,9 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
         [data]
     );
 
+    // Keeps the filters last used on '/exercises'
+    const { browseHref } = useExerciseContext();
+
     // Unit toggle, shared across pages & initialized from the user's preference ('UnitProvider').
     // Weights in the URL are always in pounds.
     const { useKgs, setUseKgs } = useUnitContext();
@@ -73,7 +76,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     }
 
     // Initial values from the URL ('weight' & 'reps', e.g. from '/calculator'), falling back to defaults.
-    // For bodyweight exercises, 'weight' fills added weight instead. Used again when the form is cleared.
+    // For bodyweight exercises, 'weight' fills added weight instead.
     // Like '/calculator', an absent param uses the default, while a present but empty param stays empty.
     const [urlDefaults] = useState(() => {
         function parseInitial(paramName: string, parse: (raw: string) => number, fallback: number): number | undefined {
@@ -150,9 +153,8 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     async function handleLogged(lift: Lift, bodyWeightUpdated: boolean) {
         upsertLift(exercise.id, lift);
 
-        // Clears the form back to its defaults
-        setLogValues(makeLogValues(bodyWeightUpdated ? lift.bodyWeight : accountBodyWeight));
-        setLogResetKey(logResetKey + 1);
+        // Keeps the form's values, as the next set is usually similar. Only the time goes back to now.
+        setLogValues((current) => ({ ...current, time: toDateTimeInputValue(new Date()), timeEdited: false }));
 
         if (bodyWeightUpdated) await update(); // Updates { data, status } ('useSession')
     }
@@ -188,7 +190,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
             </div>
 
             <Link
-                href="/exercises"
+                href={browseHref}
                 className="flex flex-row items-center gap-1 text-sm font-medium underline hover:text-orange-600 mb-2"
             >
                 <ArrowLeft size={16} />
@@ -278,7 +280,7 @@ const ExerciseContent = () => {
     const params = useParams<{ exercise: string }>();
     const slug = decodeURIComponent(params.exercise);
 
-    const { exercises, isLoading, error, refreshExercises, upsertExercise, removeExercise } = useExerciseContext();
+    const { exercises, isLoading, error, refreshExercises, upsertExercise, removeExercise, browseHref } = useExerciseContext();
 
     // Refreshes exercises each visit once session has loaded, displaying previous data (if any) meanwhile
     useEffect(() => {
@@ -308,7 +310,7 @@ const ExerciseContent = () => {
     function handleExerciseDeleted(deletedExercise: Exercise) {
         setDeleted(true);
         removeExercise(deletedExercise.id);
-        router.push('/exercises');
+        router.push(browseHref);
     }
 
     if (deleted) {
@@ -344,7 +346,7 @@ const ExerciseContent = () => {
                     </div>
                 </>}
                 <Link
-                    href="/exercises"
+                    href={browseHref}
                     className="text-blue-600 underline sm:no-underline hover:underline"
                 >
                     Back to exercises

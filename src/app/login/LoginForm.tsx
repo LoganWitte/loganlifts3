@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation'
 import { checkEmail } from '@/lib/credentialChecks'
 import { loginWithMagicLink } from '@/lib/loginWithMagicLink'
 import { safeSignIn } from '@/lib/safeSignIn'
+import { getSignInRedirect, withSignInRedirect } from '@/lib/signInRedirect'
 import { useSearchParams } from "next/navigation";
 
 const Page = () => {
@@ -16,12 +17,16 @@ const Page = () => {
     const { status } = useSession();
     const router = useRouter();
 
-    // Redirect to home page if user is already signed in
+    // Page to return to after signing in, or the home page.
+    // Google, GitHub & email links return to this page first, keeping its URL, so they're also redirected here.
+    const redirect = getSignInRedirect(searchParams);
+
+    // Redirect if user is signed in. Replaces this page, so the back button doesn't return to it.
     useEffect(() => {
         if (status === "authenticated") {
-            router.push('/');
+            router.replace(redirect);
         }
-    }, [router, status]);
+    }, [router, status, redirect]);
 
     // Form inputs
     const paramEmail = searchParams.get("email");
@@ -420,7 +425,7 @@ const Page = () => {
                 </div>
 
                 <Link
-                    href="/signup"
+                    href={withSignInRedirect('/signup', redirect)}
                     className="flex flex-row text-blue-600 underline sm:no-underline hover:underline justify-center mb-3">Need to create an account?
                 </Link>
 

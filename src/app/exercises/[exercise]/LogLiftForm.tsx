@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { BicepsFlexed, LogIn } from 'lucide-react';
 import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/lib/liftChecks';
 import { fetchJson } from '@/lib/fetchJson';
+import { withSignInRedirect } from '@/lib/signInRedirect';
 import type { Lift } from '@/lib/models';
 import LiftFieldInputs, { EMPTY_LIFT_FIELD_ERRORS, toLiftFields, type LiftFormValues } from './LiftFieldInputs';
 import { formatWeight } from './liftDisplay';
@@ -23,7 +25,7 @@ interface LogLiftFormProps {
     // Whether 'effectiveWeight' uses the account body weight, as no body weight was entered
     usingAccountBodyWeight: boolean;
     accountBodyWeight: number | null;
-    // Called after a lift is logged. The parent adds it to the lift list and clears the form.
+    // Called after a lift is logged. The parent adds it to the lift list and resets the form's time.
     onLogged: (lift: Lift, bodyWeightUpdated: boolean) => void;
 }
 
@@ -34,6 +36,10 @@ const LogLiftForm = ({
 }: LogLiftFormProps) => {
 
     const traditional = weightCoefficient === null;
+
+    // Returns to this page after signing in, keeping the entered weight & reps (read by 'ExerciseContent')
+    const pathname = usePathname();
+    const loginHref = withSignInRedirect('/login', `${pathname}?weight=${(traditional ? values.weight : values.addedWeight) ?? ""}&reps=${values.reps ?? ""}`);
 
     // Form outputs
     const [fieldErrors, setFieldErrors] = useState<LiftFieldErrors>(EMPTY_LIFT_FIELD_ERRORS);
@@ -100,7 +106,7 @@ const LogLiftForm = ({
             setLogOutputColor("green");
             document.body.style.cursor = "default";
             setFormLoading(false);
-            onLogged(lift, data.bodyWeightUpdated === true); // Clears the form
+            onLogged(lift, data.bodyWeightUpdated === true);
             return;
         }
     }
@@ -170,7 +176,7 @@ const LogLiftForm = ({
                         ) : (
                             <Link
                                 className="flex flex-row items-center justify-center sm:text-lg font-medium p-2 px-6 rounded-md border-2 border-black text-black bg-orange-500 hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"
-                                href="/login"
+                                href={loginHref}
                             >
                                 <LogIn className="mr-2" />
                                 Sign in to log lift

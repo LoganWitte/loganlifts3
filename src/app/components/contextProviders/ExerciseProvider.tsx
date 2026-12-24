@@ -20,6 +20,9 @@ type ExerciseContextValue = {
     // Local updates after a successful create / update / delete, so pages don't display stale data
     upsertExercise: (exercise: Exercise) => void,
     removeExercise: (id: string) => void,
+    // Link to '/exercises' with the filters & page last used there, so exercise pages can link back to the same results
+    browseHref: string,
+    setBrowseHref: (href: string) => void,
 };
 
 const ExerciseContext = createContext<ExerciseContextValue | null>(null);
@@ -36,6 +39,7 @@ export const ExerciseProvider = ({ children }: { children: ReactNode }) => {
     const [exercises, setExercises] = useState<Exercise[] | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState("");
+    const [browseHref, setBrowseHref] = useState("/exercises");
 
     // Only the most recent fetch may update state, so an older, slower response can't overwrite a newer one
     const latestRequestId = useRef(0);
@@ -89,7 +93,7 @@ export const ExerciseProvider = ({ children }: { children: ReactNode }) => {
     }, [email]);
 
     return (
-        <ExerciseContext.Provider value={{ exercises, isLoading, error, refreshExercises, upsertExercise, removeExercise }}>
+        <ExerciseContext.Provider value={{ exercises, isLoading, error, refreshExercises, upsertExercise, removeExercise, browseHref, setBrowseHref }}>
             {children}
         </ExerciseContext.Provider>
     );

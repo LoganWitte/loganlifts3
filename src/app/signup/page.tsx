@@ -1,25 +1,30 @@
 'use client'
 
 import { useSession, signIn } from 'next-auth/react'
-import { useRouter } from 'next/navigation'
-import { useState, useCallback, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Suspense, useState, useCallback, useEffect } from 'react';
 import { FaGithub, FaGoogle, FaEye, FaEyeSlash, FaUser } from 'react-icons/fa'
 import { checkUsername, checkEmail, checkPassword } from '@/lib/credentialChecks'
 import { fetchJson } from '@/lib/fetchJson'
 import { safeSignIn } from '@/lib/safeSignIn'
+import { getSignInRedirect, withSignInRedirect } from '@/lib/signInRedirect'
 import Link from 'next/link'
 
-const Page = () => {
+// Reads the URL via useSearchParams, so it's wrapped in Suspense below
+const SignupForm = () => {
 
     const { status } = useSession();
     const router = useRouter();
 
-    // Redirect to home page if user is already signed in
+    // Page to return to after signing in, or the home page (see '/login')
+    const redirect = getSignInRedirect(useSearchParams());
+
+    // Redirect if user is signed in. Replaces this page, so the back button doesn't return to it.
     useEffect(() => {
         if (status === "authenticated") {
-            router.push('/');
+            router.replace(redirect);
         }
-    }, [router, status]);
+    }, [router, status, redirect]);
 
     // Form inputs
     const [username, setUsername] = useState('');
@@ -375,12 +380,29 @@ const Page = () => {
                 </div>
 
                 <Link
-                    href="/login"
+                    href={withSignInRedirect('/login', redirect)}
                     className="flex flex-row text-blue-600 underline sm:no-underline hover:underline justify-center mb-3">Already have an account?
                 </Link>
 
             </form>
         </div>
+    );
+}
+
+const Page = () => {
+    return (
+        <Suspense fallback={
+            <div className="flex flex-col p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160">
+                <div className="flex flex-row justify-center text-2xl font-semibold mb-2">
+                    Sign up for LoganLifts
+                </div>
+                <div className="flex flex-row justify-center text-lg mx-4 mb-2">
+                    Loading...
+                </div>
+            </div>
+        }>
+            <SignupForm />
+        </Suspense>
     );
 }
 
