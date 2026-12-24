@@ -3,12 +3,14 @@ import Google from 'next-auth/providers/google'
 import GitHub from 'next-auth/providers/github'
 import Credentials from 'next-auth/providers/credentials'
 import Resend from 'next-auth/providers/resend'
+import type { Adapter } from 'next-auth/adapters'
 import { PrismaAdapter } from '@auth/prisma-adapter'
 import { prisma } from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
 import { sendVerificationRequestCustom } from './lib/sendMagicLink'
 import { checkUsername } from './lib/credentialChecks'
-import { findUserByEmail } from './lib/accountServer'
+import { MAX_USERNAME_LENGTH } from './lib/constants'
+import { findUserByEmail, isUniqueError } from './lib/accountServer'
 import { uploadProfilePhoto } from './lib/profilePhotoServer'
 
 class EmailNotVerifiedError extends CredentialsSignin {
@@ -41,37 +43,37 @@ async function validateAndUploadOAuthImage(imageUrl: string): Promise<string | n
     }
 }
 
-async function checkUniqueNameIdExcluded(name: string, id: string): Promise<boolean> {
-    const result = await prisma.user.findMany({ take: 2, where: { name } });
-
-    if (result === null || result.length === 0) {
-        return true;
-    }
-
-    else if (result.length === 1) {
-        if (result[0].id === id) {
-            return true;
-        }
-        else {
-            return false;
-        }
-    }
-
-    else {
-        return false;
-    }
-}
-
+// Adds a number to the end of a username if it's taken, shortening it if needed to stay within the length limit
 async function getUniqueName(baseName: string): Promise<string> {
     let name = baseName;
     let counter = 1;
 
     while (await prisma.user.findFirst({ where: { name } })) {
-        name = `${baseName}${counter}`;
+        name = `${baseName.slice(0, MAX_USERNAME_LENGTH - String(counter).length)}${counter}`;
         counter++;
     }
 
     return name;
+}
+
+const prismaAdapter = PrismaAdapter(prisma)
+
+// Names from Google & GitHub may be invalid or already taken as a username. Usernames must be unique in the database,
+// so they're checked before the user is created. Users without a valid name can set a username on '/account'.
+const adapter: Adapter = {
+    ...prismaAdapter,
+    async createUser(user) {
+        const name = user.name?.trim()
+        const username = name && checkUsername(name).status ? await getUniqueName(name) : null
+
+        try {
+            return await prismaAdapter.createUser!({ ...user, name: username })
+        } catch (error) {
+            // The username was taken by someone else in the meantime, so the user is created without one
+            if (username === null || !isUniqueError(error)) throw error
+            return await prismaAdapter.createUser!({ ...user, name: null })
+        }
+    },
 }
 
 const config = {
@@ -81,7 +83,7 @@ const config = {
         buttonText: "#000000",
         logo: `${process.env.NEXT_PUBLIC_PRODUCTION_URL}/logo.webp`,
     },
-    adapter: PrismaAdapter(prisma),
+    adapter,
     session: { strategy: 'jwt' },
     trustHost: true,
     providers: [
@@ -203,26 +205,13 @@ const config = {
         async createUser({ user }) {
             const existingUser = await prisma.user.findUnique({
                 where: { email: user.email! },
-                select: { id: true, name: true, image: true },
+                select: { id: true, image: true },
             });
 
             if (existingUser) {
-                const updateData: { name?: string | null; image?: string; emailVerified: Date } = {
+                const updateData: { image?: string; emailVerified: Date } = {
                     emailVerified: new Date(),
                 };
-
-                // Handle name sanitization
-                if (existingUser.name) {
-                    const nameValid = checkUsername(existingUser.name).status;
-                    const nameUnique = await checkUniqueNameIdExcluded(existingUser.name, existingUser.id);
-
-                    if (!nameValid) {
-                        updateData.name = null;
-                    } else if (!nameUnique) {
-                        const uniqueName = await getUniqueName(existingUser.name);
-                        updateData.name = uniqueName;
-                    }
-                }
 
                 // Handle OAuth image upload
                 if (existingUser.image && isOAuthImageUrl(existingUser.image)) {
@@ -232,7 +221,6 @@ const config = {
                     }
                 }
 
-                // Single update call with both name and image changes
                 await prisma.user.update({
                     where: { id: existingUser.id },
                     data: updateData,

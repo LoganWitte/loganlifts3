@@ -39,7 +39,8 @@ datasource db {
 // The 'sessions' field is an array of Session objects, which store the user's active sessions (if using the "database" session strategy).
 model User {
   id                          String     @id @default(cuid())
-  name                        String?
+  // Username. Must be unique across all users, ignoring capitalization ('Citext' is PostgreSQL's case-insensitive text type).
+  name                        String?    @unique @db.Citext
   // User's email address, inherited from OAuth provider or entered manually for 'credentials' users. Must be unique across all users.
   email                       String?    @unique
   // Whether the user's email address has been verified. For OAuth users, this value is inherited from the provider (Google or GitHub). 
@@ -197,6 +198,8 @@ model Exercise {
   user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   Lifts Lift[]
+
+  @@index([userId])
 }
 
 model Lift {
@@ -215,4 +218,9 @@ model Lift {
 
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  // A user's lifts, for one exercise ('/api/lifts/get') or all of them (profiles)
+  @@index([userId, exerciseId])
+  // Every user's lifts for an exercise (updating & deleting exercises)
+  @@index([exerciseId])
 }

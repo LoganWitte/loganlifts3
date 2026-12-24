@@ -4,6 +4,11 @@
 import { prisma } from '@/lib/prisma';
 import { normalizeEmail } from '@/lib/credentialChecks';
 
+// Whether an error from Prisma is caused by a value which must be unique already being in use (e.g. a username or email address)
+export function isUniqueError(error: unknown): boolean {
+    return (error as { code?: string } | null)?.code === 'P2002';
+}
+
 // Finds a user by the email address they typed.
 // Emails are saved normalized, but accounts created before that may still contain uppercase letters or spaces.
 // The email is tried exactly as typed first, so those accounts can still be found.

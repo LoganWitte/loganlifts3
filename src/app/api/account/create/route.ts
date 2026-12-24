@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
 import { NextResponse } from 'next/server'
 import { checkUsername, checkEmail, checkPassword, normalizeEmail } from '@/lib/credentialChecks'
+import { isUniqueError } from '@/lib/accountServer'
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY)
 
@@ -75,7 +76,18 @@ export async function POST(req: Request) {
 
     const user = await prisma.user.create({
         data: { email, name, password: hashedPassword },
+    }).catch((error) => {
+        // The name or email was taken by someone else since the checks above
+        if (isUniqueError(error)) return null
+        throw error
     })
+
+    if (!user) {
+        return NextResponse.json(
+            { error: 'An account with this name or email already exists. Please try again.' },
+            { status: 409 }
+        )
+    }
 
     // Generate and store a verification token
     const token = crypto.randomBytes(32).toString('hex')

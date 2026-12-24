@@ -1,4 +1,5 @@
 import { auth } from '@/auth'
+import { isUniqueError } from '@/lib/accountServer'
 import { checkUsername } from '@/lib/credentialChecks'
 import { prisma } from '@/lib/prisma'
 import { NextResponse } from 'next/server'
@@ -31,23 +32,33 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'User not found.' }, { status: 404 })
     }
 
+    // Ignores capitalization, like the database does (see 'name' in schema.prisma)
     const userWithName = await prisma.user.findFirst({
         where: { name: newUsername }
     })
 
     if (userWithName) {
-        if (userWithName.email === session.user.email) {
-            return NextResponse.json({ error: 'Username already associated with current account.' }, { status: 409 });
+        if (userWithName.id === user.id) {
+            // Users may change the capitalization of their own username
+            if (userWithName.name === newUsername) {
+                return NextResponse.json({ error: 'Username already associated with current account.' }, { status: 409 });
+            }
         }
         else {
             return NextResponse.json({ error: 'Username already in use by another user.' }, { status: 409 });
         }
     }
 
-    await prisma.user.update({
-        where: { email: session.user.email },
-        data: { name: newUsername },
-    })
+    try {
+        await prisma.user.update({
+            where: { email: session.user.email },
+            data: { name: newUsername },
+        })
+    } catch (error) {
+        // The username was taken by someone else since the check above
+        if (!isUniqueError(error)) throw error
+        return NextResponse.json({ error: 'Username already in use by another user.' }, { status: 409 });
+    }
 
     return NextResponse.json({ ok: true })
 }
