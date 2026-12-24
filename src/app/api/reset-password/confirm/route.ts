@@ -36,11 +36,13 @@ export async function POST(req: Request) {
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
 
-    // Also verifies users email
+    // Also verifies users email, and signs out every device (see 'jwt' in auth.ts)
     await prisma.user.update({
         where: { id: user.id },
         data: {
             password: hashedPassword,
+            sessionsValidFrom: new Date(),
+            keptSessionId: null,
             resetToken: null,
             resetTokenExpiry: null,
             emailVerified: new Date(),

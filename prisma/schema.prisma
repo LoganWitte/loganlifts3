@@ -49,6 +49,10 @@ model User {
   emailVerified               DateTime?
   image                       String? // Optional profile photo URL
   password                    String? // Hashed password only for 'credentials' users
+  // Set when the password is changed or reset, to sign out other devices. Sessions which signed in before this time are
+  // rejected in 'auth.ts', except for 'keptSessionId' (the one which changed the password). null accepts every session.
+  sessionsValidFrom           DateTime?
+  keptSessionId               String?
   resetToken                  String? // One-time token for password reset, only for 'credentials' users
   resetTokenExpiry            DateTime? // Expiration time for the password reset token, only for 'credentials' users
   emailVerificationToken      String? // One-time token for email verification, only for 'credentials' users

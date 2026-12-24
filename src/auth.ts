@@ -148,9 +148,27 @@ const config = {
             return true;
         },
         async jwt({ token, account }) {
+            // Only sessions from before these were added are missing a 'sessionId'
+            token.sessionId ??= crypto.randomUUID();
+
+            // 'account' is only provided when signing in
             if (account) {
                 token.provider = account.provider;
+                token.signedInAt = Date.now();
+                return token;
             }
+
+            const user = await prisma.user.findUnique({
+                where: { id: token.sub },
+                select: { sessionsValidFrom: true, keptSessionId: true },
+            });
+
+            // Returning null signs this device out: the account was deleted, or its password was changed on another device
+            if (!user) return null;
+            const signedInAt = (token.signedInAt as number | undefined) ?? 0;
+            const expired = user.sessionsValidFrom !== null && signedInAt < user.sessionsValidFrom.getTime();
+            if (expired && token.sessionId !== user.keptSessionId) return null;
+
             return token;
         },
         async session({ session, token }) {
@@ -196,6 +214,7 @@ const config = {
             }
 
             session.provider = token.provider as string | undefined;
+            session.sessionId = token.sessionId as string | undefined;
             return session;
         },
     },

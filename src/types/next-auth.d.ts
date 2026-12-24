@@ -3,6 +3,7 @@ import { DefaultSession } from 'next-auth';
 declare module 'next-auth' {
     interface Session {
         provider?: string;
+        sessionId?: string; // Identifies this sign-in, so it can be kept when signing out other devices
         user: {
             hasPassword?: boolean;
             isAdmin: boolean;
@@ -22,5 +23,7 @@ declare module 'next-auth' {
 declare module 'next-auth/jwt' {
     interface JWT {
         provider?: string;
+        sessionId?: string;
+        signedInAt?: number; // Milliseconds
     }
 }

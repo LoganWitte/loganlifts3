@@ -1,5 +1,6 @@
 'use client';
 
+import { signOut, useSession } from 'next-auth/react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useState, useCallback, useEffect } from 'react';
 import { FaKey, FaEye, FaEyeSlash } from 'react-icons/fa';
@@ -16,6 +17,7 @@ interface ConfirmFormProps {
 
 const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps) => {
     const searchParams = useSearchParams();
+    const { status } = useSession();
 
     // Pulls data from searchParams
     const name: string | null = searchParams.get('name');
@@ -118,8 +120,13 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
             return;
         }
 
+        // The reset signed out every device, including this one. Updates this page to match, so the sign in link works.
+        if (status === 'authenticated') {
+            await signOut({ redirect: false }).catch(() => {});
+        }
+
         // Sets success message
-        setSubmitResponse(['Success! Password has been reset. Sign in to continue.']);
+        setSubmitResponse(['Success! Password has been reset, and all devices signed out. Sign in to continue.']);
         setResponseIsError(false);
         document.body.style.cursor = 'default';
         setFormLoading(false);

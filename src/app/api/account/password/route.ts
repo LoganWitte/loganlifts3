@@ -44,10 +44,16 @@ export async function POST(req: Request) {
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
 
+    // Changing an existing password signs out every other device (see 'jwt' in auth.ts)
+    const signOutOthers = user.password !== null;
+
     await prisma.user.update({
         where: { email: session.user.email },
-        data: { password: hashedPassword },
+        data: {
+            password: hashedPassword,
+            ...(signOutOthers ? { sessionsValidFrom: new Date(), keptSessionId: session.sessionId ?? null } : {}),
+        },
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, signedOutOthers: signOutOthers });
 }

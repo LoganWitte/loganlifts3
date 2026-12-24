@@ -55,7 +55,11 @@ const PasswordForm = () => {
             return;
         }
 
-        succeed('Password successfully updated.');
+        succeed(
+            data.signedOutOthers
+                ? 'Password successfully updated. Your other devices have been signed out.'
+                : 'Password successfully updated.',
+        );
         setOldPassword('');
         setNewPassword('');
         await update(); // Updates { data, status } ('useSession')
