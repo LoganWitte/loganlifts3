@@ -9,6 +9,7 @@ import { ArrowDown } from 'lucide-react';
 import type { PublicLift } from '@/lib/models';
 import { getProfilePhotoLoader } from '@/lib/profilePhotoLoader';
 import UnitToggle from '@/app/components/UnitToggle';
+import LiftStat from '@/app/components/LiftStat';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
 import { formatLiftTime, formatWeight } from '@/app/exercises/[exercise]/liftDisplay';
 import { formatMemberSince } from '../ProfileCard';
@@ -18,16 +19,6 @@ const PANEL_CLASS = "flex flex-col items-center justify-center text-center p-4 s
 
 // Most recent lifts shown in 'Recent Lifts'. All lifts are still used for PRs.
 const RECENT_LIFTS_LIMIT = 50;
-
-// Label & value pair displayed within a lift, matching 'LiftHistory'
-const LiftStat = ({ label, value }: { label: string, value: string }) => {
-    return (
-        <div className="flex flex-col">
-            <span className="text-xs text-stone-600">{label}</span>
-            <span className="font-semibold">{value}</span>
-        </div>
-    );
-}
 
 // Displays "—" for values hidden by the user's privacy settings (or not recorded)
 function formatOptionalWeight(pounds: number | null, useKgs: boolean): string {

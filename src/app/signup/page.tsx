@@ -9,6 +9,7 @@ import { fetchJson } from '@/lib/fetchJson'
 import { safeSignIn } from '@/lib/safeSignIn'
 import { getSignInRedirect, withSignInRedirect } from '@/lib/signInRedirect'
 import Link from 'next/link'
+import FieldErrors from '@/app/components/FieldErrors'
 
 // Reads the URL via useSearchParams, so it's wrapped in Suspense below
 const SignupForm = () => {
@@ -254,13 +255,7 @@ const SignupForm = () => {
                     }
                 />
 
-                {usernameErrors.length > 0 && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
-                        {usernameErrors.map((error, i) => {
-                            return <li key={i} className="mx-7">{error}</li>
-                        })}
-                    </ul>
-                )}
+                <FieldErrors errors={usernameErrors} />
 
                 <label htmlFor="signup-email" className="mx-4 mt-2 font-medium">Email</label>
                 <input
@@ -285,13 +280,7 @@ const SignupForm = () => {
                     }
                 />
 
-                {emailErrors.length > 0 && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
-                        {emailErrors.map((error, i) => {
-                            return <li key={i} className="mx-7">{error}</li>
-                        })}
-                    </ul>
-                )}
+                <FieldErrors errors={emailErrors} />
 
                 <label htmlFor="signup-password" className="mx-4 mt-2 font-medium">Password</label>
                 <div className="flex flex-row relative mx-4 mt-1">
@@ -327,13 +316,7 @@ const SignupForm = () => {
                     </button>
                 </div>
 
-                {passwordErrors.length > 0 && (
-                    <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
-                        {passwordErrors.map((error, i) => {
-                            return <li key={i} className="mx-7">{error}</li>
-                        })}
-                    </ul>
-                )}
+                <FieldErrors errors={passwordErrors} />
 
                 <button
                     type="submit"

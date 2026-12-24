@@ -1,10 +1,12 @@
 'use client'
 
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Pencil, Save, Check, X, EyeOff, Undo2, Trash2 } from 'lucide-react';
 import { checkExerciseFields, type ExerciseFieldErrors } from '@/lib/exerciseChecks';
 import { fetchJson } from '@/lib/fetchJson';
 import type { Exercise, ExerciseFields, SuggestedExercise } from '@/lib/models';
+import ActionButton from '@/app/components/ActionButton';
+import Tag from '@/app/components/Tag';
 import ExerciseForm, { EMPTY_EXERCISE_FIELD_ERRORS, fromExercise, toExerciseFields, type ExerciseFormValues } from '@/app/exercises/ExerciseForm';
 
 // The four groups of exercises moderated on '/admin/exercises'
@@ -28,33 +30,6 @@ interface AdminExerciseCardProps {
     onUpdated: (exercise: Exercise, message: string) => void;
     // Called with the deleted exercise after it is deleted
     onDeleted: (exercise: Exercise) => void;
-}
-
-// Small label displayed under an exercise's name (category, body parts, tags)
-const Tag = ({ tag }: { tag: string }) => {
-    return (
-        <span className="w-fit h-fit px-1 py-0.5 m-0.5 inline-block font-semibold bg-slate-300 rounded-md">{tag}</span>
-    );
-}
-
-// Action button, matching other buttons in this project
-const ActionButton = ({ label, icon, onClick, disabled, loading }: {
-    label: string, icon: ReactNode, onClick: () => void, disabled: boolean, loading: boolean
-}) => {
-    return (
-        <button
-            type="button"
-            className={`flex flex-row items-center justify-center gap-2 font-medium px-3 py-1 rounded-md border-2 border-black text-black
-                ${loading ? "bg-[oklch(63.5%_0.213_47.604)] hover:cursor-wait" : "bg-orange-500 hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"}`}
-            onClick={() => {
-                if (disabled) return;
-                onClick();
-            }}
-        >
-            {icon}
-            {label}
-        </button>
-    );
 }
 
 const AdminExerciseCard = ({ exercise, tab, onUpdated, onDeleted }: AdminExerciseCardProps) => {

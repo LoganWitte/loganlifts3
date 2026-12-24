@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { ArrowLeft, Copy, Eye, Square, Upload, X } from "lucide-react";
 import { useExerciseContext } from "@/app/components/contextProviders/ExerciseProvider";
 import {
@@ -19,6 +19,8 @@ import {
     MAX_EXERCISE_TAG_LENGTH,
 } from "@/lib/constants";
 import type { CreateExerciseRequest, Exercise, ExerciseFields } from "@/lib/models";
+import ActionButton from "@/app/components/ActionButton";
+import Tag from "@/app/components/Tag";
 
 // Bulk input of global, approved exercises (admin only).
 // An admin pastes a JSON array of exercises, previews & validates them, then imports the valid ones
@@ -110,35 +112,6 @@ function buildRows(items: unknown[], existingSlugs: Set<string>): ImportRow[] {
 
         return { raw: item, fields, slug, status, errors: [], warnings };
     });
-}
-
-// Small label displayed under an exercise's name (category, body parts, tags), matching 'AdminExerciseCard'
-const Tag = ({ tag }: { tag: string }) => {
-    return (
-        <span className="w-fit h-fit px-1 py-0.5 m-0.5 inline-block font-semibold bg-slate-300 rounded-md">{tag}</span>
-    );
-}
-
-// Button, matching other buttons in this project
-const ActionButton = ({ label, icon, onClick, disabled, loading }: {
-    label: string, icon: ReactNode, onClick: () => void, disabled: boolean, loading: boolean
-}) => {
-    return (
-        <button
-            type="button"
-            className={`flex flex-row items-center justify-center gap-2 font-medium px-3 py-1 rounded-md border-2 border-black text-black
-                ${loading ? "bg-[oklch(63.5%_0.213_47.604)] hover:cursor-wait" :
-                    disabled ? "bg-stone-300 text-stone-600 hover:cursor-not-allowed" :
-                        "bg-orange-500 hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"}`}
-            onClick={() => {
-                if (disabled) return;
-                onClick();
-            }}
-        >
-            {icon}
-            {label}
-        </button>
-    );
 }
 
 const ExerciseImporter = () => {
@@ -360,7 +333,7 @@ const ExerciseImporter = () => {
                     <p>Other fields are ignored. Exercises which already exist are skipped, never overwritten.</p>
                     <pre className="text-xs p-2 mt-1 rounded-md bg-slate-100 overflow-x-auto">{EXAMPLE_JSON}</pre>
                     <div className="flex flex-row mt-1">
-                        <ActionButton label="Copy example" icon={<Copy size={18} />} disabled={false} loading={false}
+                        <ActionButton greyWhenDisabled label="Copy example" icon={<Copy size={18} />} disabled={false} loading={false}
                             onClick={handleCopyExample} />
                     </div>
                 </div>
@@ -382,9 +355,9 @@ const ExerciseImporter = () => {
                 />
 
                 <div className="flex flex-row flex-wrap gap-2 mx-4 mt-2">
-                    <ActionButton label="Preview" icon={<Eye size={18} />} disabled={formLoading || input.trim().length === 0} loading={false}
+                    <ActionButton greyWhenDisabled label="Preview" icon={<Eye size={18} />} disabled={formLoading || input.trim().length === 0} loading={false}
                         onClick={handlePreview} />
-                    <ActionButton label="Clear" icon={<X size={18} />} disabled={formLoading} loading={false}
+                    <ActionButton greyWhenDisabled label="Clear" icon={<X size={18} />} disabled={formLoading} loading={false}
                         onClick={() => {
                             setInput("");
                             clearPreview();
@@ -423,9 +396,9 @@ const ExerciseImporter = () => {
                 {/* Import / Stop */}
                 <div className="flex flex-row flex-wrap items-center gap-2 w-full px-4 mt-3">
                     {formLoading
-                        ? <ActionButton label={stopping ? "Stopping..." : "Stop"} icon={<Square size={18} />} disabled={stopping} loading={stopping}
+                        ? <ActionButton greyWhenDisabled label={stopping ? "Stopping..." : "Stop"} icon={<Square size={18} />} disabled={stopping} loading={stopping}
                             onClick={handleStop} />
-                        : <ActionButton label={`Import ${counts.ready} ready`} icon={<Upload size={18} />} disabled={counts.ready === 0} loading={false}
+                        : <ActionButton greyWhenDisabled label={`Import ${counts.ready} ready`} icon={<Upload size={18} />} disabled={counts.ready === 0} loading={false}
                             onClick={handleImport} />
                     }
                     {progress !== null && (
@@ -447,7 +420,7 @@ const ExerciseImporter = () => {
                 {finished && !formLoading && (
                     <div className="flex flex-row flex-wrap items-center gap-2 w-full px-4 mt-2">
                         {(counts.failed > 0 || counts.invalid > 0) &&
-                            <ActionButton label="Copy failed & invalid rows as JSON" icon={<Copy size={18} />} disabled={false} loading={false}
+                            <ActionButton greyWhenDisabled label="Copy failed & invalid rows as JSON" icon={<Copy size={18} />} disabled={false} loading={false}
                                 onClick={handleCopyFailed} />
                         }
                         <Link href="/exercises" className="text-sm font-medium underline hover:text-orange-600">

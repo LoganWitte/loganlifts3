@@ -10,6 +10,8 @@ import type { Exercise, Lift } from '@/lib/models';
 import { useExerciseContext } from '@/app/components/contextProviders/ExerciseProvider';
 import { useLiftContext } from '@/app/components/contextProviders/LiftProvider';
 import UnitToggle from '@/app/components/UnitToggle';
+import StatusLabel from '@/app/components/StatusLabel';
+import Tag from '@/app/components/Tag';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
 import LogLiftForm from './LogLiftForm';
 import EquivalentLifts from './EquivalentLifts';
@@ -23,23 +25,6 @@ const DEFAULT_ADDED_WEIGHT_LBS = 0;
 const DEFAULT_REPS = 5;
 
 const PANEL_CLASS = "flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]";
-
-// Small label displayed under an exercise's name (category, body parts, tags)
-const Tag = ({ tag }: { tag: string }) => {
-    return (
-        <span className="w-fit h-fit px-1 py-0.5 m-0.5 inline-block font-semibold bg-slate-300 rounded-md">{tag}</span>
-    );
-}
-
-// Label displayed next to an exercise's name for the user's own exercises (custom, suggested, rejected)
-const StatusLabel = ({ label, color }: { label: string, color: "orange" | "green" | "red" }) => {
-    return (
-        <span className={`w-fit h-fit px-1 py-0.5 text-xs font-semibold rounded-md border border-black
-            ${color === "orange" ? "bg-orange-500" : color === "green" ? "bg-green-300" : "bg-red-300"}`}>
-            {label}
-        </span>
-    );
-}
 
 interface ExerciseDetailProps {
     exercise: Exercise;

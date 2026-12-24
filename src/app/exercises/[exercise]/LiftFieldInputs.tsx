@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { kgsToPounds } from '@/lib/formulas';
 import { calculateLiftWeight, type LiftFieldErrors } from '@/lib/liftChecks';
 import type { Lift, LiftFields } from '@/lib/models';
+import FieldErrors from '@/app/components/FieldErrors';
 import { toDisplayWeight } from './liftDisplay';
 
 // Shared lift inputs (weight or added weight, body weight, reps, date / time), used to log new lifts
@@ -85,19 +86,6 @@ export function usesAccountBodyWeight(values: LiftFormValues, weightCoefficient:
         getFormEffectiveWeight(values, weightCoefficient, null) === undefined;
 }
 
-// Displays a list of errors under a field, matching other forms in this project
-const FieldErrors = ({ errors }: { errors: string[] }) => {
-    if (errors.length === 0) return null;
-    return (
-        // 'w-0 min-w-full' fills the row's width without widening it
-        <ul className="w-0 min-w-full flex flex-col items-start text-sm text-red-700 list-disc">
-            {errors.map((error, i) => {
-                return <li key={i} className="ml-5 text-left">{error}</li>
-            })}
-        </ul>
-    );
-}
-
 interface LiftFieldInputsProps {
     values: LiftFormValues;
     setValues: (values: LiftFormValues) => void;
@@ -172,7 +160,7 @@ const LiftFieldInputs = ({ values, setValues, errors, setErrors, weightCoefficie
                         onChange={(e) => handleWeightChange("weight", e.target.value)}
                         onBlur={handleNumberBlur}
                     />
-                    <FieldErrors errors={errors.weight} />
+                    <FieldErrors compact errors={errors.weight} />
                 </div>
             ) : (
                 <div className="flex flex-col gap-1">
@@ -189,7 +177,7 @@ const LiftFieldInputs = ({ values, setValues, errors, setErrors, weightCoefficie
                             Recorded only. Added weight isn&apos;t counted toward this exercise&apos;s 1RM.
                         </div>
                     )}
-                    <FieldErrors errors={errors.addedWeight} />
+                    <FieldErrors compact errors={errors.addedWeight} />
                 </div>
             )}
 
@@ -203,7 +191,7 @@ const LiftFieldInputs = ({ values, setValues, errors, setErrors, weightCoefficie
                     onChange={(e) => handleWeightChange("bodyWeight", e.target.value)}
                     onBlur={handleNumberBlur}
                 />
-                <FieldErrors errors={errors.bodyWeight} />
+                <FieldErrors compact errors={errors.bodyWeight} />
             </div>
 
             <div className="flex flex-col gap-1">
@@ -215,7 +203,7 @@ const LiftFieldInputs = ({ values, setValues, errors, setErrors, weightCoefficie
                     onChange={(e) => handleRepsChange(e.target.value)}
                     onBlur={handleNumberBlur}
                 />
-                <FieldErrors errors={errors.reps} />
+                <FieldErrors compact errors={errors.reps} />
             </div>
 
             <div className="flex flex-col gap-1">
@@ -228,7 +216,7 @@ const LiftFieldInputs = ({ values, setValues, errors, setErrors, weightCoefficie
                     className={inputClass(errors.time.length > 0)}
                     onChange={(e) => updateField("time", e.target.value, { timeEdited: true })}
                 />
-                <FieldErrors errors={errors.time} />
+                <FieldErrors compact errors={errors.time} />
             </div>
 
         </div>

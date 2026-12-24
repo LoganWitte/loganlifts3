@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { MAX_EXERCISE_NAME_LENGTH, MAX_EXERCISE_DESCRIPTION_LENGTH, MAX_EXERCISE_TAG_LENGTH, MAX_EXERCISE_TAG_COUNT } from '@/lib/constants';
 import { VALID_BODY_PARTS, VALID_CATEGORIES, normalizeExerciseTags, type ExerciseFieldErrors } from '@/lib/exerciseChecks';
 import type { bodyPart, Category, Exercise, ExerciseFields } from '@/lib/models';
+import FieldErrors from '@/app/components/FieldErrors';
 
 // Shared exercise form fields, used by '/exercises/create' and later by exercise edit / admin review forms.
 // This component only renders the editable fields. The parent page owns the state, the <form> element,
@@ -76,18 +77,6 @@ interface ExerciseFormProps {
     setErrors: (errors: ExerciseFieldErrors) => void;
     // Called whenever any field changes, e.g. so the parent can clear its output message
     onChange?: () => void;
-}
-
-// Displays a list of errors under a field, matching other forms in this project
-const FieldErrors = ({ errors }: { errors: string[] }) => {
-    if (errors.length === 0) return null;
-    return (
-        <ul className="w-full flex flex-col items-start text-sm text-red-700 list-disc mt-1">
-            {errors.map((error, i) => {
-                return <li key={i} className="mx-7 text-left">{error}</li>
-            })}
-        </ul>
-    );
 }
 
 const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: ExerciseFormProps) => {

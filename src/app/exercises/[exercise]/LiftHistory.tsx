@@ -1,42 +1,14 @@
 'use client'
 
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { ArrowDown, Calculator, Pencil, Save, Trash2, X } from 'lucide-react';
 import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/lib/liftChecks';
 import { fetchJson } from '@/lib/fetchJson';
 import type { Lift } from '@/lib/models';
+import ActionButton from '@/app/components/ActionButton';
+import LiftStat from '@/app/components/LiftStat';
 import LiftFieldInputs, { EMPTY_LIFT_FIELD_ERRORS, fromLift, getFormEffectiveWeight, toLiftFields, type LiftFormValues } from './LiftFieldInputs';
 import { formatLiftTime, formatWeight } from './liftDisplay';
-
-// Action button, matching '/admin/exercises'
-const ActionButton = ({ label, icon, onClick, disabled, loading }: {
-    label: string, icon: ReactNode, onClick: () => void, disabled: boolean, loading: boolean
-}) => {
-    return (
-        <button
-            type="button"
-            className={`flex flex-row items-center justify-center gap-1 text-sm font-medium px-2 py-1 rounded-md border-2 border-black text-black
-                ${loading ? "bg-[oklch(63.5%_0.213_47.604)] hover:cursor-wait" : "bg-orange-500 hover:bg-[oklch(63.5%_0.213_47.604)] hover:cursor-pointer"}`}
-            onClick={() => {
-                if (disabled) return;
-                onClick();
-            }}
-        >
-            {icon}
-            {label}
-        </button>
-    );
-}
-
-// Label & value pair displayed within a lift
-const LiftStat = ({ label, value }: { label: string, value: string }) => {
-    return (
-        <div className="flex flex-col">
-            <span className="text-xs text-stone-600">{label}</span>
-            <span className="font-semibold">{value}</span>
-        </div>
-    );
-}
 
 // Values displayed for every lift: time, body weight, (added weight), weight, reps, 1RM
 const LiftStats = ({ lift, weightCoefficient, useKgs }: { lift: Lift, weightCoefficient: number | null, useKgs: boolean }) => {
@@ -202,13 +174,13 @@ const LiftRow = ({ lift, weightCoefficient, useKgs, accountBodyWeight, onUseInTa
 
             <div className="flex flex-row flex-wrap gap-2 mt-2">
                 {editing ? <>
-                    <ActionButton label="Save" icon={<Save size={16} />} disabled={formLoading} loading={formLoading} onClick={handleSave} />
-                    <ActionButton label="Cancel" icon={<X size={16} />} disabled={formLoading} loading={false} onClick={cancelEditing} />
+                    <ActionButton small label="Save" icon={<Save size={16} />} disabled={formLoading} loading={formLoading} onClick={handleSave} />
+                    <ActionButton small label="Cancel" icon={<X size={16} />} disabled={formLoading} loading={false} onClick={cancelEditing} />
                 </> : <>
-                    <ActionButton label="Use in table" icon={<Calculator size={16} />} disabled={formLoading} loading={false} onClick={() => onUseInTable(lift)} />
-                    <ActionButton label="Edit" icon={<Pencil size={16} />} disabled={formLoading} loading={false} onClick={startEditing} />
+                    <ActionButton small label="Use in table" icon={<Calculator size={16} />} disabled={formLoading} loading={false} onClick={() => onUseInTable(lift)} />
+                    <ActionButton small label="Edit" icon={<Pencil size={16} />} disabled={formLoading} loading={false} onClick={startEditing} />
                 </>}
-                <ActionButton label="Delete" icon={<Trash2 size={16} />} disabled={formLoading} loading={formLoading} onClick={handleDelete} />
+                <ActionButton small label="Delete" icon={<Trash2 size={16} />} disabled={formLoading} loading={formLoading} onClick={handleDelete} />
             </div>
 
             {output.length > 0 && (

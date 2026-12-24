@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import type { Exercise } from '@/lib/models';
+import StatusLabel from '@/app/components/StatusLabel';
+import Tag from '@/app/components/Tag';
 
 // Optional calculator values, passed through to the exercise page (e.g. from '/calculator')
 export type CalculatorParams = {
@@ -12,23 +14,6 @@ export type CalculatorParams = {
 interface ExerciseCardProps {
     exercise: Exercise;
     calculatorParams: CalculatorParams;
-}
-
-// Small label displayed under an exercise's name (category, body parts, tags)
-const Tag = ({ tag }: { tag: string }) => {
-    return (
-        <span className="w-fit h-fit px-1 py-0.5 m-0.5 inline-block font-semibold bg-slate-300 rounded-md">{tag}</span>
-    );
-}
-
-// Label displayed next to an exercise's name for the user's own exercises (custom, suggested, rejected)
-const StatusLabel = ({ label, color }: { label: string, color: "orange" | "green" | "red" }) => {
-    return (
-        <span className={`w-fit h-fit px-1 py-0.5 text-xs font-semibold rounded-md border border-black
-            ${color === "orange" ? "bg-orange-500" : color === "green" ? "bg-green-300" : "bg-red-300"}`}>
-            {label}
-        </span>
-    );
 }
 
 // Displays a single exercise, linking to its page
