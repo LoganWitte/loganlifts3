@@ -3,6 +3,7 @@ import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { RESEND_COOLDOWN_MS } from '@/lib/constants'
+import { findUserByEmail } from '@/lib/accountServer'
 import { checkEmail } from '@/lib/credentialChecks'
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY)
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true })
     }
 
-    const user = await prisma.user.findUnique({ where: { email } })
+    const user = await findUserByEmail(email)
     if (!user) {
         // Does not reveal whether email address exists
         return NextResponse.json({ ok: true })
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
     const expiry = new Date(Date.now() + 1000 * 60 * 30) // 30m
 
     await prisma.user.update({
-        where: { email },
+        where: { id: user.id },
         data: {
             resetToken: token,
             resetTokenExpiry: expiry,
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
 
     await resend.emails.send({
         from: process.env.NEXT_PUBLIC_EMAIL_FROM!,
-        to: email,
+        to: user.email!,
         subject: 'LoganLifts - Reset your password',
         html: `<p>Click <a href="${resetUrl}">here</a> to reset your password. This link expires in 30 minutes.</p>`,
     })

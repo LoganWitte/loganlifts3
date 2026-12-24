@@ -133,6 +133,11 @@ export const checkBio = (bio: string): CheckResponse => {
     return response;
 }
 
+// Normalizes an email address before it is saved or looked up, matching how Auth.js normalizes OAuth & magic link emails
+export const normalizeEmail = (email: string): string => {
+    return email.normalize("NFKC").toLowerCase().trim();
+}
+
 export const checkEmail = (email: string): CheckResponse => {
 
     email = email.toLowerCase().trim();

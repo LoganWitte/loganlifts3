@@ -1,20 +1,7 @@
 import { auth } from '@/auth'
 import { prisma } from '@/lib/prisma'
-import { v2 as cloudinary } from 'cloudinary'
+import { deleteProfilePhoto, uploadProfilePhoto } from '@/lib/profilePhotoServer'
 import { NextResponse } from 'next/server'
-
-cloudinary.config({
-    cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET,
-})
-
-function extractPublicId(cloudinaryUrl: string): string | null {
-    // Extract public ID from Cloudinary URL
-    // Format: https://res.cloudinary.com/[cloud_name]/image/upload/[public_id]
-    const match = cloudinaryUrl.match(/\/upload\/(.+?)(?:\.|$)/)
-    return match ? match[1] : null
-}
 
 export async function POST(req: Request) {
     const session = await auth()
@@ -60,47 +47,34 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'User not found.' }, { status: 404 })
         }
 
-        // Delete old image from Cloudinary if it exists
-        if (user.image) {
-            const publicId = extractPublicId(user.image)
-            if (publicId) {
-                await cloudinary.uploader.destroy(publicId).catch(() => {
-                    // Continue if deletion doesn't work
-                })
-            }
-        }
-
         // Convert File to Buffer
         const bytes = await file.arrayBuffer()
         const buffer = Buffer.from(bytes)
 
         // Upload to Cloudinary
-        const result = await new Promise<{ secure_url: string }>((resolve, reject) => {
-            const stream = cloudinary.uploader.upload_stream(
-                {
-                    folder: 'loganlifts/profile-photos',
-                    public_id: `user-${user.id}`,
-                    format: 'webp', // Force webp storage
-                    overwrite: true,
-                    resource_type: 'auto',
-                    quality: 'auto:best',
-                    fetch_format: 'auto',
-                },
-                (error, result) => {
-                    if (error) reject(error)
-                    else resolve(result as { secure_url: string })
-                }
-            )
-            stream.end(buffer)
-        })
+        const imageUrl = await uploadProfilePhoto(buffer)
 
         // Update user profile with new image URL
-        await prisma.user.update({
-            where: { email: session.user.email },
-            data: { image: result.secure_url },
-        })
+        try {
+            await prisma.user.update({
+                where: { email: session.user.email },
+                data: { image: imageUrl },
+            })
+        } catch (error) {
+            // The new image isn't used by any user, so it is removed
+            await deleteProfilePhoto(imageUrl).catch(() => { })
+            throw error
+        }
 
-        return NextResponse.json({ ok: true, imageUrl: result.secure_url })
+        // Delete old image from Cloudinary if it exists. Done last, so a failed upload never loses the existing image.
+        if (user.image) {
+            await deleteProfilePhoto(user.image).catch((error) => {
+                // The new image is already saved, so continue if deletion doesn't work
+                console.error('Old profile photo deletion error:', error)
+            })
+        }
+
+        return NextResponse.json({ ok: true, imageUrl })
 
     } catch (error) {
         console.error('Profile photo upload error:', error)
@@ -132,10 +106,7 @@ export async function DELETE() {
         }
 
         // Delete from Cloudinary
-        const publicId = extractPublicId(user.image)
-        if (publicId) {
-            await cloudinary.uploader.destroy(publicId)
-        }
+        await deleteProfilePhoto(user.image)
 
         // Update user
         await prisma.user.update({

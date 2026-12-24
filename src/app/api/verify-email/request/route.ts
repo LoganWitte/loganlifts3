@@ -3,13 +3,14 @@ import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { RESEND_COOLDOWN_MS } from '@/lib/constants'
+import { findUserByEmail } from '@/lib/accountServer'
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY)
 
 export async function POST(req: Request) {
     const { email } = await req.json()
 
-    const user = await prisma.user.findUnique({ where: { email } })
+    const user = await findUserByEmail(email)
     if (!user) {
         return NextResponse.json({ ok: true })
     }
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
     const expiry = new Date(Date.now() + 1000 * 60 * 30) // 30m
 
     await prisma.user.update({
-        where: { email },
+        where: { id: user.id },
         data: {
             emailVerificationToken: token,
             emailVerificationExpiry: expiry,
@@ -49,7 +50,7 @@ export async function POST(req: Request) {
     // Sends verification email
     await resend.emails.send({
         from: process.env.NEXT_PUBLIC_EMAIL_FROM!,
-        to: email,
+        to: user.email!,
         subject: 'LoganLifts - Verify your email',
         html: `<p>Click <a href="${verifyUrl}">here</a> to verify your email. This link expires in 30 minutes.</p>`,
     })

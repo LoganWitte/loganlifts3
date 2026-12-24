@@ -4,6 +4,11 @@ import { NextResponse } from 'next/server'
 export async function POST(req: Request) {
     const { token } = await req.json()
 
+    // Prisma ignores undefined filters, so a missing token would match any user with a pending verification
+    if (typeof token !== 'string' || token.length === 0) {
+        return NextResponse.json({ error: 'Error: Invalid or expired token' }, { status: 400 })
+    }
+
     const user = await prisma.user.findFirst({
         where: { emailVerificationToken: token, emailVerificationExpiry: { gt: new Date() } },
     })

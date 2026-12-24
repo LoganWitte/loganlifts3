@@ -6,6 +6,12 @@ import { checkPassword } from '@/lib/credentialChecks'
 export async function POST(req: Request) {
 
     const { token, newPassword } = await req.json()
+
+    // Prisma ignores undefined filters, so a missing token would match any user with a pending reset
+    if (typeof token !== 'string' || token.length === 0) {
+        return NextResponse.json({ error: 'Invalid or expired token. Try again by requesting a new reset link.' }, { status: 400 })
+    }
+
     const passwordCheck = checkPassword(newPassword);
 
     if (!passwordCheck.status) {

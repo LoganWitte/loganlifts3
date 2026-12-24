@@ -3,7 +3,7 @@ import { Resend } from 'resend'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
 import { NextResponse } from 'next/server'
-import { checkUsername, checkEmail, checkPassword } from '@/lib/credentialChecks'
+import { checkUsername, checkEmail, checkPassword, normalizeEmail } from '@/lib/credentialChecks'
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY)
 
@@ -13,10 +13,10 @@ const convertToProperName = (name: string) => {
 }
 
 export async function POST(req: Request) {
-    const { name, email, password } = await req.json()
+    const { name, email: rawEmail, password } = await req.json()
 
     const usernameCheck = checkUsername(name);
-    const emailCheck = checkEmail(email);
+    const emailCheck = checkEmail(rawEmail);
     const passwordCheck = checkPassword(password);
 
     if (!usernameCheck.status || !emailCheck.status || !passwordCheck.status) {
@@ -25,6 +25,8 @@ export async function POST(req: Request) {
             { status: 400 }
         )
     }
+
+    const email = normalizeEmail(rawEmail)
 
     const existing = await prisma.user.findUnique({
         where: { email },

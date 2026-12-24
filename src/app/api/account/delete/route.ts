@@ -1,5 +1,6 @@
 import { auth } from '@/auth'
 import { prisma } from '@/lib/prisma'
+import { deleteProfilePhoto } from '@/lib/profilePhotoServer'
 import { NextResponse } from 'next/server'
 
 // Permanently deletes the user's account. Used by the 'Delete account' form in '/account'.
@@ -7,6 +8,7 @@ import { NextResponse } from 'next/server'
 // Cascades (see schema.prisma) to the user's linked OAuth accounts, sessions, owned exercises (including
 // suggested & rejected ones), and all of their lifts. Approved global exercises they suggested are kept,
 // as approval clears their user relation.
+// Their profile photo is also deleted from Cloudinary.
 // The client should sign the user out after this succeeds.
 export async function POST(req: Request) {
 
@@ -23,7 +25,7 @@ export async function POST(req: Request) {
 
     const user = await prisma.user.findUnique({
         where: { email: session.user.email },
-        select: { id: true, name: true, email: true },
+        select: { id: true, name: true, email: true, image: true },
     });
 
     if (!user) {
@@ -45,6 +47,13 @@ export async function POST(req: Request) {
         prisma.verificationToken.deleteMany({ where: { identifier: user.email! } }),
         prisma.user.delete({ where: { id: user.id } }),
     ])
+
+    if (user.image) {
+        await deleteProfilePhoto(user.image).catch((error) => {
+            // The account is already deleted, so this is logged for the photo to be removed manually
+            console.error('Profile photo deletion error (account deleted):', user.image, error)
+        })
+    }
 
     return NextResponse.json({ ok: true })
 }
