@@ -663,11 +663,18 @@ const Page = () => {
                 bodyWeightPublic: data.bodyWeightPublic,
                 liftsPublic: data.liftsPublic,
             });
-            setUpdatePrivacyOutput([successMessage]);
-            setUpdatePrivacyOutputColor("green");
-            setTimeout(() => {
-                setUpdatePrivacyOutput([]);
-            }, 3000);
+            if (data.warning) {
+                // Not cleared automatically, as the user needs to act on it
+                setUpdatePrivacyOutput([successMessage, data.warning]);
+                setUpdatePrivacyOutputColor("red");
+            }
+            else {
+                setUpdatePrivacyOutput([successMessage]);
+                setUpdatePrivacyOutputColor("green");
+                setTimeout(() => {
+                    setUpdatePrivacyOutput([]);
+                }, 3000);
+            }
             document.body.style.cursor = "default";
             setFormLoading6(false);
             await update(); // Updates { data, status } ('useSession')

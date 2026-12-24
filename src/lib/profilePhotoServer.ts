@@ -45,6 +45,22 @@ export async function uploadProfilePhoto(buffer: Buffer): Promise<string> {
     return result.secure_url;
 }
 
+// Moves a profile photo to a new random address, returning its new URL. The old address stops working, including copies
+// cached by Cloudinary's CDN ('invalidate'). Throws if the move fails.
+// Returns null for photos which aren't stored in Cloudinary, or no longer exist.
+export async function moveProfilePhoto(imageUrl: string): Promise<string | null> {
+    const publicId = extractPublicId(imageUrl);
+    if (publicId === null) return null;
+
+    try {
+        const result = await cloudinary.uploader.rename(publicId, `${PROFILE_PHOTO_FOLDER}/${crypto.randomUUID()}`, { invalidate: true });
+        return result.secure_url;
+    } catch (error) {
+        if ((error as { http_code?: number })?.http_code === 404) return null;
+        throw error;
+    }
+}
+
 // Deletes a profile photo, including copies cached by Cloudinary's CDN ('invalidate'). Throws if the deletion fails.
 // Does nothing for photos which aren't stored in Cloudinary, or have already been deleted.
 export async function deleteProfilePhoto(imageUrl: string): Promise<void> {
