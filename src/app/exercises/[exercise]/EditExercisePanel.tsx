@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Pencil, Save, Trash2, X } from 'lucide-react';
 import { checkExerciseFields, type ExerciseFieldErrors } from '@/lib/exerciseChecks';
+import { fetchJson } from '@/lib/fetchJson';
 import type { Exercise } from '@/lib/models';
 import ExerciseForm, { EMPTY_EXERCISE_FIELD_ERRORS, fromExercise, toExerciseFields, type ExerciseFormValues } from '../ExerciseForm';
 
@@ -70,7 +71,7 @@ const EditExercisePanel = ({ exercise, liftCount, onUpdated, onDeleted }: EditEx
 
         // Updates exercise using '/api/exercises/update' endpoint
         // Rejected exercises can't be suggested again, so 'isSuggested' is left unchanged for them
-        const result = await fetch('/api/exercises/update', {
+        const result = await fetchJson('/api/exercises/update', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -81,7 +82,7 @@ const EditExercisePanel = ({ exercise, liftCount, onUpdated, onDeleted }: EditEx
         });
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             if (data.details) {
                 setFieldErrors({ ...EMPTY_EXERCISE_FIELD_ERRORS, ...data.details });
@@ -114,13 +115,13 @@ const EditExercisePanel = ({ exercise, liftCount, onUpdated, onDeleted }: EditEx
         clearOutput();
 
         // Deletes exercise using '/api/exercises/delete' endpoint
-        const result = await fetch('/api/exercises/delete', {
+        const result = await fetchJson('/api/exercises/delete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: exercise.id }),
         });
 
-        const data = await result.json();
+        const data = result.data;
         document.body.style.cursor = "default";
         setFormLoading(false);
 

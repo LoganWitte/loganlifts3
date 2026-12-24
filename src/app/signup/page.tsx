@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useState, useCallback, useEffect } from 'react';
 import { FaGithub, FaGoogle, FaEye, FaEyeSlash, FaUser } from 'react-icons/fa'
 import { checkUsername, checkEmail, checkPassword } from '@/lib/credentialChecks'
+import { fetchJson } from '@/lib/fetchJson'
+import { safeSignIn } from '@/lib/safeSignIn'
 import Link from 'next/link'
 
 const Page = () => {
@@ -34,6 +36,7 @@ const Page = () => {
     const [usernameHighlighted, setUsernameHighlighted] = useState(false);
     const [emailHighlighted, setEmailHighlighted] = useState(false);
     const [passwordHighlighted, setPasswordHighlighted] = useState(false);
+    const [oauthError, setOauthError] = useState("");
     const [formLoading1, setFormLoading1] = useState(false);
     const [formLoading2, setFormLoading2] = useState(false);
     const [formLoading3, setFormLoading3] = useState(false);
@@ -91,7 +94,7 @@ const Page = () => {
         }
 
         // Signs up using '/api/account/create' endpoint
-        const result = await fetch('/api/account/create', {
+        const result = await fetchJson('/api/account/create', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -102,7 +105,7 @@ const Page = () => {
         })
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setSignUpOutput([errorMsg]);
@@ -140,7 +143,9 @@ const Page = () => {
 
         setFormLoading2(true);
 
-        await signIn('google');
+        setOauthError("");
+        const attempt = await safeSignIn(() => signIn('google'));
+        if (!attempt.ok) setOauthError(attempt.error);
 
         document.body.style.cursor = "default";
 
@@ -153,7 +158,9 @@ const Page = () => {
 
         setFormLoading3(true);
 
-        await signIn('github');
+        setOauthError("");
+        const attempt = await safeSignIn(() => signIn('github'));
+        if (!attempt.ok) setOauthError(attempt.error);
 
         document.body.style.cursor = "default";
 
@@ -208,6 +215,12 @@ const Page = () => {
                 <FaGithub className="scale-160 ml-2 mr-4" />
                 Continue with GitHub
             </button>
+
+            {oauthError !== "" && (
+                <div className="flex flex-col items-center justify-center text-sm mx-4 text-red-600">
+                    {oauthError}
+                </div>
+            )}
 
             <div className="flex flex-row items-center justify-evenly">
                 <div className="grow border-t border-black" />

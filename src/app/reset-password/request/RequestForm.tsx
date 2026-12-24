@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import { FaEnvelope } from 'react-icons/fa'
 import { checkEmail } from '@/lib/credentialChecks'
+import { fetchJson } from '@/lib/fetchJson'
 import { useSearchParams } from "next/navigation";
 
 const Page = () => {
@@ -65,7 +66,7 @@ const Page = () => {
 
         // Signs in using '/reset-password/request/route.ts'
         // This route always returns "ok" if it is able to respond
-        const result = await fetch('/api/reset-password/request', {
+        const result = await fetchJson('/api/reset-password/request', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -88,7 +89,7 @@ const Page = () => {
             return;
         }
         else {
-            setSubmitResponse("Error: Server failed to respond. Confirm internet connection or try again later.");
+            setSubmitResponse("Error: " + (result.data.error ?? "Something went wrong. Try again later."));
             setResponseIsError(true);
             setTimeout(() => {
                 setSubmitResponse("");

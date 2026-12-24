@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useCallback, useEffect } from 'react';
 import { FaKey, FaEye, FaEyeSlash } from 'react-icons/fa'
 import { checkPassword } from "@/lib/credentialChecks";
+import { fetchJson } from "@/lib/fetchJson";
 import Link from 'next/link';
 import { MIN_USERNAME_LENGTH, MAX_USERNAME_LENGTH, MIN_EMAIL_LENGTH, MAX_EMAIL_LENGTH } from "@/lib/constants";
 import { checkUsername, checkEmail } from "@/lib/credentialChecks";
@@ -92,7 +93,7 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
         }
 
         // Signs in using 'api\reset-password\confirm\route.ts'
-        const result = await fetch('/api/reset-password/confirm', {
+        const result = await fetchJson('/api/reset-password/confirm', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -102,7 +103,7 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
         })
 
         // Populates 'submitResponse' with either server error or success message
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setSubmitResponse([errorMsg]);

@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowDown, Calculator, Pencil, Save, Trash2, X } from 'lucide-react';
 import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/lib/liftChecks';
+import { fetchJson } from '@/lib/fetchJson';
 import type { Lift } from '@/lib/models';
 import LiftFieldInputs, { EMPTY_LIFT_FIELD_ERRORS, fromLift, getFormEffectiveWeight, toLiftFields, type LiftFormValues } from './LiftFieldInputs';
 import { formatLiftTime, formatWeight } from './liftDisplay';
@@ -117,7 +118,7 @@ const LiftRow = ({ lift, weightCoefficient, useKgs, accountBodyWeight, onUseInTa
         }
 
         // Updates lift using '/api/lifts/update' endpoint
-        const result = await fetch('/api/lifts/update', {
+        const result = await fetchJson('/api/lifts/update', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -127,7 +128,7 @@ const LiftRow = ({ lift, weightCoefficient, useKgs, accountBodyWeight, onUseInTa
         });
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             if (data.details) {
                 setFieldErrors({ ...EMPTY_LIFT_FIELD_ERRORS, ...data.details });
@@ -159,13 +160,13 @@ const LiftRow = ({ lift, weightCoefficient, useKgs, accountBodyWeight, onUseInTa
         clearOutput();
 
         // Deletes lift using '/api/lifts/delete' endpoint
-        const result = await fetch('/api/lifts/delete', {
+        const result = await fetchJson('/api/lifts/delete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: lift.id }),
         });
 
-        const data = await result.json();
+        const data = result.data;
         document.body.style.cursor = "default";
         setFormLoading(false);
 

@@ -7,6 +7,7 @@ import { FaEnvelope, FaGithub, FaGoogle, FaEye, FaEyeSlash, FaKey } from 'react-
 import { useRouter } from 'next/navigation'
 import { checkEmail } from '@/lib/credentialChecks'
 import { loginWithMagicLink } from '@/lib/loginWithMagicLink'
+import { safeSignIn } from '@/lib/safeSignIn'
 import { useSearchParams } from "next/navigation";
 
 const Page = () => {
@@ -36,6 +37,7 @@ const Page = () => {
     const [credentialsEmailHighlighted, setCredentialsEmailHighlighted] = useState(false);
     const [passwordHighlighted, setPasswordHighlighted] = useState(false);
     const [linkEmailHighlighted, setLinkEmailHighlighted] = useState(false);
+    const [oauthError, setOauthError] = useState("");
     const [formLoading1, setFormLoading1] = useState(false);
     const [formLoading2, setFormLoading2] = useState(false);
     const [formLoading3, setFormLoading3] = useState(false);
@@ -96,11 +98,20 @@ const Page = () => {
         }
 
         // Signs in using credentials 'signIn' function
-        const result = await signIn('credentials', {
+        const attempt = await safeSignIn(() => signIn('credentials', {
             email: credentialsEmail,
             password: password,
             redirect: false,
-        });
+        }));
+
+        // Displays error if the server couldn't be reached
+        if (!attempt.ok) {
+            setCredentialsErrors(attempt.error);
+            document.body.style.cursor = "default";
+            setFormLoading1(false);
+            return;
+        }
+        const result = attempt.result;
 
         // Populates output with new errors if necessary
         if (result?.error) {
@@ -193,7 +204,9 @@ const Page = () => {
 
         setFormLoading3(true);
 
-        await signIn('google');
+        setOauthError("");
+        const attempt = await safeSignIn(() => signIn('google'));
+        if (!attempt.ok) setOauthError(attempt.error);
 
         document.body.style.cursor = "default";
 
@@ -206,7 +219,9 @@ const Page = () => {
 
         setFormLoading4(true);
 
-        await signIn('github');
+        setOauthError("");
+        const attempt = await safeSignIn(() => signIn('github'));
+        if (!attempt.ok) setOauthError(attempt.error);
 
         document.body.style.cursor = "default";
 
@@ -258,6 +273,12 @@ const Page = () => {
                 <FaGithub className="scale-160 ml-2 mr-4" />
                 Continue with GitHub
             </button>
+
+            {oauthError !== "" && (
+                <div className="flex flex-col items-center justify-center text-sm mx-4 text-red-600">
+                    {oauthError}
+                </div>
+            )}
 
             <div className="flex flex-row items-center justify-evenly">
                 <div className="grow border-t border-black" />
@@ -354,7 +375,7 @@ const Page = () => {
                 className="flex flex-col"
                 onSubmit={(e) => {
                     e.preventDefault();
-                    if (formLoading1) return;
+                    if (formLoading2) return;
                     handleEmailLinkSubmit();
                 }}
             >

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { BicepsFlexed, LogIn } from 'lucide-react';
 import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/lib/liftChecks';
+import { fetchJson } from '@/lib/fetchJson';
 import type { Lift } from '@/lib/models';
 import LiftFieldInputs, { EMPTY_LIFT_FIELD_ERRORS, toLiftFields, type LiftFormValues } from './LiftFieldInputs';
 import { formatWeight } from './liftDisplay';
@@ -69,7 +70,7 @@ const LogLiftForm = ({
         }
 
         // Logs lift using '/api/lifts/create' endpoint
-        const result = await fetch('/api/lifts/create', {
+        const result = await fetchJson('/api/lifts/create', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -79,7 +80,7 @@ const LogLiftForm = ({
         });
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             if (data.details) {
                 setFieldErrors({ ...EMPTY_LIFT_FIELD_ERRORS, ...data.details });

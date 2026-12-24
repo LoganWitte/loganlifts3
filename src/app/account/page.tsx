@@ -9,6 +9,7 @@ import { MAX_BIO_LENGTH, MAX_BODY_WEIGHT } from "@/lib/constants";
 import type { PrivacySettings } from "@/lib/models";
 import { kgsToPounds, poundsToKgs } from "@/lib/formulas";
 import { getProfilePhotoLoader } from "@/lib/profilePhotoLoader";
+import { fetchJson } from "@/lib/fetchJson";
 import Link from 'next/link';
 import ContentsLinks from "@/app/components/ContentsLinks";
 import UnitToggle from "@/app/components/UnitToggle";
@@ -295,7 +296,7 @@ const Page = () => {
         }
 
         // Updates username using '/api/account/username' endpoint
-        const result = await fetch('/api/account/username', {
+        const result = await fetchJson('/api/account/username', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -304,7 +305,7 @@ const Page = () => {
         });
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setUpdateNameOutput([errorMsg]);
@@ -376,7 +377,7 @@ const Page = () => {
         }
 
         // Updates password using '/api/account/password' endpoint
-        const result = await fetch('/api/account/password', {
+        const result = await fetchJson('/api/account/password', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -386,7 +387,7 @@ const Page = () => {
         });
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setUpdatePasswordOutput([errorMsg]);
@@ -435,14 +436,14 @@ const Page = () => {
         setBodyWeightErrors([]);
 
         // Updates body weight using '/api/account/bodyweight' endpoint
-        const result = await fetch('/api/account/bodyweight', {
+        const result = await fetchJson('/api/account/bodyweight', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
         });
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setUpdateBodyWeightOutput([errorMsg]);
@@ -541,14 +542,14 @@ const Page = () => {
         setBioErrors([]);
 
         // Updates bio using '/api/account/bio' endpoint
-        const result = await fetch('/api/account/bio', {
+        const result = await fetchJson('/api/account/bio', {
             method,
             headers: { 'Content-Type': 'application/json' },
             body: method === 'POST' ? JSON.stringify({ bio: bioInput }) : undefined,
         });
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setUpdateBioOutput([errorMsg]);
@@ -635,14 +636,14 @@ const Page = () => {
         setUpdatePrivacyOutputColor("black");
 
         // Updates privacy settings using '/api/account/privacy' endpoint
-        const result = await fetch('/api/account/privacy', {
+        const result = await fetchJson('/api/account/privacy', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(changes),
         });
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             setSavedPrivacy(previous);
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
@@ -698,14 +699,14 @@ const Page = () => {
         setUpdateGeneralOutputColor("black");
 
         // Updates the preferred unit using '/api/account/preferences/useKgs' endpoint
-        const result = await fetch('/api/account/preferences/useKgs', {
+        const result = await fetchJson('/api/account/preferences/useKgs', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ useKgs: newPrefersKgs }),
         });
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             setSavedPrefersKgs(previous);
             setUseKgs(previous);
@@ -771,7 +772,7 @@ const Page = () => {
         setFormLoading4(true);
 
         // Deletes account using '/api/account/delete' endpoint
-        const result = await fetch('/api/account/delete', {
+        const result = await fetchJson('/api/account/delete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -780,7 +781,7 @@ const Page = () => {
         });
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             const errorMsg = data.error ?? "Something went wrong. Try again later.";
             setDeleteAccountOutput([errorMsg]);

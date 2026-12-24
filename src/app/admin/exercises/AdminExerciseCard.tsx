@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pencil, Save, Check, X, EyeOff, Undo2, Trash2 } from 'lucide-react';
 import { checkExerciseFields, type ExerciseFieldErrors } from '@/lib/exerciseChecks';
+import { fetchJson } from '@/lib/fetchJson';
 import type { Exercise, ExerciseFields, SuggestedExercise } from '@/lib/models';
 import ExerciseForm, { EMPTY_EXERCISE_FIELD_ERRORS, fromExercise, toExerciseFields, type ExerciseFormValues } from '@/app/exercises/ExerciseForm';
 
@@ -111,7 +112,7 @@ const AdminExerciseCard = ({ exercise, tab, onUpdated, onDeleted }: AdminExercis
         }
 
         // Updates exercise using '/api/exercises/update' endpoint
-        const result = await fetch('/api/exercises/update', {
+        const result = await fetchJson('/api/exercises/update', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -122,7 +123,7 @@ const AdminExerciseCard = ({ exercise, tab, onUpdated, onDeleted }: AdminExercis
         });
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             if (data.details) {
                 setFieldErrors({ ...EMPTY_EXERCISE_FIELD_ERRORS, ...data.details });
@@ -160,13 +161,13 @@ const AdminExerciseCard = ({ exercise, tab, onUpdated, onDeleted }: AdminExercis
         clearOutput();
 
         // Deletes exercise using '/api/exercises/delete' endpoint
-        const result = await fetch('/api/exercises/delete', {
+        const result = await fetchJson('/api/exercises/delete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: exercise.id }),
         });
 
-        const data = await result.json();
+        const data = result.data;
         document.body.style.cursor = "default";
         setFormLoading(false);
 

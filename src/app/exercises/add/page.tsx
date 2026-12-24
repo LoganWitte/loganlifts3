@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { useState, useMemo } from "react";
 import { Plus, Globe } from 'lucide-react'
 import { checkExerciseFields, type ExerciseFieldErrors } from "@/lib/exerciseChecks";
+import { fetchJson } from "@/lib/fetchJson";
 import type { Exercise } from "@/lib/models";
 import ExerciseForm, { EMPTY_EXERCISE_FIELD_ERRORS, EMPTY_EXERCISE_FORM_VALUES, toExerciseFields, type ExerciseFormValues } from "../ExerciseForm";
 
@@ -59,7 +60,7 @@ const Page = () => {
 
         // Creates exercise using '/api/exercises/create' endpoint
         // Approving creates only a global exercise, so suggesting is ignored
-        const result = await fetch('/api/exercises/create', {
+        const result = await fetchJson('/api/exercises/create', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -70,7 +71,7 @@ const Page = () => {
         });
 
         // Displays error / success from above endpoint
-        const data = await result.json();
+        const data = result.data;
         if (!result.ok) {
             if (data.details) {
                 setFieldErrors({ ...EMPTY_EXERCISE_FIELD_ERRORS, ...data.details });

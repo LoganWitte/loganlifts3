@@ -1,10 +1,11 @@
 'use client'
 
 import { useSearchParams } from "next/navigation";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { MIN_USERNAME_LENGTH, MAX_USERNAME_LENGTH, MIN_EMAIL_LENGTH, MAX_EMAIL_LENGTH } from "@/lib/constants";
 import { checkUsername, checkEmail } from "@/lib/credentialChecks";
+import { fetchJson } from "@/lib/fetchJson";
 
 const Page = () => {
 
@@ -25,7 +26,14 @@ const Page = () => {
     const sanitizedName = (name !== null && name.length >= MIN_USERNAME_LENGTH && name.length <= MAX_USERNAME_LENGTH && checkUsername(name).status) ? name : null;
     const sanitizedEmail = (email !== null && email.length >= MIN_EMAIL_LENGTH && email.length <= MAX_EMAIL_LENGTH && checkEmail(email).status) ? email : null;
 
+    // The token only works once, so it must only be submitted once (React runs effects twice in development)
+    const submittedToken = useRef<string | null>(null);
+
+    // Results stay on the page, as they contain links the user needs to continue
     useEffect(() => {
+        if (token !== null && submittedToken.current === token) return;
+        submittedToken.current = token;
+
         // Handles form submission
         async function submit() {
 
@@ -33,14 +41,13 @@ const Page = () => {
             setSubmitResponse([]);
 
             if (token === null) {
-                setSubmitResponse(["Error: Invalid token. Try clicking your the link in your inbox again, or send another email link if that does not work."]);
+                setSubmitResponse(["Error: Invalid token. Try clicking the link in your inbox again, or send another email link if that does not work."]);
                 setResponseIsError(true);
-                setTimeout(() => setSubmitResponse([]), 5000);
                 return;
             }
 
             // Signs in using 'api\verify-email\confirm\route.ts'
-            const result = await fetch('/api/verify-email/confirm', {
+            const result = await fetchJson('/api/verify-email/confirm', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -49,18 +56,16 @@ const Page = () => {
             })
 
             // Populates 'submitResponse' with either server error or success message
-            const data = await result.json();
+            const data = result.data;
             if (!result.ok) {
                 setSubmitResponse([data.error ?? "Something went wrong. Try again later."]);
                 setResponseIsError(true);
-                setTimeout(() => setSubmitResponse([]), 5000);
                 return;
             }
 
             // Sets success message
             setSubmitResponse(["Success! Email has been verified. Sign in to continue."]);
             setResponseIsError(false);
-            setTimeout(() => setSubmitResponse([]), 3000);
             return;
         }
         submit();
@@ -88,7 +93,15 @@ const Page = () => {
                     {!responseIsError &&
                         <li className="mx-7 text-black">
                             Click<Link className="mx-1 text-blue-600 underline sm:no-underline hover:underline"
-                                href={`/login${sanitizedEmail ? "?email=" + sanitizedEmail : ""}`}>here</Link>to sign in.
+                                href={`/login${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}>here</Link>to sign in.
+                        </li>
+                    }
+                    {responseIsError &&
+                        <li className="mx-7 text-black">
+                            Already verified? <Link className="text-blue-600 underline sm:no-underline hover:underline"
+                                href={`/login${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}>Sign in</Link>.
+                            Otherwise, <Link className="text-blue-600 underline sm:no-underline hover:underline"
+                                href={`/verify-email/request${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}>request another email link</Link>.
                         </li>
                     }
                 </ul>
