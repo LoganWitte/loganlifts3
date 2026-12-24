@@ -33,7 +33,8 @@ export async function POST(req: Request) {
     }
 
     // Users without a username confirm with their email instead
-    const expected = user.name || user.email;
+    // Trimmed, as older usernames may have been saved with surrounding spaces
+    const expected = (user.name || user.email)?.trim();
 
     if (confirmUsername.trim() !== expected) {
         return NextResponse.json(

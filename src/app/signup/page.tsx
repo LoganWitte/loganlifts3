@@ -36,6 +36,8 @@ const Page = () => {
     const [usernameHighlighted, setUsernameHighlighted] = useState(false);
     const [emailHighlighted, setEmailHighlighted] = useState(false);
     const [passwordHighlighted, setPasswordHighlighted] = useState(false);
+    // Email address of a new account whose verification email couldn't be sent, or ""
+    const [unsentEmail, setUnsentEmail] = useState("");
     const [oauthError, setOauthError] = useState("");
     const [formLoading1, setFormLoading1] = useState(false);
     const [formLoading2, setFormLoading2] = useState(false);
@@ -51,6 +53,7 @@ const Page = () => {
         // Clears output fields
         setSignUpOutput([]);
         setSignUpOutputColor("black");
+        setUnsentEmail("");
         setUsernameHighlighted(false);
         setUsernameErrors([]);
         setEmailHighlighted(false);
@@ -121,14 +124,20 @@ const Page = () => {
             return;
         }
         else {
-            setSignUpOutput(["Account created — check your email to verify before signing in."]);
-            setSignUpOutputColor("green");
-            setTimeout(() => {
-                setSignUpOutput([]);
-                setUsernameHighlighted(false);
-                setEmailHighlighted(false);
-                setPasswordHighlighted(false);
-            }, 3000);
+            if (data.emailSent === false) {
+                // Displayed with a link to request another email
+                setUnsentEmail(data.email);
+            }
+            else {
+                setSignUpOutput(["Account created — check your email to verify before signing in."]);
+                setSignUpOutputColor("green");
+                setTimeout(() => {
+                    setSignUpOutput([]);
+                    setUsernameHighlighted(false);
+                    setEmailHighlighted(false);
+                    setPasswordHighlighted(false);
+                }, 3000);
+            }
             setUsername("");
             setEmail("");
             setPassword("");
@@ -345,6 +354,18 @@ const Page = () => {
                             return <li key={i} className="mx-7">{error}</li>
                         })}
                     </ul>
+                )}
+
+                {unsentEmail !== "" && (
+                    <div className="mx-4 mt-1 text-sm">
+                        Your account was created, but the verification email couldn&apos;t be sent.
+                        <Link
+                            href={`/verify-email/request?email=${encodeURIComponent(unsentEmail)}`}
+                            className="ml-1 text-blue-600 underline sm:no-underline hover:underline"
+                        >
+                            Request another email
+                        </Link>
+                    </div>
                 )}
 
                 <div className="flex flex-row items-center justify-evenly mt-2">

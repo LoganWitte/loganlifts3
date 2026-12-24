@@ -84,6 +84,10 @@ const BIO_CONTROL_CHARACTERS = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/;
 // Invisible & text-direction characters (zero-width spaces / joiners, direction marks & overrides, word joiners, BOM, soft hyphen)
 const BIO_INVISIBLE_CHARACTERS = /[­​-‏‪-‮⁠-⁤⁦-⁯﻿]/;
 
+// Zero-width joiners between two emoji, which combine them into one (e.g. person lifting weights + male sign)
+// Built from a string, as this project's TypeScript target doesn't support '\p{...}' in regex literals
+const EMOJI_JOINERS = new RegExp("([\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\uFE0F])\\u200D(?=\\p{Extended_Pictographic})", "gu");
+
 // Checks a bio after normalizing it with 'normalizeBio'. An empty bio is valid (it removes the bio).
 // Bios are only ever displayed as plain text.
 export const checkBio = (bio: string): CheckResponse => {
@@ -111,7 +115,8 @@ export const checkBio = (bio: string): CheckResponse => {
         errors.push("Bio must not contain control characters.");
     }
 
-    if (BIO_INVISIBLE_CHARACTERS.test(bio)) {
+    // Joiners within emoji are allowed
+    if (BIO_INVISIBLE_CHARACTERS.test(bio.replace(EMOJI_JOINERS, "$1"))) {
         errors.push("Bio must not contain invisible or text-direction characters.");
     }
 

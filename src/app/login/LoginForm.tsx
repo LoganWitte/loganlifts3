@@ -352,7 +352,7 @@ const Page = () => {
                 {credentialsErrors === "Email is not verified." && (
                     <div className="flex flex-col items-center justify-center text-sm">
                         <div className='text-red-600'>{credentialsErrors}</div>
-                        <Link href={`/verify-email/request${credentialsEmail ? "?email=" + credentialsEmail : linkEmail ? "?email=" + linkEmail : ""}`}
+                        <Link href={`/verify-email/request${credentialsEmail ? "?email=" + encodeURIComponent(credentialsEmail) : linkEmail ? "?email=" + encodeURIComponent(linkEmail) : ""}`}
                             className='text-blue-600 underline sm:no-underline hover:underline'>Click here to verify email.</Link>
                     </div>
                 )}
@@ -361,7 +361,7 @@ const Page = () => {
 
             <div className="flex flex-row justify-center mx-4">
                 <Link
-                    href={`/reset-password/request${credentialsEmail ? "?email=" + credentialsEmail : linkEmail ? "?email=" + linkEmail : ""}`}
+                    href={`/reset-password/request${credentialsEmail ? "?email=" + encodeURIComponent(credentialsEmail) : linkEmail ? "?email=" + encodeURIComponent(linkEmail) : ""}`}
                     className="text-blue-600 underline sm:no-underline hover:underline">Forgot password?</Link>
             </div>
 

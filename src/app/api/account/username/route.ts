@@ -10,9 +10,9 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    const { newUsername } = await req.json();
+    const { newUsername: rawUsername } = await req.json();
 
-    const usernameCheck = checkUsername(newUsername);
+    const usernameCheck = checkUsername(rawUsername);
 
     if (!usernameCheck.status) {
         return NextResponse.json(
@@ -20,6 +20,8 @@ export async function POST(req: Request) {
             { status: 400 }
         )
     }
+
+    const newUsername = rawUsername.trim() // 'checkUsername' ignores surrounding spaces, so they must not be saved
 
     const user = await prisma.user.findUnique({
         where: { email: session.user.email },

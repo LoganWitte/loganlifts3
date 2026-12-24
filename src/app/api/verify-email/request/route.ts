@@ -41,19 +41,31 @@ export async function POST(req: Request) {
     const foundName = user.name !== null && user.name.length > 0;
     let verifyUrl: string;
     if (foundName) {
-        verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL}/verify-email/confirm?name=${user.name}&email=${user.email}&token=${token}`;
+        verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL}/verify-email/confirm?name=${encodeURIComponent(user.name!)}&email=${encodeURIComponent(user.email!)}&token=${token}`;
     }
     else {
-        verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL}/verify-email/confirm?email=${user.email}&token=${token}`;
+        verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL}/verify-email/confirm?email=${encodeURIComponent(user.email!)}&token=${token}`;
     }
 
     // Sends verification email
-    await resend.emails.send({
+    const { error: emailError } = await resend.emails.send({
         from: process.env.NEXT_PUBLIC_EMAIL_FROM!,
         to: user.email!,
         subject: 'LoganLifts - Verify your email',
         html: `<p>Click <a href="${verifyUrl}">here</a> to verify your email. This link expires in 30 minutes.</p>`,
     })
+
+    if (emailError) {
+        console.error('Verification email error:', emailError)
+
+        // Clears the cooldown, so another email can be requested immediately
+        await prisma.user.update({
+            where: { id: user.id },
+            data: { lastVerificationEmailSentAt: null },
+        })
+
+        return NextResponse.json({ error: 'The email could not be sent. Please try again later.' }, { status: 502 })
+    }
 
     return NextResponse.json({ ok: true })
 }

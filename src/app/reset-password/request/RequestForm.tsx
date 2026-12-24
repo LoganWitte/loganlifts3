@@ -76,13 +76,13 @@ const Page = () => {
 
         // Sets response depending on whether server is able to respond
         if (result.ok) {
-            setSubmitResponse("Success! If an account exists with this email address, a link will be sent shortly.");
+            setSubmitResponse("Success! If an account exists with this email address, a link will be sent shortly. If it doesn't arrive within a few minutes, try again.");
             setEmail("");
             setResponseIsError(false);
             setTimeout(() => {
                 setSubmitResponse("");
                 setEmailHighlighted(false);
-            }, 3000);
+            }, 10000);
             document.body.style.cursor = "default";
 
             setFormLoading(false);

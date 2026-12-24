@@ -199,7 +199,7 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
                         {!responseIsError &&
                             <li className="mx-7 text-black">
                                 Click<Link className="mx-1 text-blue-600 underline sm:no-underline hover:underline"
-                                    href={`/login${sanitizedEmail ? "?email=" + sanitizedEmail : ""}`}>here</Link>to sign in.
+                                    href={`/login${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}>here</Link>to sign in.
                             </li>
                         }
                     </ul>
@@ -227,7 +227,7 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
 
             <div className="flex flex-row justify-center text-lg mx-4 mb-2">
                 <Link
-                    href={`/reset-password/request${sanitizedEmail ? "?email=" + sanitizedEmail : ""}`}
+                    href={`/reset-password/request${sanitizedEmail ? "?email=" + encodeURIComponent(sanitizedEmail) : ""}`}
                     className="text-blue-600 underline sm:no-underline hover:underline mr-1">Click here
                 </Link>
                 to request another email link.

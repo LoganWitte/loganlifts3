@@ -42,7 +42,7 @@ const Page = () => {
     // Value the user must type to delete their account: their username, or their email if they have no username.
     // null while the session is loading.
     const deleteConfirmTarget: string | null = useMemo(() =>
-        data?.user?.name || data?.user?.email || null,
+        (data?.user?.name || data?.user?.email)?.trim() || null,
         [data]
     );
     const hasUsername: boolean = !!data?.user?.name;
@@ -1258,7 +1258,7 @@ const Page = () => {
                 {userHasPassword &&
                     <Link
                         className="mx-4 text-blue-600 underline sm:no-underline hover:underline mt-1"
-                        href={`/reset-password/request${email !== "email@address.com" ? "?email=" + email : ""}`}
+                        href={`/reset-password/request${email !== "email@address.com" ? "?email=" + encodeURIComponent(email) : ""}`}
                     >
                         Forgot Password?
                     </Link>

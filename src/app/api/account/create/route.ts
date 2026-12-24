@@ -13,9 +13,9 @@ const convertToProperName = (name: string) => {
 }
 
 export async function POST(req: Request) {
-    const { name, email: rawEmail, password } = await req.json()
+    const { name: rawName, email: rawEmail, password } = await req.json()
 
-    const usernameCheck = checkUsername(name);
+    const usernameCheck = checkUsername(rawName);
     const emailCheck = checkEmail(rawEmail);
     const passwordCheck = checkPassword(password);
 
@@ -26,6 +26,7 @@ export async function POST(req: Request) {
         )
     }
 
+    const name = rawName.trim() // 'checkUsername' ignores surrounding spaces, so they must not be saved
     const email = normalizeEmail(rawEmail)
 
     const existing = await prisma.user.findUnique({
@@ -89,12 +90,23 @@ export async function POST(req: Request) {
 
     // Sends verification email
     const verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL}/verify-email/confirm?token=${token}`
-    await resend.emails.send({
+    const { error: emailError } = await resend.emails.send({
         from: process.env.NEXT_PUBLIC_EMAIL_FROM!,
         to: email,
         subject: 'LoganLifts - Verify your email',
         html: `<p>Click <a href="${verifyUrl}">here</a> to verify your email. This link expires in 24 hours.</p>`,
     })
 
-    return NextResponse.json({ id: user.id, email: user.email })
+    // The account still exists if the email fails, so the user is told to request another one
+    if (emailError) {
+        console.error('Verification email error:', emailError)
+
+        // Clears the cooldown, so another email can be requested immediately
+        await prisma.user.update({
+            where: { id: user.id },
+            data: { lastVerificationEmailSentAt: null },
+        })
+    }
+
+    return NextResponse.json({ id: user.id, email: user.email, emailSent: !emailError })
 }

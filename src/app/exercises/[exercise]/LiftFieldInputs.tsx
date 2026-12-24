@@ -18,8 +18,10 @@ export type LiftFormValues = {
     bodyWeight: number | undefined,
     reps: number | undefined,
     time: string,                       // 'datetime-local' input value (local time)
-    // Whether the user changed the time. If not, the lift is logged at the time it's submitted.
+    // Whether the user changed the time. If not, 'originalTime' is sent, or the time it's submitted for new lifts.
     timeEdited: boolean,
+    // The lift's exact time when editing, as 'time' has no seconds. Omitted for new lifts.
+    originalTime?: string,
 };
 
 export const EMPTY_LIFT_FIELD_ERRORS: LiftFieldErrors = {
@@ -49,11 +51,11 @@ export function toLiftFields(values: LiftFormValues, weightCoefficient: number |
         bodyWeight: values.bodyWeight ?? null,
         addedWeight: traditional ? null : (values.addedWeight ?? null),
         // Invalid input is sent as-is so 'checkLiftTime' reports it
-        time: !values.timeEdited ? null : Number.isNaN(date.getTime()) ? values.time : date.toISOString(),
+        time: !values.timeEdited ? (values.originalTime ?? null) : Number.isNaN(date.getTime()) ? values.time : date.toISOString(),
     };
 }
 
-// Converts an existing lift into form state (for editing). The lift's time is always kept.
+// Converts an existing lift into form state (for editing). The lift's exact time is kept unless the user changes it.
 export function fromLift(lift: Lift, weightCoefficient: number | null): LiftFormValues {
     const traditional = weightCoefficient === null;
     return {
@@ -62,7 +64,8 @@ export function fromLift(lift: Lift, weightCoefficient: number | null): LiftForm
         bodyWeight: lift.bodyWeight ?? undefined,
         reps: lift.reps,
         time: toDateTimeInputValue(new Date(lift.time)),
-        timeEdited: true,
+        timeEdited: false,
+        originalTime: lift.time,
     };
 }
 

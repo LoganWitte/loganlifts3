@@ -91,13 +91,20 @@ export const LiftProvider = ({ children }: { children: ReactNode }) => {
     const upsertLift = useCallback((exerciseId: string, lift: Lift) => {
         if (viewer === null) return;
         const key = entryKey(viewer, exerciseId);
+
+        // Lifts haven't loaded (or failed to), so storing only this one would look like the rest were lost. Fetches them all instead.
+        if ((entries[key]?.lifts ?? null) === null) {
+            refreshLifts(exerciseId);
+            return;
+        }
+
         latestRequestIds.current[key] = (latestRequestIds.current[key] ?? 0) + 1;
         updateEntry(key, (entry) => ({
             ...entry,
             isLoading: false,
             lifts: sortLifts([...(entry.lifts ?? []).filter((l) => l.id !== lift.id), lift]),
         }));
-    }, [viewer, updateEntry]);
+    }, [viewer, entries, refreshLifts, updateEntry]);
 
     const removeLift = useCallback((exerciseId: string, liftId: string) => {
         if (viewer === null) return;

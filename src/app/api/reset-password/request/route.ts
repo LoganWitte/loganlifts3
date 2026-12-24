@@ -47,18 +47,29 @@ export async function POST(req: Request) {
     const foundName = user.name !== null && user.name.length > 0;
     let resetUrl: string;
     if (foundName) {
-        resetUrl = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password/confirm?name=${user.name}&email=${user.email}&token=${token}`;
+        resetUrl = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password/confirm?name=${encodeURIComponent(user.name!)}&email=${encodeURIComponent(user.email!)}&token=${token}`;
     }
     else {
-        resetUrl = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password/confirm?email=${user.email}&token=${token}`;
+        resetUrl = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password/confirm?email=${encodeURIComponent(user.email!)}&token=${token}`;
     }
 
-    await resend.emails.send({
+    const { error: emailError } = await resend.emails.send({
         from: process.env.NEXT_PUBLIC_EMAIL_FROM!,
         to: user.email!,
         subject: 'LoganLifts - Reset your password',
         html: `<p>Click <a href="${resetUrl}">here</a> to reset your password. This link expires in 30 minutes.</p>`,
     })
+
+    if (emailError) {
+        console.error('Password reset email error:', emailError)
+
+        // Clears the cooldown, so another email can be requested immediately
+        await prisma.user.update({
+            where: { id: user.id },
+            data: { lastVerificationEmailSentAt: null },
+        })
+        // Still returns "ok" below, as an error here would reveal that the email address exists
+    }
 
     return NextResponse.json({ ok: true })
 }
