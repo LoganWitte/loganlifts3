@@ -70,7 +70,7 @@ const Page = () => {
     const inputClass = 'bg-gray-300 border border-black p-1 w-24 rounded-md';
 
     return (
-        <div className="flex min-w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:w-[60vw] sm:max-w-4xl sm:min-w-160 sm:border-t sm:border-r sm:border-l">
+        <div className="flex w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:w-[60vw] sm:max-w-4xl sm:min-w-144 sm:border-t sm:border-r sm:border-l md:min-w-160">
             <h1 className="mb-2 flex flex-row justify-center text-xl font-semibold sm:text-2xl">
                 Calculation Info & Formulae
             </h1>
@@ -124,8 +124,8 @@ const Page = () => {
                 </Card>
 
                 <div className="my-3">Our &quot;Recommended&quot; formula uses the following method:</div>
-                <div className="flex max-w-full flex-col items-center overflow-x-auto">
-                    <div className="grid w-fit grid-cols-[1fr_2fr_3fr] p-2 font-sans">
+                <div className="flex max-w-full flex-col overflow-x-auto">
+                    <div className="mx-auto grid w-fit grid-cols-[1fr_2fr_3fr] p-2 font-sans">
                         {/* Header */}
                         <div className="flex items-center justify-center border-b border-black px-2 pb-1 text-center font-semibold sm:px-4">
                             # Reps
@@ -166,8 +166,8 @@ const Page = () => {
                 </div>
 
                 <div className="my-3">Each formula can also be selected on its own:</div>
-                <div className="flex max-w-full flex-col items-center overflow-x-auto">
-                    <div className="grid w-fit grid-cols-[1fr_1fr] p-2 font-sans">
+                <div className="flex max-w-full flex-col overflow-x-auto">
+                    <div className="mx-auto grid w-fit grid-cols-[1fr_1fr] p-2 font-sans">
                         {/*Header*/}
                         <div className="flex items-center justify-center border-b border-black px-4 pb-1 text-center font-semibold">
                             Method
@@ -242,7 +242,8 @@ const Page = () => {
                         <span className="font-semibold">equivalent weight</span>, built from your body weight and any
                         weight you add with a belt, vest, plate or dumbbell.
                     </p>
-                    <div className="text-sm sm:text-base">
+                    {/* Wraps onto a second line on small screens, as KaTeX otherwise keeps formulas on one line */}
+                    <div className="text-sm sm:text-base [&_.katex]:whitespace-normal!">
                         <BlockMath
                             math={String.raw`\text{equivalent weight} = \text{body weight} + \frac{\text{added weight}}{k}`}
                         />
@@ -306,8 +307,8 @@ const Page = () => {
                 </Card>
 
                 <div className="my-3">Examples for a 180 lb lifter adding 45 lb:</div>
-                <div className="flex max-w-full flex-col items-center overflow-x-auto">
-                    <div className="grid w-fit grid-cols-[auto_auto_auto] p-2 font-sans">
+                <div className="flex max-w-full flex-col overflow-x-auto">
+                    <div className="mx-auto grid w-fit grid-cols-[auto_auto_auto] p-2 font-sans">
                         <div className="border-b border-black px-2 pb-1 text-center font-semibold sm:px-4">
                             Exercise
                         </div>
@@ -487,7 +488,7 @@ const Page = () => {
                         <li>
                             <span className="font-semibold">Added weight column.</span> On weighted bodyweight
                             exercises, the Equivalent Lifts table also shows how much weight to add for each rep count:
-                            <div className="text-sm">
+                            <div className="text-sm [&_.katex]:whitespace-normal!">
                                 <BlockMath
                                     math={String.raw`\text{added weight} = (\text{equivalent weight} - \text{body weight}) \times k`}
                                 />

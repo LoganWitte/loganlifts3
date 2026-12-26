@@ -169,7 +169,7 @@ const Page = () => {
     }, [exercises, tab, searchQuery, category, bodyPart]);
 
     return (
-        <div className="flex min-w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:w-[60vw] sm:min-w-160 sm:border-t sm:border-r sm:border-l">
+        <div className="flex w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:w-[60vw] sm:min-w-144 sm:border-t sm:border-r sm:border-l md:min-w-160">
             <h1 className="mb-2 flex flex-row justify-center text-xl font-semibold sm:text-2xl">Moderate exercises</h1>
 
             {/* Bulk input link */}

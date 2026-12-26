@@ -30,7 +30,7 @@ const DEFAULT_ADDED_WEIGHT_LBS = 0;
 const DEFAULT_REPS = 5;
 
 const PANEL_CLASS =
-    'flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black min-w-full sm:min-w-160 sm:w-[60vw]';
+    'flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black w-full sm:min-w-144 md:min-w-160 sm:w-[60vw]';
 
 interface ExerciseDetailProps {
     exercise: Exercise;

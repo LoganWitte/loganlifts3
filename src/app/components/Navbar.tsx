@@ -24,7 +24,7 @@ const Navbar = () => {
                 </Link>
 
                 {/* Desktop Navigation - Hidden on mobile */}
-                <div className="hidden flex-1 items-center justify-end gap-4 text-center text-white sm:flex">
+                <div className="hidden flex-1 items-center justify-end gap-4 text-center text-white md:flex">
                     <Link className="rounded-lg bg-[#00000080] p-2 select-none hover:bg-[#000000a0]" href="/calculator">
                         Lift Calculator
                     </Link>
@@ -74,7 +74,7 @@ const Navbar = () => {
 
                 {/* Mobile Hamburger Button */}
                 <button
-                    className="flex flex-col rounded-lg border p-3 hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] sm:hidden"
+                    className="flex flex-col rounded-lg border p-3 hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] md:hidden"
                     onClick={() => setMenuOpen(!menuOpen)}
                     aria-label="Toggle menu"
                     aria-expanded={menuOpen}
@@ -85,7 +85,7 @@ const Navbar = () => {
 
             {/* Mobile Menu */}
             {menuOpen && (
-                <div className="flex flex-col gap-2 border-t border-black bg-orange-500 p-4 sm:hidden">
+                <div className="flex flex-col gap-2 border-t border-black bg-orange-500 p-4 md:hidden">
                     <Link
                         className="rounded-lg bg-[#00000080] p-2 text-white select-none hover:bg-[#000000a0]"
                         href="/calculator"
