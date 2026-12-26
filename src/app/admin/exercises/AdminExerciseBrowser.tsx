@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect, useMemo } from 'react';
 import { ListPlus } from 'lucide-react';
 import { BODY_PART_OPTIONS, CATEGORY_OPTIONS, type Exercise, type SuggestedExercise } from '@/lib/models';
+import { replaceUrl } from '@/lib/replaceUrl';
 import AdminExerciseCard, { getAdminExerciseTab, type AdminExerciseTab } from './AdminExerciseCard';
 
 // Tabs, in display order
@@ -24,7 +25,6 @@ const BODY_PART_PARAM = 'bodyPart';
 
 // Admin access is enforced by middleware (page) and by each API route (data)
 const Page = () => {
-    const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
 
@@ -61,8 +61,8 @@ const Page = () => {
 
         const query = params.toString();
         if (query === searchParams.toString()) return;
-        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-    }, [tab, searchQuery, category, bodyPart, searchParams, pathname, router]);
+        replaceUrl(query ? `${pathname}?${query}` : pathname);
+    }, [tab, searchQuery, category, bodyPart, searchParams, pathname]);
 
     // Fetched data: all moderatable exercises from every tab, in one list
     const [exercises, setExercises] = useState<SuggestedExercise[]>([]);

@@ -1,12 +1,13 @@
 'use client';
 
 import { useSession } from 'next-auth/react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import ProfileCard from './ProfileCard';
 import { useProfileContext } from '@/app/components/contextProviders/ProfileProvider';
 import Pagination, { getPageCount, MAX_PER_PAGE } from '@/app/components/Pagination';
+import { replaceUrl } from '@/lib/replaceUrl';
 
 // Number of profiles shown per page by default (matching '/exercises')
 const DEFAULT_PER_PAGE = 12;
@@ -39,7 +40,6 @@ function isSortOption(value: string | null): value is SortOption {
 
 const Page = () => {
     const { data, status } = useSession();
-    const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
 
@@ -87,8 +87,8 @@ const Page = () => {
         const href = query ? `${pathname}?${query}` : pathname;
         setBrowseHref(href); // Used by "Back to profiles"
         if (query === searchParams.toString()) return;
-        router.replace(href, { scroll: false });
-    }, [searchQuery, sort, hasLiftsOnly, page, perPage, searchParams, pathname, router, setBrowseHref]);
+        replaceUrl(href);
+    }, [searchQuery, sort, hasLiftsOnly, page, perPage, searchParams, pathname, setBrowseHref]);
 
     // Refreshes public profiles each visit ('/api/users/get')
     useEffect(() => {

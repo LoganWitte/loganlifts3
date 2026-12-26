@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDown, CircleQuestionMark, MoveHorizontal, RotateCcw } from 'lucide-react';
+import { MAX_TABLE_REPS } from '@/lib/constants';
 import { allowedFormula, getWeight, kgsToPounds } from '@/lib/formulas';
 import { formatWeight, toDisplayWeight } from './liftDisplay';
 
@@ -76,11 +77,11 @@ const EquivalentLifts = ({
 
     function handleLowerLimitChange(e: React.ChangeEvent<HTMLInputElement>) {
         const value = parseInt(e.target.value);
-        setLowerLimit(isNaN(value) || value < 0 ? undefined : value);
+        setLowerLimit(isNaN(value) || value < 0 ? undefined : Math.min(value, MAX_TABLE_REPS));
     }
     function handleUpperLimitChange(e: React.ChangeEvent<HTMLInputElement>) {
         const value = parseInt(e.target.value);
-        setUpperLimit(isNaN(value) || value < 0 ? undefined : value);
+        setUpperLimit(isNaN(value) || value < 0 ? undefined : Math.min(value, MAX_TABLE_REPS));
     }
 
     // Added weight needed for an equivalent weight: (weight - bodyWeight) * k. "—" if body weight alone is enough.
@@ -201,7 +202,9 @@ const EquivalentLifts = ({
                                     name="lowerLimit"
                                     aria-label="Lowest rep count"
                                     min="1"
-                                    max={upperLimit === undefined || isNaN(upperLimit) ? 10000 : upperLimit - 1}
+                                    max={
+                                        upperLimit === undefined || isNaN(upperLimit) ? MAX_TABLE_REPS : upperLimit - 1
+                                    }
                                     step="1"
                                     value={lowerLimit ?? ''}
                                     className={`${inputClass} w-16 text-center`}
@@ -214,7 +217,7 @@ const EquivalentLifts = ({
                                     name="upperLimit"
                                     aria-label="Highest rep count"
                                     min={lowerLimit === undefined || isNaN(lowerLimit) ? 1 : lowerLimit + 1}
-                                    max="10000"
+                                    max={MAX_TABLE_REPS}
                                     step="1"
                                     value={upperLimit ?? ''}
                                     className={`${inputClass} w-16 text-center`}

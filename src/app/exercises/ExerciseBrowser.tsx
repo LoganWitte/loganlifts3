@@ -1,11 +1,12 @@
 'use client';
 
 import { useSession } from 'next-auth/react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { BODY_PART_OPTIONS, CATEGORY_OPTIONS, type Exercise } from '@/lib/models';
+import { replaceUrl } from '@/lib/replaceUrl';
 import ExerciseCard, { type CalculatorParams } from './ExerciseCard';
 import { useExerciseContext } from '@/app/components/contextProviders/ExerciseProvider';
 import Pagination, { getPageCount, MAX_PER_PAGE } from '@/app/components/Pagination';
@@ -29,7 +30,6 @@ function parsePositiveIntParam(value: string | null, fallback: number, max: numb
 
 const Page = () => {
     const { status } = useSession();
-    const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
 
@@ -101,8 +101,8 @@ const Page = () => {
         const href = query ? `${pathname}?${query}` : pathname;
         setBrowseHref(href); // Used by "Back to exercises"
         if (query === searchParams.toString()) return;
-        router.replace(href, { scroll: false });
-    }, [searchQuery, category, bodyPart, mineOnly, page, perPage, searchParams, pathname, router, setBrowseHref]);
+        replaceUrl(href);
+    }, [searchQuery, category, bodyPart, mineOnly, page, perPage, searchParams, pathname, setBrowseHref]);
 
     // Refreshes exercises each visit once session has loaded ('/api/exercises/get')
     // Re-fetches if the user signs in / out, since the result includes the user's own exercises

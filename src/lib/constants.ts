@@ -14,6 +14,7 @@ export const MAX_EXERCISE_TAG_LENGTH = 30;
 export const MAX_EXERCISE_TAG_COUNT = 10;
 export const MAX_BODY_WEIGHT = 1500; // lbs, sanity cap for body weight input
 export const MAX_LIFT_WEIGHT = 3000; // lbs, sanity cap for total weight calculation
+export const MAX_TABLE_REPS = 1000; // Highest rep count in 'Equivalent Lifts' tables, as very long tables freeze the page
 
 //Converts a string to a URL-friendly slug
 export function convertToSlug(input: string): string {

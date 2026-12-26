@@ -2,9 +2,11 @@
 
 import { Suspense, useState, useMemo } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { MAX_TABLE_REPS } from '@/lib/constants';
 import { allowedFormula, getOneRepMax, getWeight, poundsToKgs, kgsToPounds } from '@/lib/formulas';
+import { getLatestSearchParams, replaceUrl } from '@/lib/replaceUrl';
 import { CircleQuestionMark, BicepsFlexed, LogIn, ArrowDown, MoveHorizontal } from 'lucide-react';
 import UnitToggle from '@/app/components/UnitToggle';
 import { withSignInRedirect } from '@/lib/signInRedirect';
@@ -21,7 +23,6 @@ const CalculatorContent = () => {
 
     const searchParams = useSearchParams();
     const pathname = usePathname();
-    const router = useRouter();
 
     // Default values
     // 'defaultWeightLbs' is the canonical (always-pounds) default; see 'weightLbs' below for why weight is
@@ -82,11 +83,12 @@ const CalculatorContent = () => {
     // survive a refresh or revisit. An empty string is a valid value here (see 'parseInitial' above) - it's
     // how a cleared field is distinguished from a param that was never set.
     function updateSearchParams(updates: Record<string, string>) {
-        const params = new URLSearchParams(searchParams.toString());
+        // Not from 'searchParams', which may not include the previous change yet
+        const params = getLatestSearchParams();
         for (const [key, value] of Object.entries(updates)) {
             params.set(key, value);
         }
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+        replaceUrl(`${pathname}?${params.toString()}`);
     }
 
     // Flips the displayed unit without touching the underlying canonical weight value.
@@ -159,11 +161,11 @@ const CalculatorContent = () => {
 
     function handleLowerLimitChange(e: React.ChangeEvent<HTMLInputElement>) {
         const value = parseInt(e.target.value);
-        setLowerLimit(isNaN(value) || value < 0 ? undefined : value);
+        setLowerLimit(isNaN(value) || value < 0 ? undefined : Math.min(value, MAX_TABLE_REPS));
     }
     function handleUpperLimitChange(e: React.ChangeEvent<HTMLInputElement>) {
         const value = parseInt(e.target.value);
-        setUpperLimit(isNaN(value) || value < 0 ? undefined : value);
+        setUpperLimit(isNaN(value) || value < 0 ? undefined : Math.min(value, MAX_TABLE_REPS));
     }
 
     // Shared styles, matching inputs & cards elsewhere in this project (e.g. '/exercises')
@@ -317,7 +319,9 @@ const CalculatorContent = () => {
                                     name="lowerLimit"
                                     aria-label="Lowest rep count"
                                     min="1"
-                                    max={upperLimit === undefined || isNaN(upperLimit) ? 10000 : upperLimit - 1}
+                                    max={
+                                        upperLimit === undefined || isNaN(upperLimit) ? MAX_TABLE_REPS : upperLimit - 1
+                                    }
                                     step="1"
                                     value={lowerLimit ?? ''}
                                     className="w-16 rounded-md border-2 border-black bg-white p-1 text-center"
@@ -330,7 +334,7 @@ const CalculatorContent = () => {
                                     name="upperLimit"
                                     aria-label="Highest rep count"
                                     min={lowerLimit === undefined || isNaN(lowerLimit) ? 1 : lowerLimit + 1}
-                                    max="10000"
+                                    max={MAX_TABLE_REPS}
                                     step="1"
                                     value={upperLimit ?? ''}
                                     className="w-16 rounded-md border-2 border-black bg-white p-1 text-center"
