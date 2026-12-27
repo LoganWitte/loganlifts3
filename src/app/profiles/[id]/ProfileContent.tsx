@@ -202,7 +202,9 @@ const ProfileContent = () => {
                 {error === '' ? (
                     <div className="mx-4 mb-2 flex flex-row justify-center text-lg">Loading...</div>
                 ) : (
-                    <div className="mx-4 mb-2 flex flex-row justify-center text-sm text-red-700">{error}</div>
+                    <div role="alert" className="mx-4 mb-2 flex flex-row justify-center text-sm text-red-700">
+                        {error}
+                    </div>
                 )}
                 <Link href={browseHref} className="text-blue-700 underline hover:underline sm:no-underline">
                     Back to profiles

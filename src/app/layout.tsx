@@ -19,14 +19,14 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
+    // The page itself scrolls (not an element within it), so browsers restore the scroll position when going back.
+    // 'scroll-pt-19' keeps sections clear of the navbar (which stays at the top) after jumping to them.
     return (
-        <html lang="en" className={`${font.className} h-full antialiased`}>
-            <body className="flex h-full flex-col">
+        <html lang="en" className={`${font.className} scroll-pt-19 antialiased`}>
+            <body className="flex min-h-dvh flex-col bg-stone-400">
                 <Providers>
                     <Navbar />
-                    <main className="flex flex-1 flex-col items-center overflow-y-auto bg-stone-400 text-black">
-                        {children}
-                    </main>
+                    <main className="flex flex-1 flex-col items-center bg-stone-400 text-black">{children}</main>
                 </Providers>
             </body>
         </html>

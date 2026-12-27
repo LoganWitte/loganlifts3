@@ -239,7 +239,9 @@ const Page = () => {
                 {storedExercises === null && fetchError === '' ? (
                     <p className="col-span-full text-center text-lg font-semibold">Loading exercises...</p>
                 ) : storedExercises === null ? (
-                    <p className="col-span-full text-center text-sm text-red-700">{fetchError}</p>
+                    <p role="alert" className="col-span-full text-center text-sm text-red-700">
+                        {fetchError}
+                    </p>
                 ) : filteredExercises.length === 0 && isLoading ? (
                     <p className="col-span-full text-center text-lg font-semibold">Loading exercises...</p>
                 ) : filteredExercises.length === 0 ? (
@@ -266,7 +268,7 @@ const Page = () => {
 
             {/* Failed refresh while previous data is displayed */}
             {storedExercises !== null && fetchError !== '' && (
-                <p className="mt-2 w-full px-4 text-center text-sm text-red-700">
+                <p role="alert" className="mt-2 w-full px-4 text-center text-sm text-red-700">
                     Couldn&apos;t refresh exercises: {fetchError}
                 </p>
             )}

@@ -316,7 +316,9 @@ const ExerciseContent = () => {
                 {(exercises === null && error === '') || (exercises !== null && isLoading) ? (
                     <div className="mx-4 mb-2 flex flex-row justify-center text-lg">Loading...</div>
                 ) : exercises === null ? (
-                    <div className="mx-4 mb-2 flex flex-row justify-center text-sm text-red-700">{error}</div>
+                    <div role="alert" className="mx-4 mb-2 flex flex-row justify-center text-sm text-red-700">
+                        {error}
+                    </div>
                 ) : (
                     <>
                         <h1 className="mb-2 flex flex-row justify-center text-xl font-semibold sm:text-2xl">

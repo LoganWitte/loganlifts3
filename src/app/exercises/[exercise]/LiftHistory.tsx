@@ -255,17 +255,19 @@ const LiftRow = ({
             </div>
 
             {output.length > 0 && (
-                <ul
-                    className={`mt-1 flex w-full list-disc flex-col items-start text-sm ${outputColor === 'red' ? 'text-red-700' : outputColor === 'green' ? 'text-green-800' : 'text-black'}`}
-                >
-                    {output.map((line, i) => {
-                        return (
-                            <li key={i} className="ml-5 text-left">
-                                {line}
-                            </li>
-                        );
-                    })}
-                </ul>
+                <div role="alert" className="w-full">
+                    <ul
+                        className={`mt-1 flex w-full list-disc flex-col items-start text-sm ${outputColor === 'red' ? 'text-red-700' : outputColor === 'green' ? 'text-green-800' : 'text-black'}`}
+                    >
+                        {output.map((line, i) => {
+                            return (
+                                <li key={i} className="ml-5 text-left">
+                                    {line}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
             )}
         </div>
     );
@@ -356,7 +358,9 @@ const LiftHistory = ({
 
                     <div className="flex max-h-128 w-full flex-col gap-2 overflow-y-auto border-2 border-black p-2">
                         {error !== '' ? (
-                            <p className="py-2 text-center text-sm text-red-700">{error}</p>
+                            <p role="alert" className="py-2 text-center text-sm text-red-700">
+                                {error}
+                            </p>
                         ) : lifts === null ? (
                             <p className="py-2 text-center text-sm text-stone-600">Loading lifts...</p>
                         ) : lifts.length === 0 ? (

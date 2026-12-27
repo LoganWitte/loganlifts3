@@ -17,7 +17,7 @@ const Navbar = () => {
     const closeMenu = () => setMenuOpen(false);
 
     return (
-        <nav className="w-full border-b border-black bg-orange-500">
+        <nav className="sticky top-0 z-10 max-h-dvh w-full overflow-y-auto border-b border-black bg-orange-500">
             <div className="flex items-center justify-between p-4">
                 <Link className="text-4xl text-black select-none" href="/" onClick={closeMenu}>
                     LoganLifts™

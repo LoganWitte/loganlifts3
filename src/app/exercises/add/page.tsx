@@ -177,17 +177,19 @@ const Page = () => {
                 </button>
 
                 {createOutput.length > 0 && (
-                    <ul
-                        className={`mt-1 flex w-full list-disc flex-col items-start text-sm ${createOutputColor === 'red' ? 'text-red-700' : createOutputColor === 'green' ? 'text-green-800' : 'text-black'}`}
-                    >
-                        {createOutput.map((output, i) => {
-                            return (
-                                <li key={i} className="mx-7 text-left">
-                                    {output}
-                                </li>
-                            );
-                        })}
-                    </ul>
+                    <div role="alert" className="w-full">
+                        <ul
+                            className={`mt-1 flex w-full list-disc flex-col items-start text-sm ${createOutputColor === 'red' ? 'text-red-700' : createOutputColor === 'green' ? 'text-green-800' : 'text-black'}`}
+                        >
+                            {createOutput.map((output, i) => {
+                                return (
+                                    <li key={i} className="mx-7 text-left">
+                                        {output}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
                 )}
             </form>
         </div>

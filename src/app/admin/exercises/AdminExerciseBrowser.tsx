@@ -247,9 +247,11 @@ const Page = () => {
             </div>
 
             {actionOutput !== '' && (
-                <ul className="mt-2 flex w-full list-disc flex-col items-start text-sm text-green-800">
-                    <li className="mx-7 text-left">{actionOutput}</li>
-                </ul>
+                <div role="alert" className="w-full">
+                    <ul className="mt-2 flex w-full list-disc flex-col items-start text-sm text-green-800">
+                        <li className="mx-7 text-left">{actionOutput}</li>
+                    </ul>
+                </div>
             )}
 
             {/* Results */}
@@ -257,7 +259,9 @@ const Page = () => {
                 {isLoading ? (
                     <p className="text-center text-lg font-semibold">Loading exercises...</p>
                 ) : fetchError !== '' ? (
-                    <p className="text-center text-sm text-red-700">{fetchError}</p>
+                    <p role="alert" className="text-center text-sm text-red-700">
+                        {fetchError}
+                    </p>
                 ) : filteredExercises.length === 0 ? (
                     <p className="text-center text-lg font-semibold">
                         {tabCounts[tab] === 0 ? 'Nothing here right now.' : 'No exercises match these filters.'}

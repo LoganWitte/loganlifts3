@@ -13,6 +13,7 @@ export const MAX_EXERCISE_DESCRIPTION_LENGTH = 500;
 export const MAX_EXERCISE_TAG_LENGTH = 30;
 export const MAX_EXERCISE_TAG_COUNT = 10;
 export const MAX_BODY_WEIGHT = 1500; // lbs, sanity cap for body weight input
+export const MAX_PHOTO_FILE_SIZE_MB = 4; // Vercel rejects requests over 4.5MB, before they reach the API route
 export const MAX_LIFT_WEIGHT = 3000; // lbs, sanity cap for total weight calculation
 export const MAX_TABLE_REPS = 1000; // Highest rep count in 'Equivalent Lifts' tables, as very long tables freeze the page
 

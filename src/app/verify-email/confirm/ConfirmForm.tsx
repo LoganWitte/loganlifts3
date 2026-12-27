@@ -100,48 +100,50 @@ const Page = () => {
                 </div>
             )}
             {submitResponse.length > 0 ? (
-                <ul
-                    className={`mb-1 flex w-full list-disc flex-col items-start text-sm ${responseIsError ? 'text-red-700' : 'text-green-800'}`}
-                >
-                    {submitResponse.map((error, i) => {
-                        return (
-                            <li key={i} className="mx-7">
-                                {error}
+                <div role="alert" className="w-full">
+                    <ul
+                        className={`mb-1 flex w-full list-disc flex-col items-start text-sm ${responseIsError ? 'text-red-700' : 'text-green-800'}`}
+                    >
+                        {submitResponse.map((error, i) => {
+                            return (
+                                <li key={i} className="mx-7">
+                                    {error}
+                                </li>
+                            );
+                        })}
+                        {!responseIsError && (
+                            <li className="mx-7 text-black">
+                                Click
+                                <Link
+                                    className="mx-1 text-blue-700 underline hover:underline sm:no-underline"
+                                    href={`/login${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
+                                >
+                                    here
+                                </Link>
+                                to sign in.
                             </li>
-                        );
-                    })}
-                    {!responseIsError && (
-                        <li className="mx-7 text-black">
-                            Click
-                            <Link
-                                className="mx-1 text-blue-700 underline hover:underline sm:no-underline"
-                                href={`/login${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
-                            >
-                                here
-                            </Link>
-                            to sign in.
-                        </li>
-                    )}
-                    {responseIsError && (
-                        <li className="mx-7 text-black">
-                            Already verified?{' '}
-                            <Link
-                                className="text-blue-700 underline hover:underline sm:no-underline"
-                                href={`/login${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
-                            >
-                                Sign in
-                            </Link>
-                            . Otherwise,{' '}
-                            <Link
-                                className="text-blue-700 underline hover:underline sm:no-underline"
-                                href={`/verify-email/request${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
-                            >
-                                request another email link
-                            </Link>
-                            .
-                        </li>
-                    )}
-                </ul>
+                        )}
+                        {responseIsError && (
+                            <li className="mx-7 text-black">
+                                Already verified?{' '}
+                                <Link
+                                    className="text-blue-700 underline hover:underline sm:no-underline"
+                                    href={`/login${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
+                                >
+                                    Sign in
+                                </Link>
+                                . Otherwise,{' '}
+                                <Link
+                                    className="text-blue-700 underline hover:underline sm:no-underline"
+                                    href={`/verify-email/request${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
+                                >
+                                    request another email link
+                                </Link>
+                                .
+                            </li>
+                        )}
+                    </ul>
+                </div>
             ) : (
                 <div className="mx-4 mb-2 flex flex-row justify-center text-lg">Loading...</div>
             )}

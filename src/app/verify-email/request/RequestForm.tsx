@@ -132,6 +132,7 @@ const Page = () => {
 
                 {submitResponse && (
                     <div
+                        role="alert"
                         className={`mx-4 mt-1 mb-3 flex flex-col items-center justify-center text-center text-sm ${responseIsError ? 'text-red-700' : 'text-green-800'}`}
                     >
                         {submitResponse}

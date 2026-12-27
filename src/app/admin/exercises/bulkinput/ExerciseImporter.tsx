@@ -438,16 +438,18 @@ const ExerciseImporter = () => {
                     <p className="mx-4 mt-2 text-left text-sm text-stone-600">Loading existing exercises...</p>
                 )}
                 {exercisesError !== '' && (
-                    <p className="mx-4 mt-2 text-left text-sm text-red-700">
+                    <p role="alert" className="mx-4 mt-2 text-left text-sm text-red-700">
                         Couldn&apos;t load existing exercises, so they won&apos;t be marked in the preview (they&apos;re
                         still skipped when importing): {exercisesError}
                     </p>
                 )}
 
                 {parseError !== '' && (
-                    <ul className="mt-1 flex w-full list-disc flex-col items-start text-sm text-red-700">
-                        <li className="mx-7 text-left">{parseError}</li>
-                    </ul>
+                    <div role="alert" className="w-full">
+                        <ul className="mt-1 flex w-full list-disc flex-col items-start text-sm text-red-700">
+                            <li className="mx-7 text-left">{parseError}</li>
+                        </ul>
+                    </div>
                 )}
             </div>
 
@@ -495,17 +497,19 @@ const ExerciseImporter = () => {
                     </div>
 
                     {output.length > 0 && (
-                        <ul
-                            className={`mt-1 flex w-full list-disc flex-col items-start text-sm ${outputColor === 'red' ? 'text-red-700' : outputColor === 'green' ? 'text-green-800' : 'text-black'}`}
-                        >
-                            {output.map((line, i) => {
-                                return (
-                                    <li key={i} className="mx-7 text-left">
-                                        {line}
-                                    </li>
-                                );
-                            })}
-                        </ul>
+                        <div role="alert" className="w-full">
+                            <ul
+                                className={`mt-1 flex w-full list-disc flex-col items-start text-sm ${outputColor === 'red' ? 'text-red-700' : outputColor === 'green' ? 'text-green-800' : 'text-black'}`}
+                            >
+                                {output.map((line, i) => {
+                                    return (
+                                        <li key={i} className="mx-7 text-left">
+                                            {line}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
                     )}
 
                     {/* After importing */}

@@ -4,12 +4,12 @@ import { useSession } from 'next-auth/react';
 import { useRef } from 'react';
 import Image from 'next/image';
 import { FaImage, FaTrash } from 'react-icons/fa6';
+import { MAX_PHOTO_FILE_SIZE_MB } from '@/lib/constants';
 import { getProfilePhotoLoader } from '@/lib/profilePhotoLoader';
+import { shrinkPhoto } from '@/lib/shrinkPhoto';
 import { useFormStatus } from '@/lib/useFormStatus';
 import AccountButton from './AccountButton';
 import FormOutput from './FormOutput';
-
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 // 'Profile photo' section of '/account'
 const ProfilePhoto = () => {
@@ -33,20 +33,29 @@ const ProfilePhoto = () => {
             }
 
             succeed(successMessage);
-            if (fileInputRef.current) fileInputRef.current.value = '';
             await update(); // Updates { data, status } ('useSession')
         } catch {
             fail(`${errorMessage} Please try again.`);
         }
     }
 
-    function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
-        const file = event.target.files?.[0];
+    async function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
+        let file = event.target.files?.[0];
+        event.target.value = ''; // Allows choosing the same file again (e.g. after a failed upload)
         if (!file) return;
 
-        if (file.size > MAX_FILE_SIZE) {
-            fail('File size must be less than 5MB.');
-            return;
+        // Large photos are shrunk to fit the limit, while others are uploaded as they are
+        const maxFileSize = MAX_PHOTO_FILE_SIZE_MB * 1024 * 1024;
+        if (file.size > maxFileSize) {
+            start();
+            const shrunkFile = await shrinkPhoto(file);
+            if (shrunkFile === null || shrunkFile.size > maxFileSize) {
+                fail(
+                    `This photo is over ${MAX_PHOTO_FILE_SIZE_MB}MB and couldn't be made smaller. Try a JPEG or PNG photo.`,
+                );
+                return;
+            }
+            file = shrunkFile;
         }
 
         const formData = new FormData();

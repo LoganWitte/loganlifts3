@@ -205,7 +205,9 @@ const SignupForm = () => {
             </button>
 
             {oauthError !== '' && (
-                <div className="mx-4 flex flex-col items-center justify-center text-sm text-red-700">{oauthError}</div>
+                <div role="alert" className="mx-4 flex flex-col items-center justify-center text-sm text-red-700">
+                    {oauthError}
+                </div>
             )}
 
             <div className="flex flex-row items-center justify-evenly">
@@ -309,17 +311,19 @@ const SignupForm = () => {
                 </button>
 
                 {signUpOutput.length > 0 && (
-                    <ul
-                        className={`mt-1 flex w-full list-disc flex-col items-start text-sm ${signUpOutputColor === 'red' ? 'text-red-700' : signUpOutputColor === 'green' ? 'text-green-800' : 'text-black'}`}
-                    >
-                        {signUpOutput.map((error, i) => {
-                            return (
-                                <li key={i} className="mx-7">
-                                    {error}
-                                </li>
-                            );
-                        })}
-                    </ul>
+                    <div role="alert" className="w-full">
+                        <ul
+                            className={`mt-1 flex w-full list-disc flex-col items-start text-sm ${signUpOutputColor === 'red' ? 'text-red-700' : signUpOutputColor === 'green' ? 'text-green-800' : 'text-black'}`}
+                        >
+                            {signUpOutput.map((error, i) => {
+                                return (
+                                    <li key={i} className="mx-7">
+                                        {error}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
                 )}
 
                 {unsentEmail !== '' && (

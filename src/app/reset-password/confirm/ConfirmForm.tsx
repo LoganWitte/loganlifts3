@@ -200,29 +200,31 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
                     </button>
                 </div>
                 {submitResponse.length > 0 && (
-                    <ul
-                        className={`mb-1 flex w-full list-disc flex-col items-start text-sm ${responseIsError ? 'text-red-700' : 'text-green-800'}`}
-                    >
-                        {submitResponse.map((error, i) => {
-                            return (
-                                <li key={i} className="mx-7">
-                                    {error}
+                    <div role="alert" className="w-full">
+                        <ul
+                            className={`mb-1 flex w-full list-disc flex-col items-start text-sm ${responseIsError ? 'text-red-700' : 'text-green-800'}`}
+                        >
+                            {submitResponse.map((error, i) => {
+                                return (
+                                    <li key={i} className="mx-7">
+                                        {error}
+                                    </li>
+                                );
+                            })}
+                            {!responseIsError && (
+                                <li className="mx-7 text-black">
+                                    Click
+                                    <Link
+                                        className="mx-1 text-blue-700 underline hover:underline sm:no-underline"
+                                        href={`/login${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
+                                    >
+                                        here
+                                    </Link>
+                                    to sign in.
                                 </li>
-                            );
-                        })}
-                        {!responseIsError && (
-                            <li className="mx-7 text-black">
-                                Click
-                                <Link
-                                    className="mx-1 text-blue-700 underline hover:underline sm:no-underline"
-                                    href={`/login${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
-                                >
-                                    here
-                                </Link>
-                                to sign in.
-                            </li>
-                        )}
-                    </ul>
+                            )}
+                        </ul>
+                    </div>
                 )}
                 <button
                     type="submit"

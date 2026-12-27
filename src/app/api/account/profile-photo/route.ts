@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { deleteProfilePhoto, uploadProfilePhoto } from '@/lib/profilePhotoServer';
 import { NextResponse } from 'next/server';
 import { getNoUserResponse } from '@/lib/accountServer';
+import { MAX_PHOTO_FILE_SIZE_MB } from '@/lib/constants';
 
 export async function POST(req: Request) {
     const session = await auth();
@@ -22,10 +23,12 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'File must be an image.' }, { status: 400 });
     }
 
-    // Validate file size (e.g., 5MB max)
-    const MAX_FILE_SIZE = 5 * 1024 * 1024;
-    if (file.size > MAX_FILE_SIZE) {
-        return NextResponse.json({ error: 'File size must be less than 5MB.' }, { status: 400 });
+    // Validate file size
+    if (file.size > MAX_PHOTO_FILE_SIZE_MB * 1024 * 1024) {
+        return NextResponse.json(
+            { error: `File size must be less than ${MAX_PHOTO_FILE_SIZE_MB}MB.` },
+            { status: 400 },
+        );
     }
 
     try {

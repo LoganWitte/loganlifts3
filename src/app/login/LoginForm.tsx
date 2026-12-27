@@ -253,7 +253,9 @@ const Page = () => {
 
             {/* 'w-0 min-w-full' fills the page's width without widening it */}
             {signInError !== '' && (
-                <div className="mb-1 w-0 min-w-full px-4 text-center text-red-700">{signInError}</div>
+                <div role="alert" className="mb-1 w-0 min-w-full px-4 text-center text-red-700">
+                    {signInError}
+                </div>
             )}
 
             <button
@@ -279,7 +281,9 @@ const Page = () => {
             </button>
 
             {oauthError !== '' && (
-                <div className="mx-4 flex flex-col items-center justify-center text-sm text-red-700">{oauthError}</div>
+                <div role="alert" className="mx-4 flex flex-col items-center justify-center text-sm text-red-700">
+                    {oauthError}
+                </div>
             )}
 
             <div className="flex flex-row items-center justify-evenly">
@@ -353,14 +357,16 @@ const Page = () => {
                 </button>
 
                 {credentialsErrors !== '' && credentialsErrors !== 'Email is not verified.' && (
-                    <div className="flex flex-col items-center justify-center text-sm text-red-700">
+                    <div role="alert" className="flex flex-col items-center justify-center text-sm text-red-700">
                         {credentialsErrors}
                     </div>
                 )}
 
                 {credentialsErrors === 'Email is not verified.' && (
                     <div className="flex flex-col items-center justify-center text-sm">
-                        <div className="text-red-700">{credentialsErrors}</div>
+                        <div role="alert" className="text-red-700">
+                            {credentialsErrors}
+                        </div>
                         <Link
                             href={`/verify-email/request${credentialsEmail ? '?email=' + encodeURIComponent(credentialsEmail) : linkEmail ? '?email=' + encodeURIComponent(linkEmail) : ''}`}
                             className="text-blue-700 underline hover:underline sm:no-underline"
@@ -424,6 +430,7 @@ const Page = () => {
 
                 {linkOutput !== '' && (
                     <div
+                        role="alert"
                         className={`mt-1 flex flex-col items-center justify-center text-sm ${linkOutputColor === 'red' ? 'text-red-700' : linkOutputColor === 'green' ? 'text-green-800' : 'text-black'}`}
                     >
                         {linkOutput}
