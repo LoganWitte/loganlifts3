@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { checkEmail } from '@/lib/credentialChecks';
 import { loginWithMagicLink } from '@/lib/loginWithMagicLink';
 import { safeSignIn } from '@/lib/safeSignIn';
+import { getSignInError } from '@/lib/signInErrors';
 import { getSignInRedirect, withSignInRedirect } from '@/lib/signInRedirect';
 import { useSearchParams } from 'next/navigation';
 
@@ -26,6 +27,18 @@ const Page = () => {
             router.replace(redirect);
         }
     }, [router, status, redirect]);
+
+    // Error from a failed sign-in which returned to this page (e.g. an expired email link).
+    // It's then removed from the URL, as 'signIn' would otherwise mistake it for an error from the next attempt.
+    const [signInError, setSignInError] = useState(getSignInError(searchParams));
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (!params.has('error')) return;
+        params.delete('error');
+        params.delete('code');
+        const query = params.toString();
+        window.history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : ''));
+    }, []);
 
     // Form inputs
     const paramEmail = searchParams.get('email');
@@ -56,6 +69,7 @@ const Page = () => {
         setFormLoading1(true);
 
         // Clears output fields
+        setSignInError('');
         setCredentialsErrors('');
         setCredentialsEmailHighlighted(false);
         setPasswordHighlighted(false);
@@ -133,6 +147,7 @@ const Page = () => {
         setFormLoading2(true);
 
         // Clears output fields
+        setSignInError('');
         setLinkOutput('');
         setLinkOutputColor('black');
         setLinkEmailHighlighted(false);
@@ -179,6 +194,7 @@ const Page = () => {
 
         setFormLoading3(true);
 
+        setSignInError('');
         setOauthError('');
         const attempt = await safeSignIn(() => signIn('google'));
         if (!attempt.ok) setOauthError(attempt.error);
@@ -193,6 +209,7 @@ const Page = () => {
 
         setFormLoading4(true);
 
+        setSignInError('');
         setOauthError('');
         const attempt = await safeSignIn(() => signIn('github'));
         if (!attempt.ok) setOauthError(attempt.error);
@@ -233,6 +250,11 @@ const Page = () => {
     return (
         <div className="flex w-full flex-col border-b border-black bg-slate-200 p-4 text-black sm:m-4 sm:w-auto sm:min-w-144 sm:border-t sm:border-r sm:border-l md:min-w-160">
             <h1 className="mb-2 flex flex-row justify-center text-2xl font-semibold">Sign in to LoganLifts</h1>
+
+            {/* 'w-0 min-w-full' fills the page's width without widening it */}
+            {signInError !== '' && (
+                <div className="mb-1 w-0 min-w-full px-4 text-center text-red-700">{signInError}</div>
+            )}
 
             <button
                 className={`mx-4 my-2 flex flex-row items-center justify-center rounded-md border-2 border-black p-2 text-lg font-medium text-black ${formLoading3 ? 'bg-[oklch(58.75%_0.1603_148.5)] hover:cursor-wait' : 'bg-[oklch(64.75%_0.1603_148.5)] hover:cursor-pointer hover:bg-[oklch(58.75%_0.1603_148.5)]'}`}

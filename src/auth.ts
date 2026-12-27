@@ -93,6 +93,8 @@ const config = {
     adapter,
     session: { strategy: 'jwt' },
     trustHost: true,
+    // Failed sign-ins return to '/login' with an 'error' search param (e.g. an expired email link)
+    pages: { signIn: '/login', error: '/login' },
     providers: [
         Google({ allowDangerousEmailAccountLinking: true }),
         GitHub({ allowDangerousEmailAccountLinking: true }),
