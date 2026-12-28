@@ -3,7 +3,8 @@ import { Resend } from 'resend';
 import { NextResponse } from 'next/server';
 import { readJsonBody, toStringValue } from '@/lib/requestBody';
 import crypto from 'crypto';
-import { RESEND_COOLDOWN_MS } from '@/lib/constants';
+import { RESEND_COOLDOWN_MS, TOO_MANY_EMAILS_ERROR } from '@/lib/constants';
+import { countEmail } from '@/lib/emailLimitServer';
 import { findUserByEmail } from '@/lib/accountServer';
 import { checkEmail } from '@/lib/credentialChecks';
 
@@ -16,6 +17,11 @@ export async function POST(req: Request) {
     if (!checkEmail(email).status) {
         // Does not reveal whether email address exists
         return NextResponse.json({ ok: true });
+    }
+
+    // Counted for every email address, so the limit doesn't reveal which ones have an account
+    if (!(await countEmail(req))) {
+        return NextResponse.json({ error: TOO_MANY_EMAILS_ERROR }, { status: 429 });
     }
 
     const user = await findUserByEmail(email);

@@ -3,13 +3,19 @@ import { Resend } from 'resend';
 import { NextResponse } from 'next/server';
 import { readJsonBody, toStringValue } from '@/lib/requestBody';
 import crypto from 'crypto';
-import { RESEND_COOLDOWN_MS } from '@/lib/constants';
+import { RESEND_COOLDOWN_MS, TOO_MANY_EMAILS_ERROR } from '@/lib/constants';
+import { countEmail } from '@/lib/emailLimitServer';
 import { findUserByEmail } from '@/lib/accountServer';
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY);
 
 export async function POST(req: Request) {
     const email = toStringValue((await readJsonBody(req)).email);
+
+    // Counted for every email address, so the limit doesn't reveal which ones have an account
+    if (!(await countEmail(req))) {
+        return NextResponse.json({ error: TOO_MANY_EMAILS_ERROR }, { status: 429 });
+    }
 
     const user = await findUserByEmail(email);
     if (!user) {

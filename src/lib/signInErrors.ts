@@ -4,6 +4,8 @@ const SIGN_IN_ERRORS: Record<string, string> = {
     Verification: 'This sign-in link has expired or was already used. Request a new one below.',
     OAuthCallbackError:
         "Sign-in with Google or GitHub was cancelled or didn't finish. Try again, or use another option.",
+    UnverifiedEmail:
+        "Your Google or GitHub account doesn't have a verified email address. Verify it there first, or use another option.",
     CredentialsSignin: 'Invalid email or password.',
 };
 

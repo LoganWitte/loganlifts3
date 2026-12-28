@@ -8,6 +8,9 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 100;
 export const PASSWORD_ATTEMPTS_WINDOW_MINUTES = 15; // See lib/passwordAttemptsServer.ts
 export const TOO_MANY_PASSWORDS_ERROR = `Too many wrong passwords. Try again in ${PASSWORD_ATTEMPTS_WINDOW_MINUTES} minutes.`;
+// See lib/emailLimitServer.ts
+export const TOO_MANY_EMAILS_ERROR = 'Too many emails have been requested from your network. Try again later.';
+
 export const RESEND_COOLDOWN_MS = 60 * 1000; // 1m / 60s
 export const MIN_EXERCISE_NAME_LENGTH = 1;
 export const MAX_EXERCISE_NAME_LENGTH = 100;

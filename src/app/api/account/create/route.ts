@@ -6,6 +6,8 @@ import { NextResponse } from 'next/server';
 import { readJsonBody, toStringValue } from '@/lib/requestBody';
 import { checkUsername, checkEmail, checkPassword, normalizeEmail } from '@/lib/credentialChecks';
 import { isUniqueError } from '@/lib/accountServer';
+import { TOO_MANY_EMAILS_ERROR } from '@/lib/constants';
+import { countEmail } from '@/lib/emailLimitServer';
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY);
 
@@ -77,6 +79,11 @@ export async function POST(req: Request) {
             { error: 'An account with this name already exists. Please use another name instead.' },
             { status: 409 },
         );
+    }
+
+    // Only counted once the account is about to be created, so choosing a taken username doesn't use up the limit
+    if (!(await countEmail(req))) {
+        return NextResponse.json({ error: TOO_MANY_EMAILS_ERROR }, { status: 429 });
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);

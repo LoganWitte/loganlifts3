@@ -133,7 +133,8 @@ model MagicLinkRateLimit {
   lastSentAt DateTime
 }
 
-// Counts recent wrong passwords, to limit guessing (see lib/passwordAttemptsServer.ts). Expired rows are deleted automatically.
+// Counts recent wrong passwords, to limit guessing (see lib/passwordAttemptsServer.ts), and emails sent (see
+// lib/emailLimitServer.ts). Expired rows are deleted automatically.
 model PasswordAttempts {
   key       String   @id // Hash of an email address and / or IP address, so neither is stored
   count     Int

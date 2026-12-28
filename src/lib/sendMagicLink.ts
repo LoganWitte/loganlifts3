@@ -2,16 +2,20 @@
 // Resend for sending customized "magic link" emails instead of the default ones.
 
 import type { EmailProviderSendVerificationRequestParams } from 'next-auth/providers/email';
-import { RESEND_COOLDOWN_MS } from '@/lib/constants';
+import { RESEND_COOLDOWN_MS, TOO_MANY_EMAILS_ERROR } from '@/lib/constants';
+import { countEmail } from '@/lib/emailLimitServer';
 import { prisma } from '@/lib/prisma';
 
 type AuthTheme = EmailProviderSendVerificationRequestParams['theme'];
 
 export async function sendVerificationRequestCustom(params: EmailProviderSendVerificationRequestParams) {
-    const { identifier, provider, url, theme } = params;
+    const { identifier, provider, url, theme, request } = params;
     const to = identifier.trim().toLowerCase();
     const now = new Date();
     const cooldownCutoff = new Date(now.getTime() - RESEND_COOLDOWN_MS);
+
+    // Usually caught earlier by '/api/auth/magic-link-status', which displays the reason
+    if (!(await countEmail(request))) throw new Error(TOO_MANY_EMAILS_ERROR);
 
     const claimed = await prisma.$executeRaw`
     INSERT INTO "MagicLinkRateLimit" ("identifier", "lastSentAt")

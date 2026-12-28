@@ -1,5 +1,5 @@
 import NextAuth, { CredentialsSignin, type NextAuthConfig, type Session } from 'next-auth';
-import Google from 'next-auth/providers/google';
+import Google, { type GoogleProfile } from 'next-auth/providers/google';
 import GitHub from 'next-auth/providers/github';
 import Credentials from 'next-auth/providers/credentials';
 import Resend from 'next-auth/providers/resend';
@@ -13,6 +13,7 @@ import { MAX_USERNAME_LENGTH } from './lib/constants';
 import { findUserByEmail, isUniqueError } from './lib/accountServer';
 import { countPasswordAttempt, forgetPasswordAttempt } from './lib/passwordAttemptsServer';
 import { uploadProfilePhoto } from './lib/profilePhotoServer';
+import { getGitHubProfile } from './lib/verifiedEmail';
 
 class EmailNotVerifiedError extends CredentialsSignin {
     code = 'email_not_verified';
@@ -101,8 +102,23 @@ const config = {
     // Failed sign-ins return to '/login' with an 'error' search param (e.g. an expired email link)
     pages: { signIn: '/login', error: '/login' },
     providers: [
-        Google({ allowDangerousEmailAccountLinking: true }),
-        GitHub({ allowDangerousEmailAccountLinking: true }),
+        // Linking by email address is safe here, as only verified ones are used (see lib/verifiedEmail.ts)
+        Google({
+            allowDangerousEmailAccountLinking: true,
+            profile: (profile: GoogleProfile) => ({
+                id: profile.sub,
+                name: profile.name,
+                email: profile.email_verified ? profile.email : null,
+                image: profile.picture,
+            }),
+        }),
+        GitHub({
+            allowDangerousEmailAccountLinking: true,
+            userinfo: {
+                url: 'https://api.github.com/user',
+                request: ({ tokens }: { tokens: { access_token?: string } }) => getGitHubProfile(tokens.access_token),
+            },
+        }),
         Resend({
             from: process.env.NEXT_PUBLIC_EMAIL_FROM,
             sendVerificationRequest: sendVerificationRequestCustom,
@@ -142,6 +158,10 @@ const config = {
         async signIn({ user, account, email }) {
             // Also called when a magic link is requested, before the user has proven they own the email address
             if (email?.verificationRequest) return true;
+
+            // No verified email address (see lib/verifiedEmail.ts). Accounts which are already linked aren't affected, as
+            // 'user' is then the existing user.
+            if (!user.email) return '/login?error=UnverifiedEmail';
 
             const provesEmail =
                 account?.provider === 'google' || account?.provider === 'github' || account?.provider === 'resend';
