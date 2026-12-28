@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { getOneRepMax } from '@/lib/formulas';
+import { getOneRepMax, kgsToPounds } from '@/lib/formulas';
 import type { Exercise, Lift } from '@/lib/models';
 import { useExerciseContext } from '@/app/components/contextProviders/ExerciseProvider';
 import { useLiftContext } from '@/app/components/contextProviders/LiftProvider';
@@ -27,6 +27,7 @@ import {
 
 // Defaults when the URL has no 'weight' / 'reps' params, matching '/calculator'
 const DEFAULT_WEIGHT_LBS = 100;
+const DEFAULT_WEIGHT_KGS = 50; // Used instead when kilograms are displayed
 const DEFAULT_ADDED_WEIGHT_LBS = 0;
 const DEFAULT_REPS = 5;
 
@@ -67,6 +68,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     // For bodyweight exercises, 'weight' fills added weight instead.
     // Like '/calculator', an absent param uses the default, while a present but empty param stays empty.
     const [urlDefaults] = useState(() => {
+        const defaultWeight = useKgs ? kgsToPounds(DEFAULT_WEIGHT_KGS) : DEFAULT_WEIGHT_LBS;
         function parseInitial(paramName: string, parse: (raw: string) => number, fallback: number): number | undefined {
             if (!searchParams.has(paramName)) return fallback;
             const raw = searchParams.get(paramName) ?? '';
@@ -75,7 +77,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
             return !isNaN(value) && value >= 0 ? value : fallback;
         }
         return {
-            weight: parseInitial('weight', parseFloat, traditional ? DEFAULT_WEIGHT_LBS : DEFAULT_ADDED_WEIGHT_LBS),
+            weight: parseInitial('weight', parseFloat, traditional ? defaultWeight : DEFAULT_ADDED_WEIGHT_LBS),
             reps: parseInitial('reps', parseInt, DEFAULT_REPS),
         };
     });
@@ -138,6 +140,14 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
 
     // Rep table 1RM set by the user (pounds). null uses the previous best, or the current set if there is none.
     const [tableOneRepMax, setTableOneRepMax] = useState<number | null>(null);
+    const [tableLift, setTableLift] = useState<Lift | null>(null); // The lift it was chosen from, or null if typed
+    const [tableExpanded, setTableExpanded] = useState(true);
+    const tableRef = useRef<HTMLDivElement>(null);
+
+    function handleTableOneRepMaxChange(oneRepMax: number | null) {
+        setTableOneRepMax(oneRepMax);
+        setTableLift(null);
+    }
 
     async function handleLogged(lift: Lift, bodyWeightUpdated: boolean) {
         upsertLift(exercise.id, lift);
@@ -158,7 +168,14 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     );
     const handleLiftDeleted = useCallback((id: string) => removeLift(exercise.id, id), [exercise.id, removeLift]);
     const handleLiftsRetry = useCallback(() => refreshLifts(exercise.id), [exercise.id, refreshLifts]);
-    const handleUseInTable = useCallback((lift: Lift) => setTableOneRepMax(lift.oneRepMax), []);
+    const handleUseInTable = useCallback((lift: Lift) => {
+        setTableOneRepMax(lift.oneRepMax);
+        setTableLift(lift);
+        setTableExpanded(true);
+        // The table is above the lifts, so it's often off the screen. Focused so keyboard users continue from there too.
+        tableRef.current?.focus({ preventScroll: true });
+        tableRef.current?.scrollIntoView({ block: 'start' });
+    }, []);
 
     return (
         <div className={PANEL_CLASS}>
@@ -237,7 +254,11 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                 autoOneRepMax={bestLift?.oneRepMax ?? currentOneRepMax}
                 autoSourceLabel={bestLift !== undefined ? 'your previous best' : 'the set above'}
                 overrideOneRepMax={tableOneRepMax}
-                setOverrideOneRepMax={setTableOneRepMax}
+                setOverrideOneRepMax={handleTableOneRepMaxChange}
+                overrideLift={tableLift}
+                expanded={tableExpanded}
+                setExpanded={setTableExpanded}
+                ref={tableRef}
                 useKgs={useKgs}
                 weightCoefficient={weightCoefficient}
                 bodyWeight={logValues.bodyWeight ?? accountBodyWeight ?? undefined}

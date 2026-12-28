@@ -19,20 +19,29 @@ const FORMULA_OPTIONS: allowedFormula[] = ['Recommended', 'Brzycki', 'Epley', 'L
 // Reads the URL via useSearchParams (needed to persist weight & reps across refreshes/
 // navigation), so it's wrapped in Suspense below.
 const CalculatorContent = () => {
-    const { status } = useSession();
+    const { data, status } = useSession();
 
     const searchParams = useSearchParams();
     const pathname = usePathname();
 
+    // Displayed unit, shared across pages & initialized from the user's preference ('UnitProvider')
+    const { useKgs, setUseKgs } = useUnitContext();
+
     // Default values
     // 'defaultWeightLbs' is the canonical (always-pounds) default; see 'weightLbs' below for why weight is
     // stored this way rather than as whatever unit is currently displayed.
-    const defaultWeightLbs = 100;
+    // A round number in the unit displayed when the page opens, or in the user's preferred unit once their session loads.
+    // Changing the unit afterwards converts it, like any other weight.
+    const [defaultInKgs, setDefaultInKgs] = useState(useKgs);
+    const [sessionLoaded, setSessionLoaded] = useState(status !== 'loading');
+    if (!sessionLoaded && status !== 'loading') {
+        setSessionLoaded(true);
+        setDefaultInKgs(data?.user?.prefersKgs === true);
+    }
+    const defaultWeightLbs = defaultInKgs ? kgsToPounds(50) : 100;
     const defaultReps = 5;
     const defaultFormula: allowedFormula = 'Recommended';
 
-    // Displayed unit, shared across pages & initialized from the user's preference ('UnitProvider')
-    const { useKgs, setUseKgs } = useUnitContext();
     // Weight is stored internally as a single full-precision pounds value, independent of the displayed unit.
     // Toggling units only flips 'useKgs' and never touches this value, so converting back and forth repeatedly
     // can't compound rounding error the way converting-then-storing-then-reconverting would.
@@ -42,12 +51,12 @@ const CalculatorContent = () => {
     // A param that's simply absent (first-ever visit) falls back to the default; a param that's present but
     // empty (the field was explicitly cleared) stays undefined instead, so a cleared field survives a
     // refresh as cleared rather than silently repopulating with the default.
-    function parseInitial(
+    function parseInitial<T extends number | null>(
         paramName: string,
         isValid: (n: number) => boolean,
         parse: (raw: string) => number,
-        fallback: number,
-    ): number | undefined {
+        fallback: T,
+    ): number | T | undefined {
         if (!searchParams.has(paramName)) return fallback;
         const raw = searchParams.get(paramName) ?? '';
         if (raw === '') return undefined;
@@ -55,9 +64,11 @@ const CalculatorContent = () => {
         return isValid(value) ? value : fallback;
     }
 
-    const [weightLbs, setWeightLbs] = useState<number | undefined>(
-        parseInitial('weight', (n) => !isNaN(n) && n >= 0, parseFloat, defaultWeightLbs),
+    // null until the user enters a weight (or there's one in the URL), which uses the default
+    const [enteredWeightLbs, setWeightLbs] = useState<number | undefined | null>(
+        parseInitial('weight', (n) => !isNaN(n) && n >= 0, parseFloat, null),
     );
+    const weightLbs = enteredWeightLbs === null ? defaultWeightLbs : enteredWeightLbs;
     const [reps, setReps] = useState<number | undefined>(
         parseInitial('reps', (n) => !isNaN(n) && n >= 0, parseInt, defaultReps),
     );
@@ -140,9 +151,13 @@ const CalculatorContent = () => {
     }
 
     const oneRepMax = useMemo(() => {
-        if (displayWeight === undefined || reps === undefined) return undefined;
+        if (!displayWeight || !reps) return undefined; // Empty or 0
         return getOneRepMax(displayWeight, reps, formula);
     }, [displayWeight, reps, formula]);
+
+    // Brzycki can't be used for 37 or more reps, even though the set itself can be logged (lifts always use "Recommended")
+    const canLog = !!displayWeight && !!reps;
+    const brzyckiUnavailable = canLog && oneRepMax === undefined;
 
     const equivalents = useMemo(() => {
         if (
@@ -155,17 +170,17 @@ const CalculatorContent = () => {
             return [];
         return Array.from({ length: upperLimit - lowerLimit + 1 }, (_, i) => {
             const currentReps = i + lowerLimit;
-            return getWeight(oneRepMax, currentReps, formula);
-        });
+            return { reps: currentReps, weight: getWeight(oneRepMax, currentReps, formula) };
+        }).filter((equivalent): equivalent is { reps: number; weight: number } => equivalent.weight !== undefined);
     }, [oneRepMax, lowerLimit, upperLimit, formula]);
 
     function handleLowerLimitChange(e: React.ChangeEvent<HTMLInputElement>) {
         const value = parseInt(e.target.value);
-        setLowerLimit(isNaN(value) || value < 0 ? undefined : Math.min(value, MAX_TABLE_REPS));
+        setLowerLimit(isNaN(value) || value < 1 ? undefined : Math.min(value, MAX_TABLE_REPS));
     }
     function handleUpperLimitChange(e: React.ChangeEvent<HTMLInputElement>) {
         const value = parseInt(e.target.value);
-        setUpperLimit(isNaN(value) || value < 0 ? undefined : Math.min(value, MAX_TABLE_REPS));
+        setUpperLimit(isNaN(value) || value < 1 ? undefined : Math.min(value, MAX_TABLE_REPS));
     }
 
     // Shared styles, matching inputs & cards elsewhere in this project (e.g. '/exercises')
@@ -263,12 +278,17 @@ const CalculatorContent = () => {
                     <div className="mb-3 text-3xl font-bold sm:text-4xl">
                         {oneRepMax !== undefined ? `${oneRepMax.toFixed(2)}${unit}` : 'N/A'}
                     </div>
+                    {brzyckiUnavailable && (
+                        <div className="-mt-2 mb-3 text-sm text-stone-600">
+                            Brzycki can&apos;t be used for 37 or more reps. Choose another formula for an estimate.
+                        </div>
+                    )}
 
                     {status === 'loading' ? (
                         <div className="flex flex-row items-center justify-center rounded-md border-2 border-black bg-[oklch(63.5%_0.213_47.604)] p-2 px-6 font-medium text-black hover:cursor-wait sm:text-lg">
                             Loading...
                         </div>
-                    ) : oneRepMax === undefined ? (
+                    ) : !canLog ? (
                         <div className="flex flex-row items-center justify-center rounded-md border-2 border-black bg-stone-300 p-2 px-6 font-medium text-stone-600 hover:cursor-not-allowed sm:text-lg">
                             <BicepsFlexed className="mr-2" />
                             Enter weight &amp; reps to log
@@ -354,25 +374,25 @@ const CalculatorContent = () => {
                                 </div>
                                 {equivalents.length === 0 ? (
                                     <div className="py-2 text-sm text-stone-600">
-                                        Enter weight, reps &amp; a valid rep range.
+                                        {brzyckiUnavailable ||
+                                        (formula === 'Brzycki' && lowerLimit !== undefined && lowerLimit >= 37)
+                                            ? "Brzycki can't be used for 37 or more reps."
+                                            : 'Enter weight, reps & a valid rep range.'}
                                     </div>
                                 ) : (
-                                    equivalents
-                                        .filter((equivalent): equivalent is number => equivalent !== undefined)
-                                        .map((equivalent, index) => {
-                                            const rowReps = index + (lowerLimit ?? 0);
-                                            return (
-                                                <div
-                                                    key={index}
-                                                    className={`flex flex-row border-b border-black last:border-b-0 ${rowReps === reps ? 'bg-orange-100 font-semibold' : ''}`}
-                                                >
-                                                    <div className="w-1/2 border-r border-black py-0.5 text-center">
-                                                        {rowReps}
-                                                    </div>
-                                                    <div className="w-1/2 py-0.5 text-center">{`${equivalent.toFixed(2)}${unit}`}</div>
+                                    equivalents.map((equivalent) => {
+                                        return (
+                                            <div
+                                                key={equivalent.reps}
+                                                className={`flex flex-row border-b border-black last:border-b-0 ${equivalent.reps === reps ? 'bg-orange-100 font-semibold' : ''}`}
+                                            >
+                                                <div className="w-1/2 border-r border-black py-0.5 text-center">
+                                                    {equivalent.reps}
                                                 </div>
-                                            );
-                                        })
+                                                <div className="w-1/2 py-0.5 text-center">{`${equivalent.weight.toFixed(2)}${unit}`}</div>
+                                            </div>
+                                        );
+                                    })
                                 )}
                             </div>
                         </>

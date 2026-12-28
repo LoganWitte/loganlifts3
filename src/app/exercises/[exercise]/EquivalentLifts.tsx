@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import Link from 'next/link';
 import { ArrowDown, CircleQuestionMark, MoveHorizontal, RotateCcw } from 'lucide-react';
 import { MAX_TABLE_REPS } from '@/lib/constants';
 import { allowedFormula, getWeight, kgsToPounds } from '@/lib/formulas';
+import type { Lift } from '@/lib/models';
 import { formatWeight, toDisplayWeight } from './liftDisplay';
 
 // Must mirror 'allowedFormula' from 'lib/formulas.ts', matching '/calculator'
@@ -17,6 +18,11 @@ interface EquivalentLiftsProps {
     // 1RM (pounds) set by the user (typed, or chosen from a previous lift). null uses 'autoOneRepMax'.
     overrideOneRepMax: number | null;
     setOverrideOneRepMax: (oneRepMax: number | null) => void;
+    overrideLift: Lift | null; // The previous lift 'overrideOneRepMax' was chosen from, or null if typed
+    // Controlled by the parent, as choosing a lift opens the table & scrolls to it ('ref')
+    expanded: boolean;
+    setExpanded: (expanded: boolean) => void;
+    ref: Ref<HTMLDivElement>;
     useKgs: boolean;
     weightCoefficient: number | null;
     // Body weight (pounds) used for the added weight column (weighted bodyweight exercises)
@@ -31,12 +37,15 @@ const EquivalentLifts = ({
     autoSourceLabel,
     overrideOneRepMax,
     setOverrideOneRepMax,
+    overrideLift,
+    expanded,
+    setExpanded,
+    ref,
     useKgs,
     weightCoefficient,
     bodyWeight,
 }: EquivalentLiftsProps) => {
     const [formula, setFormula] = useState<allowedFormula>('Recommended');
-    const [expanded, setExpanded] = useState(true);
     const [lowerLimit, setLowerLimit] = useState<number | undefined>(1);
     const [upperLimit, setUpperLimit] = useState<number | undefined>(20);
 
@@ -69,19 +78,20 @@ const EquivalentLifts = ({
             lowerLimit >= upperLimit
         )
             return [];
+        // Brzycki can't be used for 37 or more reps, so those are left out
         return Array.from({ length: upperLimit - lowerLimit + 1 }, (_, i) => {
             const currentReps = i + lowerLimit;
             return { reps: currentReps, weight: getWeight(oneRepMax, currentReps, formula) };
-        });
+        }).filter((equivalent): equivalent is { reps: number; weight: number } => equivalent.weight !== undefined);
     }, [oneRepMax, lowerLimit, upperLimit, formula]);
 
     function handleLowerLimitChange(e: React.ChangeEvent<HTMLInputElement>) {
         const value = parseInt(e.target.value);
-        setLowerLimit(isNaN(value) || value < 0 ? undefined : Math.min(value, MAX_TABLE_REPS));
+        setLowerLimit(isNaN(value) || value < 1 ? undefined : Math.min(value, MAX_TABLE_REPS));
     }
     function handleUpperLimitChange(e: React.ChangeEvent<HTMLInputElement>) {
         const value = parseInt(e.target.value);
-        setUpperLimit(isNaN(value) || value < 0 ? undefined : Math.min(value, MAX_TABLE_REPS));
+        setUpperLimit(isNaN(value) || value < 1 ? undefined : Math.min(value, MAX_TABLE_REPS));
     }
 
     // Added weight needed for an equivalent weight: (weight - bodyWeight) * k. "—" if body weight alone is enough.
@@ -96,7 +106,7 @@ const EquivalentLifts = ({
     const inputClass = 'p-1 rounded-md border-2 border-black bg-white';
 
     return (
-        <div className="mt-3 mb-2 w-full px-4">
+        <div ref={ref} tabIndex={-1} className="mt-3 mb-2 w-full scroll-mt-4 px-4 outline-none">
             <div className="flex w-full flex-col items-center rounded-md border-2 border-black bg-white p-3">
                 <h2>
                     <button
@@ -158,7 +168,11 @@ const EquivalentLifts = ({
                                     )}
                                 </div>
                                 <div className="text-xs text-stone-600">
-                                    {overrideOneRepMax !== null ? 'Custom 1RM.' : `From ${autoSourceLabel}.`}
+                                    {overrideLift !== null
+                                        ? `From your ${formatWeight(overrideLift.weight, useKgs)} × ${overrideLift.reps} lift.`
+                                        : overrideOneRepMax !== null
+                                          ? 'Custom 1RM.'
+                                          : `From ${autoSourceLabel}.`}
                                 </div>
                             </div>
 
@@ -241,34 +255,31 @@ const EquivalentLifts = ({
                             </div>
                             {equivalents.length === 0 ? (
                                 <div className="py-2 text-center text-sm text-stone-600">
-                                    Enter a 1RM & a valid rep range.
+                                    {formula === 'Brzycki' && lowerLimit !== undefined && lowerLimit >= 37
+                                        ? "Brzycki can't be used for 37 or more reps."
+                                        : 'Enter a 1RM & a valid rep range.'}
                                 </div>
                             ) : (
-                                equivalents
-                                    .filter(
-                                        (equivalent): equivalent is { reps: number; weight: number } =>
-                                            equivalent.weight !== undefined,
-                                    )
-                                    .map((equivalent) => (
-                                        <div
-                                            key={equivalent.reps}
-                                            className="flex flex-row border-b border-black last:border-b-0"
-                                        >
-                                            <div className={`${columnWidth} border-r border-black py-0.5 text-center`}>
-                                                {equivalent.reps}
-                                            </div>
-                                            <div
-                                                className={`${columnWidth} py-0.5 text-center ${showAddedWeight ? 'border-r border-black' : ''}`}
-                                            >
-                                                {formatWeight(equivalent.weight, useKgs)}
-                                            </div>
-                                            {showAddedWeight && (
-                                                <div className={`${columnWidth} py-0.5 text-center`}>
-                                                    {formatAddedWeight(equivalent.weight)}
-                                                </div>
-                                            )}
+                                equivalents.map((equivalent) => (
+                                    <div
+                                        key={equivalent.reps}
+                                        className="flex flex-row border-b border-black last:border-b-0"
+                                    >
+                                        <div className={`${columnWidth} border-r border-black py-0.5 text-center`}>
+                                            {equivalent.reps}
                                         </div>
-                                    ))
+                                        <div
+                                            className={`${columnWidth} py-0.5 text-center ${showAddedWeight ? 'border-r border-black' : ''}`}
+                                        >
+                                            {formatWeight(equivalent.weight, useKgs)}
+                                        </div>
+                                        {showAddedWeight && (
+                                            <div className={`${columnWidth} py-0.5 text-center`}>
+                                                {formatAddedWeight(equivalent.weight)}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))
                             )}
                         </div>
                     </>

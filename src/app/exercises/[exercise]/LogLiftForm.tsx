@@ -75,8 +75,8 @@ const LogLiftForm = ({
 
         // Checks validity of input fields, then the calculated weight
         const fields = toLiftFields(values, weightCoefficient);
-        const fieldsCheck = checkLiftFields(fields, weightCoefficient);
-        const weightCheck = checkCalculatedWeight(effectiveWeight, weightCoefficient);
+        const fieldsCheck = checkLiftFields(fields, weightCoefficient, useKgs);
+        const weightCheck = checkCalculatedWeight(effectiveWeight, weightCoefficient, useKgs);
 
         // Highlights invalid input fields & displays their errors
         if (!fieldsCheck.status || !weightCheck.status) {

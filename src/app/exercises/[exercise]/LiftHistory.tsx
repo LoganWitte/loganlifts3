@@ -108,10 +108,11 @@ const LiftRow = ({
 
         // Checks validity of input fields, then the calculated weight
         const fields = toLiftFields(values, weightCoefficient);
-        const fieldsCheck = checkLiftFields(fields, weightCoefficient);
+        const fieldsCheck = checkLiftFields(fields, weightCoefficient, useKgs);
         const weightCheck = checkCalculatedWeight(
             getFormEffectiveWeight(values, weightCoefficient, accountBodyWeight),
             weightCoefficient,
+            useKgs,
         );
 
         if (!fieldsCheck.status || !weightCheck.status) {

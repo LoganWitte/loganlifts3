@@ -39,6 +39,12 @@ export function roundWeight(weight: number): number {
     return Math.round(weight * 100) / 100;
 }
 
+// A maximum weight (pounds) for error messages, in the displayed unit. Rounded down in kilograms, so the displayed weight
+// is always allowed.
+function formatMaxWeight(pounds: number, useKgs: boolean): string {
+    return useKgs ? `${Math.floor(pounds * 0.45359237 * 100) / 100} kg` : `${pounds} lbs`;
+}
+
 // Whether a value is omitted (null / undefined)
 function isEmpty(value: unknown): boolean {
     return value === null || value === undefined;
@@ -50,7 +56,7 @@ function isPositiveNumberUpTo(value: unknown, max: number): boolean {
 }
 
 // Weight is only entered for traditional exercises, where it is required
-export function checkLiftWeight(weight: unknown, weightCoefficient: number | null): CheckResult {
+export function checkLiftWeight(weight: unknown, weightCoefficient: number | null, useKgs = false): CheckResult {
     if (weightCoefficient !== null) {
         return { status: true, errors: [] };
     }
@@ -58,7 +64,10 @@ export function checkLiftWeight(weight: unknown, weightCoefficient: number | nul
         return { status: false, errors: ['Weight is required.'] };
     }
     if (!isPositiveNumberUpTo(weight, MAX_LIFT_WEIGHT)) {
-        return { status: false, errors: [`Weight must be a positive number up to ${MAX_LIFT_WEIGHT} lbs.`] };
+        return {
+            status: false,
+            errors: [`Weight must be a positive number up to ${formatMaxWeight(MAX_LIFT_WEIGHT, useKgs)}.`],
+        };
     }
     return { status: true, errors: [] };
 }
@@ -71,21 +80,27 @@ export function checkLiftReps(reps: unknown): CheckResult {
 }
 
 // Body weight is optional for all exercises
-export function checkLiftBodyWeight(bodyWeight: unknown): CheckResult {
+export function checkLiftBodyWeight(bodyWeight: unknown, useKgs = false): CheckResult {
     if (isEmpty(bodyWeight)) {
         return { status: true, errors: [] };
     }
     if (!isPositiveNumberUpTo(bodyWeight, MAX_BODY_WEIGHT)) {
         return {
             status: false,
-            errors: [`Body weight must be empty or a positive number up to ${MAX_BODY_WEIGHT} lbs.`],
+            errors: [
+                `Body weight must be empty or a positive number up to ${formatMaxWeight(MAX_BODY_WEIGHT, useKgs)}.`,
+            ],
         };
     }
     return { status: true, errors: [] };
 }
 
 // Added weight is optional, and only allowed for bodyweight exercises. 0 is treated as no added weight.
-export function checkLiftAddedWeight(addedWeight: unknown, weightCoefficient: number | null): CheckResult {
+export function checkLiftAddedWeight(
+    addedWeight: unknown,
+    weightCoefficient: number | null,
+    useKgs = false,
+): CheckResult {
     if (isEmpty(addedWeight) || addedWeight === 0) {
         return { status: true, errors: [] };
     }
@@ -95,7 +110,9 @@ export function checkLiftAddedWeight(addedWeight: unknown, weightCoefficient: nu
     if (!isPositiveNumberUpTo(addedWeight, MAX_LIFT_WEIGHT)) {
         return {
             status: false,
-            errors: [`Added weight must be empty or a positive number up to ${MAX_LIFT_WEIGHT} lbs.`],
+            errors: [
+                `Added weight must be empty or a positive number up to ${formatMaxWeight(MAX_LIFT_WEIGHT, useKgs)}.`,
+            ],
         };
     }
     return { status: true, errors: [] };
@@ -120,15 +137,16 @@ export function checkLiftTime(time: unknown): CheckResult {
 }
 
 // Checks all editable lift fields at once. 'errors' is used as 'details' in API error responses,
-// and can be used by forms to display errors under each field.
+// and can be used by forms to display errors under each field. 'useKgs' only affects the unit used in errors.
 export function checkLiftFields(
     input: Record<string, unknown>,
     weightCoefficient: number | null,
+    useKgs = false,
 ): { status: boolean; errors: LiftFieldErrors } {
-    const weight = checkLiftWeight(input.weight, weightCoefficient);
+    const weight = checkLiftWeight(input.weight, weightCoefficient, useKgs);
     const reps = checkLiftReps(input.reps);
-    const bodyWeight = checkLiftBodyWeight(input.bodyWeight);
-    const addedWeight = checkLiftAddedWeight(input.addedWeight, weightCoefficient);
+    const bodyWeight = checkLiftBodyWeight(input.bodyWeight, useKgs);
+    const addedWeight = checkLiftAddedWeight(input.addedWeight, weightCoefficient, useKgs);
     const time = checkLiftTime(input.time);
 
     return {
@@ -200,6 +218,7 @@ export function calculateLiftWeight(
 export function checkCalculatedWeight(
     weight: number | undefined,
     weightCoefficient: number | null,
+    useKgs = false,
 ): { status: boolean; errors: Partial<LiftFieldErrors> } {
     const field = weightCoefficient === null ? 'weight' : 'bodyWeight';
 
@@ -216,7 +235,10 @@ export function checkCalculatedWeight(
         };
     }
     if (weight > MAX_LIFT_WEIGHT) {
-        return { status: false, errors: { [field]: [`Total weight must be at most ${MAX_LIFT_WEIGHT} lbs.`] } };
+        return {
+            status: false,
+            errors: { [field]: [`Total weight must be at most ${formatMaxWeight(MAX_LIFT_WEIGHT, useKgs)}.`] },
+        };
     }
     return { status: true, errors: {} };
 }

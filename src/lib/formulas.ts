@@ -52,8 +52,8 @@ export function getWeight(oneRepMax: number, reps: number, formula: allowedFormu
                 // 100% Brzychi
                 return oneRepMax / (36 / (37 - reps));
             } else if (reps <= 10) {
-                // 50/50 Brzychi/Epley interpolation
-                return (oneRepMax / (36 / (37 - reps)) + oneRepMax / (1 + reps / 30)) / 2;
+                // 50/50 Brzychi/Epley interpolation. The formulas are averaged before dividing, to exactly reverse 'getOneRepMax'
+                return oneRepMax / ((36 / (37 - reps) + (1 + reps / 30)) / 2);
             } else {
                 // 100% Epley
                 return oneRepMax / (1 + reps / 30);
