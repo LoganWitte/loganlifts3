@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { MIN_LIFT_YEAR } from '@/lib/constants';
 import { kgsToPounds } from '@/lib/formulas';
-import { calculateLiftWeight, type LiftFieldErrors } from '@/lib/liftChecks';
+import { calculateLiftWeight, getLiftBodyWeight, type LiftFieldErrors } from '@/lib/liftChecks';
 import type { Lift, LiftFields } from '@/lib/models';
 import FieldErrors from '@/app/components/FieldErrors';
-import { toDisplayWeight } from './liftDisplay';
+import { formatWeight, toDisplayWeight } from './liftDisplay';
 
 // Shared lift inputs (weight or added weight, body weight, reps, date / time), used to log new lifts
 // and to edit previous lifts on '/exercises/[exercise]'.
@@ -66,7 +67,11 @@ export function fromLift(lift: Lift, weightCoefficient: number | null): LiftForm
     return {
         weight: traditional ? lift.weight : undefined,
         addedWeight: traditional ? undefined : (lift.addedWeight ?? 0),
-        bodyWeight: lift.bodyWeight ?? undefined,
+        // Older bodyweight lifts may not have a body weight saved. Without calculable added weight, 'weight' is the body
+        // weight they were calculated from.
+        bodyWeight:
+            lift.bodyWeight ??
+            (!traditional && (weightCoefficient === 0 || lift.addedWeight === null) ? lift.weight : undefined),
         reps: lift.reps,
         time: toDateTimeInputValue(new Date(lift.time)),
         timeEdited: false,
@@ -75,34 +80,26 @@ export function fromLift(lift: Lift, weightCoefficient: number | null): LiftForm
 }
 
 // The weight used for 1RM calculations (pounds), matching how '/api/lifts/*' calculates it.
-// Falls back to the account body weight for bodyweight exercises, like the API.
+// Uses the account body weight for bodyweight exercises if none was entered, like the API.
 export function getFormEffectiveWeight(
     values: LiftFormValues,
     weightCoefficient: number | null,
     accountBodyWeight: number | null,
 ): number | undefined {
-    return calculateLiftWeight(
-        weightCoefficient,
-        {
-            weight: values.weight ?? null,
-            bodyWeight: values.bodyWeight ?? null,
-            addedWeight: values.addedWeight ?? null,
-        },
-        accountBodyWeight,
-    );
+    return calculateLiftWeight(weightCoefficient, {
+        weight: values.weight ?? null,
+        bodyWeight: getLiftBodyWeight(weightCoefficient, values.bodyWeight ?? null, accountBodyWeight),
+        addedWeight: values.addedWeight ?? null,
+    });
 }
 
-// Whether the effective weight only exists because of the account body weight fallback
+// Whether the account body weight is used, as none was entered
 export function usesAccountBodyWeight(
     values: LiftFormValues,
     weightCoefficient: number | null,
     accountBodyWeight: number | null,
 ): boolean {
-    return (
-        weightCoefficient !== null &&
-        accountBodyWeight !== null &&
-        getFormEffectiveWeight(values, weightCoefficient, null) === undefined
-    );
+    return weightCoefficient !== null && accountBodyWeight !== null && values.bodyWeight === undefined;
 }
 
 interface LiftFieldInputsProps {
@@ -112,6 +109,8 @@ interface LiftFieldInputsProps {
     setErrors: (errors: LiftFieldErrors) => void;
     weightCoefficient: number | null;
     useKgs: boolean;
+    // Used for bodyweight exercises if no body weight is entered (pounds)
+    accountBodyWeight: number | null;
     // Changing this re-mounts the (uncontrolled) number inputs with the current values, e.g. after clearing the form
     resetKey: number;
     // Prefix for input ids, so multiple forms can be on the page at once
@@ -127,6 +126,7 @@ const LiftFieldInputs = ({
     setErrors,
     weightCoefficient,
     useKgs,
+    accountBodyWeight,
     resetKey,
     idPrefix,
     onChange,
@@ -174,6 +174,13 @@ const LiftFieldInputs = ({
     }
 
     const displayed = (pounds: number | undefined) => (pounds === undefined ? '' : toDisplayWeight(pounds, useKgs));
+    // What happens if body weight is left empty. It's only optional for bodyweight exercises if the account has one.
+    const bodyWeightPlaceholder = traditional
+        ? 'Optional'
+        : accountBodyWeight !== null
+          ? `${formatWeight(accountBodyWeight, useKgs)} (from account)`
+          : 'Required';
+
     // Matches inputs elsewhere in this project (e.g. '/calculator')
     const inputClass = (hasErrors: boolean) =>
         `w-full p-2 rounded-md border-2 bg-white ${hasErrors ? 'border-red-600 text-red-700' : 'border-black text-black'}`;
@@ -235,7 +242,7 @@ const LiftFieldInputs = ({
                     min="0"
                     step="any"
                     defaultValue={displayed(values.bodyWeight)}
-                    placeholder="Optional"
+                    placeholder={bodyWeightPlaceholder}
                     className={inputClass(errors.bodyWeight.length > 0)}
                     onChange={(e) => handleWeightChange('bodyWeight', e.target.value)}
                     onBlur={handleNumberBlur}
@@ -268,6 +275,7 @@ const LiftFieldInputs = ({
                 <input
                     type="datetime-local"
                     id={`${idPrefix}-time`}
+                    min={`${MIN_LIFT_YEAR}-01-01T00:00`}
                     max={maxTime}
                     value={values.time}
                     onFocus={() => setMaxTime(toDateTimeInputValue(new Date(Date.now() + FUTURE_TIME_TOLERANCE_MS)))}

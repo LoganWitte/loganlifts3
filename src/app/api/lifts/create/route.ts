@@ -6,6 +6,7 @@ import { getNoUserResponse } from '@/lib/accountServer';
 import {
     checkLiftFields,
     normalizeLiftFields,
+    getLiftBodyWeight,
     calculateLiftWeight,
     checkCalculatedWeight,
     calculateLiftOneRepMax,
@@ -52,8 +53,8 @@ export async function POST(req: Request) {
 
     const fields = normalizeLiftFields(body as LiftFields, exercise.weightCoefficient);
 
-    // Falls back to the user's account body weight if the lift's weight can't be calculated otherwise
-    const weight = calculateLiftWeight(exercise.weightCoefficient, fields, user.bodyWeight);
+    const bodyWeight = getLiftBodyWeight(exercise.weightCoefficient, fields.bodyWeight, user.bodyWeight);
+    const weight = calculateLiftWeight(exercise.weightCoefficient, { ...fields, bodyWeight });
     const weightCheck = checkCalculatedWeight(weight, exercise.weightCoefficient);
 
     if (!weightCheck.status) {
@@ -67,7 +68,7 @@ export async function POST(req: Request) {
             weight: weight!,
             reps: fields.reps,
             oneRepMax: calculateLiftOneRepMax(weight!, fields.reps),
-            bodyWeight: fields.bodyWeight,
+            bodyWeight,
             addedWeight: fields.addedWeight,
             time: fields.time,
         },

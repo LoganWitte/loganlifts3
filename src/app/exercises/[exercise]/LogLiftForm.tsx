@@ -142,6 +142,7 @@ const LogLiftForm = ({
                     setErrors={setFieldErrors}
                     weightCoefficient={weightCoefficient}
                     useKgs={useKgs}
+                    accountBodyWeight={accountBodyWeight}
                     resetKey={resetKey}
                     idPrefix="log"
                     onChange={clearOutput}
@@ -167,8 +168,7 @@ const LogLiftForm = ({
                     {usingAccountBodyWeight && accountBodyWeight !== null && (
                         <div className="mt-1 w-0 min-w-full px-4 text-xs text-stone-600">
                             No body weight entered, so your account body weight (
-                            {formatWeight(accountBodyWeight, useKgs)}) is used to calculate this lift. The lift itself
-                            is saved without a body weight.
+                            {formatWeight(accountBodyWeight, useKgs)}) is used and saved with this lift.
                         </div>
                     )}
 

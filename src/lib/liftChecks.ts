@@ -2,7 +2,7 @@
 // Used by the '/api/lifts/*' routes and by lift forms on the frontend.
 // Must not import anything server-only (e.g. Prisma), so it can be used in client components.
 
-import { MAX_BODY_WEIGHT, MAX_LIFT_WEIGHT } from '@/lib/constants';
+import { MAX_BODY_WEIGHT, MAX_LIFT_WEIGHT, MIN_LIFT_YEAR } from '@/lib/constants';
 import { getEquivalentWeight, getOneRepMax } from '@/lib/formulas';
 import type { LiftFields } from '@/lib/models';
 
@@ -101,13 +101,17 @@ export function checkLiftAddedWeight(addedWeight: unknown, weightCoefficient: nu
     return { status: true, errors: [] };
 }
 
-// Time is optional (defaults to now), may be backdated, but can't be in the future
+// Time is optional (defaults to now), may be backdated, but can't be in the future.
+// Very old dates are rejected, as they're from mistyped years (e.g. '26' is the year 26, not 2026).
 export function checkLiftTime(time: unknown): CheckResult {
     if (isEmpty(time)) {
         return { status: true, errors: [] };
     }
     if (typeof time !== 'string' || Number.isNaN(new Date(time).getTime())) {
         return { status: false, errors: ['Invalid date / time.'] };
+    }
+    if (new Date(time).getFullYear() < MIN_LIFT_YEAR) {
+        return { status: false, errors: [`Date / time must be in ${MIN_LIFT_YEAR} or later. Check the year.`] };
     }
     if (new Date(time).getTime() > Date.now() + FUTURE_TIME_TOLERANCE_MS) {
         return { status: false, errors: ["Date / time can't be in the future."] };
@@ -163,26 +167,30 @@ export function normalizeLiftFields(input: LiftFields, weightCoefficient: number
     };
 }
 
+// The body weight saved with a lift, and used to calculate it. If none was entered for a bodyweight exercise, the user's
+// account body weight is used. It's saved with the lift, so the lift doesn't change if the account's body weight does.
+export function getLiftBodyWeight(
+    weightCoefficient: number | null,
+    enteredBodyWeight: number | null,
+    accountBodyWeight: number | null,
+): number | null {
+    return weightCoefficient === null ? enteredBodyWeight : (enteredBodyWeight ?? accountBodyWeight);
+}
+
 // Calculates the weight used for 1RM calculations (stored as the lift's 'weight'):
 // - Traditional: the entered weight.
 // - Bodyweight / weighted bodyweight: 'getEquivalentWeight' (bodyWeight + addedWeight / k).
-//   If this can't be calculated (e.g. no body weight & no calculable added weight), the user's saved
-//   account body weight ('fallbackBodyWeight') is used in place of the lift's body weight.
-//   The lift's own 'bodyWeight' is not changed by this fallback.
+//   'bodyWeight' should come from 'getLiftBodyWeight', which uses the account's if none was entered.
 // Returns undefined if no weight can be calculated. Result must still be checked with 'checkCalculatedWeight'.
 export function calculateLiftWeight(
     weightCoefficient: number | null,
     fields: { weight: number | null; bodyWeight: number | null; addedWeight: number | null },
-    fallbackBodyWeight: number | null,
 ): number | undefined {
     if (weightCoefficient === null) {
         return fields.weight ?? undefined;
     }
 
-    let equivalent = getEquivalentWeight(fields.bodyWeight, fields.addedWeight, weightCoefficient);
-    if (equivalent === undefined && fallbackBodyWeight !== null && fallbackBodyWeight > 0) {
-        equivalent = getEquivalentWeight(fallbackBodyWeight, fields.addedWeight, weightCoefficient);
-    }
+    const equivalent = getEquivalentWeight(fields.bodyWeight, fields.addedWeight, weightCoefficient);
 
     return equivalent !== undefined ? roundWeight(equivalent) : undefined;
 }

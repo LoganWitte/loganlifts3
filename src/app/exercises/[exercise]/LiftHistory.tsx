@@ -195,6 +195,7 @@ const LiftRow = ({
                         setErrors={setFieldErrors}
                         weightCoefficient={weightCoefficient}
                         useKgs={useKgs}
+                        accountBodyWeight={accountBodyWeight}
                         resetKey={resetKey}
                         idPrefix={`edit-${lift.id}`}
                         onChange={clearOutput}

@@ -3,6 +3,7 @@
 
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/generated/prisma/client';
+import { poundsToKgs } from '@/lib/formulas';
 import { calculateLiftWeight, calculateLiftOneRepMax, checkCalculatedWeight } from '@/lib/liftChecks';
 
 // Returns the exercise if the user may log lifts to it (approved global exercises, or exercises the user owns), otherwise null
@@ -18,12 +19,13 @@ export async function getLoggableExercise(exerciseId: string, userId: string) {
 
 // Updates the user's account body weight from a lift, if:
 // - the user has 'bodyWeightAutoUpdate' on,
-// - the lift has a body weight (a lift with no body weight never clears the account's body weight), and
+// - a body weight was entered for the lift (leaving it empty never clears the account's body weight), and
 // - the lift happened at or after the user's body weight was last set (from '/account' or another lift).
 // 'bodyWeightUpdatedAt' is set to the lift's time, so older (backdated) lifts can't overwrite it later.
-// Returns whether the body weight was updated.
+// This is set even if the body weight is the same, as the lift confirms it was still correct then.
+// Returns whether the body weight changed, compared as displayed (retyping it in kg can differ by 0.01 lbs).
 export async function autoUpdateBodyWeight(
-    user: { id: string; bodyWeightAutoUpdate: boolean; bodyWeightUpdatedAt: Date | null },
+    user: { id: string; bodyWeight: number | null; bodyWeightAutoUpdate: boolean; bodyWeightUpdatedAt: Date | null },
     liftBodyWeight: number | null,
     liftTime: Date,
 ): Promise<boolean> {
@@ -34,14 +36,14 @@ export async function autoUpdateBodyWeight(
         where: { id: user.id },
         data: { bodyWeight: liftBodyWeight, bodyWeightUpdatedAt: liftTime },
     });
-    return true;
+    return user.bodyWeight === null || poundsToKgs(liftBodyWeight) !== poundsToKgs(user.bodyWeight);
 }
 
 // Recalculates 'weight' & 'oneRepMax' for every user's lifts of an exercise, after its 'weightCoefficient' changes.
 // Only called for changes between non-traditional values (e.g. 0.65 -> 0.7, or 0 -> 1). Changes between traditional
 // (null) and non-traditional are rejected by '/api/exercises/update' while the exercise has lifts.
-// Uses only each lift's recorded body weight / added weight. Lifts with no body weight are calculated with it as null
-// (never falling back to the owner's account body weight), and their 'bodyWeight' stays null.
+// Uses only each lift's recorded body weight / added weight, never the owner's account body weight.
+// Lifts can only have no body weight if they were logged before it was always saved.
 // Lifts whose weight can't be recalculated this way (or would become invalid) are left unchanged.
 export async function recalculateExerciseLifts(
     tx: Prisma.TransactionClient,
@@ -57,7 +59,7 @@ export async function recalculateExerciseLifts(
 
     let updatedCount = 0;
     for (const lift of lifts) {
-        const weight = calculateLiftWeight(weightCoefficient, lift, null);
+        const weight = calculateLiftWeight(weightCoefficient, lift);
         if (!checkCalculatedWeight(weight, weightCoefficient).status || weight === lift.weight) continue;
 
         await tx.lift.update({

@@ -1,15 +1,16 @@
 export type allowedFormula = 'Recommended' | 'Brzycki' | 'Epley' | 'Lombardi' | 'OConnor';
 
-// undefined only if: (addedWeight is not a positive number OR weightCoefficient is not a positive number) AND bodyWeight is not either a positive number
+// undefined only if bodyWeight is not a positive number. Added weight isn't enough by itself, as the body is part of the lift.
 export function getEquivalentWeight(
     bodyWeight: number | null,
     addedWeight: number | null,
     weightCoefficient: number | null,
 ): number | undefined {
+    if (bodyWeight === null || bodyWeight <= 0) return undefined;
     if (addedWeight === null || addedWeight <= 0 || weightCoefficient === null || weightCoefficient <= 0) {
-        return bodyWeight && bodyWeight >= 0 ? bodyWeight : undefined;
+        return bodyWeight;
     } else {
-        return (bodyWeight && bodyWeight > 0 ? bodyWeight : 0) + addedWeight / weightCoefficient;
+        return bodyWeight + addedWeight / weightCoefficient;
     }
 }
 

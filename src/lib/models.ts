@@ -127,7 +127,8 @@ export type Lift = {
     // Calculated server-side using the "Recommended" formula. Other formulas may be used client-side (e.g. rep table).
     oneRepMax: number; // Float > 0
     // bodyWeight is always available to be recorded.
-    // It will default to the user's recorded bodyWeight value.
+    // It will default to the user's recorded bodyWeight value. Always saved for bodyweight exercises, using that value if
+    // none was entered ('getLiftBodyWeight' in lib/liftChecks.ts). Only older lifts may be missing it.
     // This value can be set in '/account'.
     // This value will also be updated at log-time if the lift being logged happened after the
     // user's body weight was last set (User 'bodyWeightUpdatedAt'), and the user has 'bodyWeightAutoUpdate' on.
@@ -168,7 +169,7 @@ export type DeleteLiftRequest = {
 };
 
 // Response from '/api/lifts/create' and '/api/lifts/update'
-// 'bodyWeightUpdated' is true if the user's account body weight was auto-updated (client should refresh its session).
+// 'bodyWeightUpdated' is true if the user's account body weight was auto-updated to a different value (client should refresh its session).
 export type LiftResponse = {
     ok: true;
     lift: Lift;

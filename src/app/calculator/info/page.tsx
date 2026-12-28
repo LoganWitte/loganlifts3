@@ -472,8 +472,8 @@ const Page = () => {
                     <ul className="ml-5 flex list-disc flex-col gap-1">
                         <li>
                             <span className="font-semibold">Body weight per lift.</span> Bodyweight lifts store the body
-                            weight you entered for that set. If you leave it empty, your account body weight is used for
-                            the calculation.
+                            weight you entered for that set. If you leave it empty, your account body weight is used and
+                            saved with the lift.
                         </li>
                         <li>
                             <span className="font-semibold">Automatic body weight updates.</span> If enabled on your
