@@ -225,7 +225,12 @@ const CalculatorContent = () => {
                         <label htmlFor="formula" className="font-semibold sm:text-lg">
                             Formula
                         </label>
-                        <Link href="/calculator/info" title="How the formulas work" aria-label="How the formulas work">
+                        <Link
+                            href="/calculator/info"
+                            prefetch={false} // Its formulas need a large library, which most visitors never use
+                            title="How the formulas work"
+                            aria-label="How the formulas work"
+                        >
                             <CircleQuestionMark
                                 size={20}
                                 className="opacity-75 hover:cursor-pointer hover:opacity-100"

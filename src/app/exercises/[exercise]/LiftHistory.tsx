@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { ArrowDown, Calculator, Pencil, Save, Trash2, X } from 'lucide-react';
 import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/lib/liftChecks';
 import { fetchJson } from '@/lib/fetchJson';
@@ -310,6 +310,9 @@ export const PreviousBest = ({
     );
 };
 
+// Lifts displayed at first, & added by each press of 'Show more'
+const LIFTS_SHOWN = 30;
+
 interface LiftHistoryProps {
     lifts: Lift[] | null; // Oldest first, as returned by '/api/lifts/get'. null while loading.
     error: string;
@@ -322,8 +325,9 @@ interface LiftHistoryProps {
     onDeleted: (id: string) => void;
 }
 
-// Collapsible list of the user's previous lifts for this exercise, newest first
-const LiftHistory = ({
+// Collapsible list of the user's previous lifts for this exercise, newest first.
+// Only re-renders when its props change ('memo'), so a long list doesn't slow down typing in the log form.
+const LiftHistory = memo(function LiftHistory({
     lifts,
     error,
     onRetry,
@@ -333,8 +337,9 @@ const LiftHistory = ({
     onUseInTable,
     onUpdated,
     onDeleted,
-}: LiftHistoryProps) => {
+}: LiftHistoryProps) {
     const [expanded, setExpanded] = useState(true);
+    const [shownCount, setShownCount] = useState(LIFTS_SHOWN);
 
     return (
         <div className="mt-3 mb-2 w-full px-4">
@@ -370,6 +375,7 @@ const LiftHistory = ({
                         ) : (
                             [...lifts]
                                 .reverse()
+                                .slice(0, shownCount)
                                 .map((lift) => (
                                     <LiftRow
                                         key={lift.id}
@@ -383,11 +389,20 @@ const LiftHistory = ({
                                     />
                                 ))
                         )}
+                        {lifts !== null && lifts.length > shownCount && (
+                            <button
+                                type="button"
+                                className="py-1 text-sm text-blue-700 underline hover:cursor-pointer hover:underline sm:no-underline"
+                                onClick={() => setShownCount(shownCount + LIFTS_SHOWN)}
+                            >
+                                Show more ({lifts.length - shownCount} older)
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
         </div>
     );
-};
+});
 
 export default LiftHistory;

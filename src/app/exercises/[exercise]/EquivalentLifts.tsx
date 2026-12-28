@@ -184,6 +184,7 @@ const EquivalentLifts = ({
                                 </select>
                                 <Link
                                     href="/calculator/info"
+                                    prefetch={false} // Its formulas need a large library, which most visitors never use
                                     title="How the formulas work"
                                     aria-label="How the formulas work"
                                 >

@@ -57,17 +57,22 @@ export async function recalculateExerciseLifts(
         select: { id: true, reps: true, weight: true, bodyWeight: true, addedWeight: true },
     });
 
-    let updatedCount = 0;
-    for (const lift of lifts) {
+    const updates = lifts.flatMap((lift) => {
         const weight = calculateLiftWeight(weightCoefficient, lift);
-        if (!checkCalculatedWeight(weight, weightCoefficient).status || weight === lift.weight) continue;
+        if (!checkCalculatedWeight(weight, weightCoefficient).status || weight === lift.weight) return [];
+        return [{ id: lift.id, weight: weight!, oneRepMax: calculateLiftOneRepMax(weight!, lift.reps) }];
+    });
+    if (updates.length === 0) return 0;
 
-        await tx.lift.update({
-            where: { id: lift.id },
-            data: { weight: weight!, oneRepMax: calculateLiftOneRepMax(weight!, lift.reps) },
-        });
-        updatedCount++;
-    }
-
-    return updatedCount;
+    // Updated in one query, as one per lift could take longer than the transaction is allowed to (5 seconds)
+    return tx.$executeRaw`
+        UPDATE "Lift" AS lift
+        SET "weight" = updated."weight", "oneRepMax" = updated."oneRepMax", "updatedAt" = ${new Date()}
+        FROM unnest(
+            ${updates.map(({ id }) => id)}::text[],
+            ${updates.map(({ weight }) => weight)}::float8[],
+            ${updates.map(({ oneRepMax }) => oneRepMax)}::float8[]
+        ) AS updated("id", "weight", "oneRepMax")
+        WHERE lift."id" = updated."id"
+    `;
 }

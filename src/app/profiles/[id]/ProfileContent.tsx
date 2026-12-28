@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { ArrowDown } from 'lucide-react';
-import type { PublicLift } from '@/lib/models';
+import type { PublicLift, PublicProfileLifts } from '@/lib/models';
 import { getProfilePhotoLoader } from '@/lib/profilePhotoLoader';
 import LoadError from '@/app/components/LoadError';
 import UnitToggle from '@/app/components/UnitToggle';
@@ -18,9 +18,6 @@ import { useProfileContext } from '@/app/components/contextProviders/ProfileProv
 
 const PANEL_CLASS =
     'flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black w-full sm:min-w-144 md:min-w-160 sm:w-[60vw]';
-
-// Most recent lifts shown in 'Recent Lifts'. All lifts are still used for PRs.
-const RECENT_LIFTS_LIMIT = 50;
 
 // Displays "—" for values hidden by the user's privacy settings (or not recorded)
 function formatOptionalWeight(pounds: number | null, useKgs: boolean): string {
@@ -37,17 +34,6 @@ function formatLiftSummary(lift: PublicLift, useKgs: boolean): string {
     return lift.addedWeight !== null
         ? `+${formatWeight(lift.addedWeight, useKgs)} × ${lift.reps}`
         : `${lift.reps} ${lift.reps === 1 ? 'rep' : 'reps'}`;
-}
-
-// Whether lift 'a' is a better PR than lift 'b' for the same exercise: highest estimated 1RM,
-// or if hidden (bodyweight exercises with a private body weight), highest added weight then most reps
-function isBetterLift(a: PublicLift, b: PublicLift): boolean {
-    if (a.oneRepMax !== null && b.oneRepMax !== null) {
-        return a.oneRepMax > b.oneRepMax;
-    }
-    const aAdded = a.addedWeight ?? 0;
-    const bAdded = b.addedWeight ?? 0;
-    return aAdded !== bAdded ? aAdded > bAdded : a.reps > b.reps;
 }
 
 // Values displayed for each recent lift, matching 'LiftStats' in 'LiftHistory'
@@ -103,22 +89,10 @@ const CollapsibleList = ({ title, children }: { title: string; children: ReactNo
 };
 
 // Public lifts: collapsible lists of the best lift per exercise ('PRs'), then recent lifts
-const ProfileLifts = ({ lifts, useKgs }: { lifts: PublicLift[]; useKgs: boolean }) => {
-    // Best lift per exercise, sorted by exercise name
-    const prs: PublicLift[] = useMemo(() => {
-        const best = new Map<string, PublicLift>();
-        for (const lift of lifts) {
-            const current = best.get(lift.exercise.URLSlug);
-            if (current === undefined || isBetterLift(lift, current)) {
-                best.set(lift.exercise.URLSlug, lift);
-            }
-        }
-        return [...best.values()].sort((a, b) =>
-            a.exercise.name.localeCompare(b.exercise.name, undefined, { sensitivity: 'base' }),
-        );
-    }, [lifts]);
+const ProfileLifts = ({ lifts, total, useKgs }: { lifts: PublicProfileLifts; total: number; useKgs: boolean }) => {
+    const { prs, recent } = lifts;
 
-    if (lifts.length === 0) {
+    if (recent.length === 0) {
         return <div className="mx-4 mb-2 sm:text-lg">No lifts logged yet.</div>;
     }
 
@@ -140,11 +114,9 @@ const ProfileLifts = ({ lifts, useKgs }: { lifts: PublicLift[]; useKgs: boolean 
                 ))}
             </CollapsibleList>
 
-            <CollapsibleList
-                title={`Recent Lifts (${Math.min(lifts.length, RECENT_LIFTS_LIMIT)}${lifts.length > RECENT_LIFTS_LIMIT ? ` of ${lifts.length}` : ''})`}
-            >
+            <CollapsibleList title={`Recent Lifts (${recent.length}${total > recent.length ? ` of ${total}` : ''})`}>
                 {/* Already sorted newest first by '/api/users/[id]' */}
-                {lifts.slice(0, RECENT_LIFTS_LIMIT).map((lift) => (
+                {recent.map((lift) => (
                     <div key={lift.id} className="flex flex-col rounded-md border-2 border-black bg-white p-3">
                         <Link
                             href={`/exercises/${lift.exercise.URLSlug}`}
@@ -278,7 +250,7 @@ const ProfileContent = () => {
                         value={useKgs}
                         setValue={handleUnitToggle}
                     />
-                    <ProfileLifts lifts={profile.lifts} useKgs={useKgs} />
+                    <ProfileLifts lifts={profile.lifts} total={profile.liftCount ?? 0} useKgs={useKgs} />
                 </>
             )}
 

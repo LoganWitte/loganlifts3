@@ -227,11 +227,17 @@ export type PublicLift = {
     exercise: { name: string; URLSlug: string; category: Category; weightCoefficient: number | null };
 };
 
+// The lifts displayed on a public profile. 'liftCount' has the total.
+export type PublicProfileLifts = {
+    prs: PublicLift[]; // Best lift for each exercise, sorted by exercise name
+    recent: PublicLift[]; // Newest first, limited to the most recent (RECENT_LIFTS_LIMIT in lib/profileServer.ts)
+};
+
 // A single profile as returned by '/api/users/[id]'.
 // The owner may view their own profile while it is private. They see exactly what others would see once it is public.
 export type PublicProfile = Omit<PublicProfileSummary, 'name'> & {
     name: string | null; // Only null when the owner views their own profile without a username
-    lifts: PublicLift[] | null; // Newest first. null when lifts are private
+    lifts: PublicProfileLifts | null; // null when lifts are private
     isOwnProfile: boolean;
     profilePublic: boolean; // Always true unless 'isOwnProfile'
 };

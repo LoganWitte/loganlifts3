@@ -5,6 +5,7 @@ import Credentials from 'next-auth/providers/credentials';
 import Resend from 'next-auth/providers/resend';
 import type { Adapter } from 'next-auth/adapters';
 import { PrismaAdapter } from '@auth/prisma-adapter';
+import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { sendVerificationRequestCustom } from './lib/sendMagicLink';
@@ -68,6 +69,30 @@ async function getUniqueName(baseName: string): Promise<string> {
 function getUnavailableSession(expires: string): Session {
     return { expires, unavailable: true, user: undefined } as unknown as Session;
 }
+
+// Loaded from the database each time a session is checked, so changes apply to every device immediately
+const SESSION_USER_SELECT = {
+    sessionsValidFrom: true,
+    keptSessionId: true,
+    password: true,
+    name: true,
+    image: true,
+    email: true,
+    isAdmin: true,
+    bodyWeight: true,
+    bodyWeightAutoUpdate: true,
+    bio: true,
+    profilePublic: true,
+    profilePhotoPublic: true,
+    bioPublic: true,
+    bodyWeightPublic: true,
+    liftsPublic: true,
+    prefersKgs: true,
+} satisfies Prisma.UserSelect;
+
+// Passes the user from the 'jwt' callback to 'session', which run one after the other with the same token, so they're only
+// loaded once. Not saved in the token itself, as that's stored in the session cookie.
+const checkedUsers = new WeakMap<object, Prisma.UserGetPayload<{ select: typeof SESSION_USER_SELECT }>>();
 
 const prismaAdapter = PrismaAdapter(prisma);
 
@@ -203,7 +228,7 @@ const config = {
             try {
                 user = await prisma.user.findUnique({
                     where: { id: token.sub },
-                    select: { sessionsValidFrom: true, keptSessionId: true },
+                    select: SESSION_USER_SELECT,
                 });
             } catch (error) {
                 // Keeps the token, and 'session' below returns 'getUnavailableSession'
@@ -219,58 +244,33 @@ const config = {
             const expired = user.sessionsValidFrom !== null && signedInAt < user.sessionsValidFrom.getTime();
             if (expired && token.sessionId !== user.keptSessionId) return null;
 
+            checkedUsers.set(token, user);
             return token;
         },
         async session({ session, token }) {
             if (token.unavailable) return getUnavailableSession(session.expires);
 
             if (session.user && token.sub) {
-                // Fetch updated user data from database
-                const userQuery = prisma.user.findUnique({
-                    where: { id: token.sub },
-                    select: {
-                        password: true,
-                        name: true,
-                        image: true,
-                        email: true,
-                        isAdmin: true,
-                        bodyWeight: true,
-                        bodyWeightAutoUpdate: true,
-                        bio: true,
-                        profilePublic: true,
-                        profilePhotoPublic: true,
-                        bioPublic: true,
-                        bodyWeightPublic: true,
-                        liftsPublic: true,
-                        prefersKgs: true,
-                    },
-                });
-
-                let user;
-                try {
-                    user = await userQuery;
-                } catch (error) {
-                    console.error('Session data error:', error);
-                    return getUnavailableSession(session.expires);
-                }
+                const user = checkedUsers.get(token);
+                if (!user) return getUnavailableSession(session.expires);
 
                 session.user.id = token.sub; // Used to link to the user's own profile ('/profiles/[id]')
-                session.user.hasPassword = !!user?.password;
-                session.user.isAdmin = !!user?.isAdmin;
-                session.user.name = user?.name ?? null;
-                session.user.image = user?.image ?? null;
-                if (user?.email) session.user.email = user.email;
-                session.user.bodyWeight = user?.bodyWeight ?? null; // Stored in pounds
-                session.user.bodyWeightAutoUpdate = user?.bodyWeightAutoUpdate ?? true;
-                session.user.bio = user?.bio ?? null;
-                // Privacy settings, defaulting to the database defaults
-                session.user.profilePublic = user?.profilePublic ?? false;
-                session.user.profilePhotoPublic = user?.profilePhotoPublic ?? true;
-                session.user.bioPublic = user?.bioPublic ?? true;
-                session.user.bodyWeightPublic = user?.bodyWeightPublic ?? false;
-                session.user.liftsPublic = user?.liftsPublic ?? false;
-                // Preferred unit, defaulting to pounds (the database default). Used by 'UnitProvider'.
-                session.user.prefersKgs = user?.prefersKgs ?? false;
+                session.user.hasPassword = !!user.password;
+                session.user.isAdmin = user.isAdmin;
+                session.user.name = user.name;
+                session.user.image = user.image;
+                if (user.email) session.user.email = user.email;
+                session.user.bodyWeight = user.bodyWeight; // Stored in pounds
+                session.user.bodyWeightAutoUpdate = user.bodyWeightAutoUpdate;
+                session.user.bio = user.bio;
+                // Privacy settings
+                session.user.profilePublic = user.profilePublic;
+                session.user.profilePhotoPublic = user.profilePhotoPublic;
+                session.user.bioPublic = user.bioPublic;
+                session.user.bodyWeightPublic = user.bodyWeightPublic;
+                session.user.liftsPublic = user.liftsPublic;
+                // Preferred unit. Used by 'UnitProvider'.
+                session.user.prefersKgs = user.prefersKgs;
             }
 
             session.provider = token.provider as string | undefined;

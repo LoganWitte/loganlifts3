@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -148,14 +148,17 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
         if (bodyWeightUpdated) await update(); // Updates { data, status } ('useSession')
     }
 
-    async function handleLiftUpdated(lift: Lift, bodyWeightUpdated: boolean) {
-        upsertLift(exercise.id, lift);
-        if (bodyWeightUpdated) await update();
-    }
-
-    function handleLiftDeleted(id: string) {
-        removeLift(exercise.id, id);
-    }
+    // Props of 'LiftHistory', which must stay the same between renders so it only re-renders when needed
+    const handleLiftUpdated = useCallback(
+        async (lift: Lift, bodyWeightUpdated: boolean) => {
+            upsertLift(exercise.id, lift);
+            if (bodyWeightUpdated) await update();
+        },
+        [exercise.id, upsertLift, update],
+    );
+    const handleLiftDeleted = useCallback((id: string) => removeLift(exercise.id, id), [exercise.id, removeLift]);
+    const handleLiftsRetry = useCallback(() => refreshLifts(exercise.id), [exercise.id, refreshLifts]);
+    const handleUseInTable = useCallback((lift: Lift) => setTableOneRepMax(lift.oneRepMax), []);
 
     return (
         <div className={PANEL_CLASS}>
@@ -244,11 +247,11 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                 <LiftHistory
                     lifts={lifts}
                     error={liftsError}
-                    onRetry={() => refreshLifts(exercise.id)}
+                    onRetry={handleLiftsRetry}
                     weightCoefficient={weightCoefficient}
                     useKgs={useKgs}
                     accountBodyWeight={accountBodyWeight}
-                    onUseInTable={(lift) => setTableOneRepMax(lift.oneRepMax)}
+                    onUseInTable={handleUseInTable}
                     onUpdated={handleLiftUpdated}
                     onDeleted={handleLiftDeleted}
                 />

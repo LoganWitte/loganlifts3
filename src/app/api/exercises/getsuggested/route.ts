@@ -11,20 +11,12 @@ import { serializeExercise } from '@/lib/exerciseServer';
 // Approved exercises are fetched using '/api/exercises/get'.
 export async function GET() {
     const session = await auth();
-    if (!session?.user?.email) {
+    if (!session?.user?.id) {
         return getNoUserResponse(session);
     }
 
-    const user = await prisma.user.findUnique({
-        where: { email: session.user.email },
-        select: { isAdmin: true },
-    });
-
-    if (!user) {
-        return NextResponse.json({ error: 'User not found.' }, { status: 404 });
-    }
-
-    if (!user.isAdmin) {
+    // Set from the database in 'auth.ts', so no extra lookup is needed
+    if (!session.user.isAdmin) {
         return NextResponse.json({ error: 'Only admins may view suggested exercises.' }, { status: 403 });
     }
 

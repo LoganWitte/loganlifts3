@@ -8,7 +8,7 @@ import { getNoUserResponse } from '@/lib/accountServer';
 // Lifts are returned even if the exercise is no longer visible to the user (e.g. an un-approved global exercise).
 export async function GET(req: Request) {
     const session = await auth();
-    if (!session?.user?.email) {
+    if (!session?.user?.id) {
         return getNoUserResponse(session);
     }
 
@@ -18,17 +18,11 @@ export async function GET(req: Request) {
         return NextResponse.json({ error: 'Invalid exercise id provided.' }, { status: 400 });
     }
 
-    const user = await prisma.user.findUnique({
-        where: { email: session.user.email },
-        select: { id: true },
-    });
-
-    if (!user) {
-        return NextResponse.json({ error: 'User not found.' }, { status: 404 });
-    }
+    // Set from the database in 'auth.ts', so no extra lookup is needed
+    const userId = session.user.id;
 
     const lifts = await prisma.lift.findMany({
-        where: { userId: user.id, exerciseId },
+        where: { userId, exerciseId },
         orderBy: { time: 'asc' },
     });
 

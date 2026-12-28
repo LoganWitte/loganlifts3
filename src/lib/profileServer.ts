@@ -5,7 +5,10 @@
 // (email, password, token fields, isAdmin, emailVerified, bodyWeightAutoUpdate, bodyWeightUpdatedAt, lift userId).
 
 import type { Prisma } from '@/generated/prisma/client';
-import type { PublicLift, PublicProfile, PublicProfileSummary } from '@/lib/models';
+import type { PublicLift, PublicProfile, PublicProfileLifts, PublicProfileSummary } from '@/lib/models';
+
+// Most recent lifts included in a profile. All lifts are still used for PRs.
+const RECENT_LIFTS_LIMIT = 50;
 
 // Lifts shown on (and counted for) public profiles: only lifts on approved global exercises.
 // This also keeps the names of users' custom exercises private.
@@ -93,13 +96,45 @@ export function toPublicLift(lift: PublicLiftRow, bodyWeightPublic: boolean): Pu
     };
 }
 
+// Whether lift 'a' is a better PR than lift 'b' for the same exercise: highest estimated 1RM,
+// or if hidden (bodyweight exercises with a private body weight), highest added weight then most reps
+function isBetterLift(a: PublicLift, b: PublicLift): boolean {
+    if (a.oneRepMax !== null && b.oneRepMax !== null) {
+        return a.oneRepMax > b.oneRepMax;
+    }
+    const aAdded = a.addedWeight ?? 0;
+    const bAdded = b.addedWeight ?? 0;
+    return aAdded !== bAdded ? aAdded > bAdded : a.reps > b.reps;
+}
+
+// Best lift for each exercise, sorted by exercise name. Uses lifts from 'toPublicLift', so hidden weights don't affect them.
+function getPersonalRecords(lifts: PublicLift[]): PublicLift[] {
+    const best = new Map<string, PublicLift>();
+    for (const lift of lifts) {
+        const current = best.get(lift.exercise.URLSlug);
+        if (current === undefined || isBetterLift(lift, current)) {
+            best.set(lift.exercise.URLSlug, lift);
+        }
+    }
+    return [...best.values()].sort((a, b) =>
+        a.exercise.name.localeCompare(b.exercise.name, undefined, { sensitivity: 'base' }),
+    );
+}
+
+// Only includes the lifts which are displayed, as users may have thousands. 'lifts' must be sorted newest first.
+function toPublicProfileLifts(lifts: PublicLift[]): PublicProfileLifts {
+    return { prs: getPersonalRecords(lifts), recent: lifts.slice(0, RECENT_LIFTS_LIMIT) };
+}
+
 // Builds the full profile for '/api/users/[id]'. Assumes 'canViewProfile' has already passed.
 // 'lifts' should only be fetched when 'user.liftsPublic' is true. They are ignored otherwise.
 export function toPublicProfile(user: PublicUserRow, lifts: PublicLiftRow[], viewerId: string | null): PublicProfile {
     const isOwnProfile = viewerId !== null && user.id === viewerId;
     return {
         ...toPublicProfileSummary(user),
-        lifts: user.liftsPublic ? lifts.map((lift) => toPublicLift(lift, user.bodyWeightPublic)) : null,
+        lifts: user.liftsPublic
+            ? toPublicProfileLifts(lifts.map((lift) => toPublicLift(lift, user.bodyWeightPublic)))
+            : null,
         isOwnProfile,
         // Others can only ever see public profiles
         profilePublic: isOwnProfile ? user.profilePublic : true,

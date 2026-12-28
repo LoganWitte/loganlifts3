@@ -13,14 +13,8 @@ export async function GET() {
     // Otherwise, a signed-in user's own exercises would be missing
     if (session?.unavailable) return getNoUserResponse(session);
 
-    let userId: string | null = null;
-    if (session?.user?.email) {
-        const user = await prisma.user.findUnique({
-            where: { email: session.user.email },
-            select: { id: true },
-        });
-        userId = user?.id ?? null;
-    }
+    // Set from the database in 'auth.ts', so no extra lookup is needed
+    const userId = session?.user?.id ?? null;
 
     const exercises = await prisma.exercise.findMany({
         where: userId ? { OR: [{ userId: null, isApproved: true }, { userId }] } : { userId: null, isApproved: true },

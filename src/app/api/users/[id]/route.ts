@@ -10,7 +10,7 @@ import {
     toPublicProfile,
 } from '@/lib/profileServer';
 
-// Fetches a single public profile, including its lifts (newest first) when they are public. Used by '/profiles/[id]'.
+// Fetches a single public profile, including its PRs & recent lifts when they are public. Used by '/profiles/[id]'.
 // Usage: GET '/api/users/<id>'. Sign-in is optional, and only used to tell whether the viewer owns the profile.
 // - A private profile returns the same 404 as a nonexistent user (unless viewed by its owner), so its existence can't be probed.
 // - The owner may view their own private profile, seeing exactly what others would once it is public.
