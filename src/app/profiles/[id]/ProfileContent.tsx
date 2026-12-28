@@ -8,6 +8,7 @@ import { useSession } from 'next-auth/react';
 import { ArrowDown } from 'lucide-react';
 import type { PublicLift } from '@/lib/models';
 import { getProfilePhotoLoader } from '@/lib/profilePhotoLoader';
+import LoadError from '@/app/components/LoadError';
 import UnitToggle from '@/app/components/UnitToggle';
 import LiftStat from '@/app/components/LiftStat';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
@@ -202,9 +203,7 @@ const ProfileContent = () => {
                 {error === '' ? (
                     <div className="mx-4 mb-2 flex flex-row justify-center text-lg">Loading...</div>
                 ) : (
-                    <div role="alert" className="mx-4 mb-2 flex flex-row justify-center text-sm text-red-700">
-                        {error}
-                    </div>
+                    <LoadError error={error} onRetry={() => refreshProfile(id)} />
                 )}
                 <Link href={browseHref} className="text-blue-700 underline hover:underline sm:no-underline">
                     Back to profiles

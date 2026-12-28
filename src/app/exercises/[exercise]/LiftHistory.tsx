@@ -6,6 +6,7 @@ import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/
 import { fetchJson } from '@/lib/fetchJson';
 import type { Lift } from '@/lib/models';
 import ActionButton from '@/app/components/ActionButton';
+import LoadError from '@/app/components/LoadError';
 import LiftStat from '@/app/components/LiftStat';
 import LiftFieldInputs, {
     EMPTY_LIFT_FIELD_ERRORS,
@@ -312,6 +313,7 @@ export const PreviousBest = ({
 interface LiftHistoryProps {
     lifts: Lift[] | null; // Oldest first, as returned by '/api/lifts/get'. null while loading.
     error: string;
+    onRetry: () => void; // Loads the lifts again after an error
     weightCoefficient: number | null;
     useKgs: boolean;
     accountBodyWeight: number | null;
@@ -324,6 +326,7 @@ interface LiftHistoryProps {
 const LiftHistory = ({
     lifts,
     error,
+    onRetry,
     weightCoefficient,
     useKgs,
     accountBodyWeight,
@@ -359,9 +362,7 @@ const LiftHistory = ({
 
                     <div className="flex max-h-128 w-full flex-col gap-2 overflow-y-auto border-2 border-black p-2">
                         {error !== '' ? (
-                            <p role="alert" className="py-2 text-center text-sm text-red-700">
-                                {error}
-                            </p>
+                            <LoadError error={error} onRetry={onRetry} />
                         ) : lifts === null ? (
                             <p className="py-2 text-center text-sm text-stone-600">Loading lifts...</p>
                         ) : lifts.length === 0 ? (

@@ -6,6 +6,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import ProfileCard from './ProfileCard';
 import { useProfileContext } from '@/app/components/contextProviders/ProfileProvider';
+import LoadError from '@/app/components/LoadError';
 import Pagination, { getPageCount, MAX_PER_PAGE } from '@/app/components/Pagination';
 import { replaceUrl } from '@/lib/replaceUrl';
 
@@ -207,9 +208,7 @@ const Page = () => {
                 {storedProfiles === null && fetchError === '' ? (
                     <p className="col-span-full text-center text-lg font-semibold">Loading profiles...</p>
                 ) : storedProfiles === null ? (
-                    <p role="alert" className="col-span-full text-center text-sm text-red-700">
-                        {fetchError}
-                    </p>
+                    <LoadError error={fetchError} onRetry={refreshProfiles} />
                 ) : profiles.length === 0 && isLoading ? (
                     <p className="col-span-full text-center text-lg font-semibold">Loading profiles...</p>
                 ) : profiles.length === 0 ? (
@@ -237,9 +236,7 @@ const Page = () => {
 
             {/* Failed refresh while previous data is displayed */}
             {storedProfiles !== null && fetchError !== '' && (
-                <p role="alert" className="mt-2 w-full px-4 text-center text-sm text-red-700">
-                    Couldn&apos;t refresh profiles: {fetchError}
-                </p>
+                <LoadError error={`Couldn't refresh profiles: ${fetchError}`} onRetry={refreshProfiles} />
             )}
 
             {/* Prompts signed in users to make their own profile public */}

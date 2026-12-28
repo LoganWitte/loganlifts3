@@ -9,6 +9,7 @@ import { getOneRepMax } from '@/lib/formulas';
 import type { Exercise, Lift } from '@/lib/models';
 import { useExerciseContext } from '@/app/components/contextProviders/ExerciseProvider';
 import { useLiftContext } from '@/app/components/contextProviders/LiftProvider';
+import LoadError from '@/app/components/LoadError';
 import UnitToggle from '@/app/components/UnitToggle';
 import StatusLabel from '@/app/components/StatusLabel';
 import Tag from '@/app/components/Tag';
@@ -243,6 +244,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                 <LiftHistory
                     lifts={lifts}
                     error={liftsError}
+                    onRetry={() => refreshLifts(exercise.id)}
                     weightCoefficient={weightCoefficient}
                     useKgs={useKgs}
                     accountBodyWeight={accountBodyWeight}
@@ -316,9 +318,7 @@ const ExerciseContent = () => {
                 {(exercises === null && error === '') || (exercises !== null && isLoading) ? (
                     <div className="mx-4 mb-2 flex flex-row justify-center text-lg">Loading...</div>
                 ) : exercises === null ? (
-                    <div role="alert" className="mx-4 mb-2 flex flex-row justify-center text-sm text-red-700">
-                        {error}
-                    </div>
+                    <LoadError error={error} onRetry={refreshExercises} />
                 ) : (
                     <>
                         <h1 className="mb-2 flex flex-row justify-center text-xl font-semibold sm:text-2xl">

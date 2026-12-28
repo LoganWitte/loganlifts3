@@ -16,15 +16,16 @@ const Navbar = () => {
     // The navbar stays mounted between pages, so the mobile menu must be closed when a link is clicked
     const closeMenu = () => setMenuOpen(false);
 
+    // Sized by the navbar's own space ('@3xl') rather than the screen's, as the notch takes up some of it in landscape
     return (
-        <nav className="sticky top-0 z-10 max-h-dvh w-full overflow-y-auto border-b border-black bg-orange-500">
+        <nav className="@container sticky top-0 z-10 max-h-dvh w-full overflow-y-auto border-b border-black bg-orange-500 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
             <div className="flex items-center justify-between p-4">
                 <Link className="text-4xl text-black select-none" href="/" onClick={closeMenu}>
                     LoganLifts™
                 </Link>
 
                 {/* Desktop Navigation - Hidden on mobile */}
-                <div className="hidden flex-1 items-center justify-end gap-4 text-center text-white md:flex">
+                <div className="hidden flex-1 items-center justify-end gap-4 text-center text-white @3xl:flex">
                     <Link className="rounded-lg bg-[#00000080] p-2 select-none hover:bg-[#000000a0]" href="/calculator">
                         Lift Calculator
                     </Link>
@@ -74,7 +75,7 @@ const Navbar = () => {
 
                 {/* Mobile Hamburger Button */}
                 <button
-                    className="flex flex-col rounded-lg border p-3 hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] md:hidden"
+                    className="flex flex-col rounded-lg border p-3 hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] @3xl:hidden"
                     onClick={() => setMenuOpen(!menuOpen)}
                     aria-label="Toggle menu"
                     aria-expanded={menuOpen}
@@ -85,7 +86,7 @@ const Navbar = () => {
 
             {/* Mobile Menu */}
             {menuOpen && (
-                <div className="flex flex-col gap-2 border-t border-black bg-orange-500 p-4 md:hidden">
+                <div className="flex flex-col gap-2 border-t border-black bg-orange-500 p-4 @3xl:hidden">
                     <Link
                         className="rounded-lg bg-[#00000080] p-2 text-white select-none hover:bg-[#000000a0]"
                         href="/calculator"

@@ -11,12 +11,14 @@ import { loginWithMagicLink } from '@/lib/loginWithMagicLink';
 import { safeSignIn } from '@/lib/safeSignIn';
 import { getSignInError } from '@/lib/signInErrors';
 import { getSignInRedirect, withSignInRedirect } from '@/lib/signInRedirect';
+import { useIsStandalone } from '@/lib/useIsStandalone';
 import { useSearchParams } from 'next/navigation';
 
 const Page = () => {
     const searchParams = useSearchParams();
     const { status } = useSession();
     const router = useRouter();
+    const isStandalone = useIsStandalone();
 
     // Page to return to after signing in, or the home page.
     // Google, GitHub & email links return to this page first, keeping its URL, so they're also redirected here.
@@ -435,6 +437,13 @@ const Page = () => {
                     <FaEnvelope className="mr-3 scale-160" />
                     Sign in with email link
                 </button>
+
+                {isStandalone && (
+                    <div className="mx-4 mt-1 text-center text-sm">
+                        Email links open in your browser, so they won&apos;t sign you in to this app. Use another option
+                        instead.
+                    </div>
+                )}
 
                 {linkOutput !== '' && (
                     <div

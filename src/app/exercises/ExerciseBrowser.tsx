@@ -9,6 +9,7 @@ import { BODY_PART_OPTIONS, CATEGORY_OPTIONS, type Exercise } from '@/lib/models
 import { replaceUrl } from '@/lib/replaceUrl';
 import ExerciseCard, { type CalculatorParams } from './ExerciseCard';
 import { useExerciseContext } from '@/app/components/contextProviders/ExerciseProvider';
+import LoadError from '@/app/components/LoadError';
 import Pagination, { getPageCount, MAX_PER_PAGE } from '@/app/components/Pagination';
 
 // Number of exercises shown per page by default
@@ -239,9 +240,7 @@ const Page = () => {
                 {storedExercises === null && fetchError === '' ? (
                     <p className="col-span-full text-center text-lg font-semibold">Loading exercises...</p>
                 ) : storedExercises === null ? (
-                    <p role="alert" className="col-span-full text-center text-sm text-red-700">
-                        {fetchError}
-                    </p>
+                    <LoadError error={fetchError} onRetry={refreshExercises} />
                 ) : filteredExercises.length === 0 && isLoading ? (
                     <p className="col-span-full text-center text-lg font-semibold">Loading exercises...</p>
                 ) : filteredExercises.length === 0 ? (
@@ -268,9 +267,7 @@ const Page = () => {
 
             {/* Failed refresh while previous data is displayed */}
             {storedExercises !== null && fetchError !== '' && (
-                <p role="alert" className="mt-2 w-full px-4 text-center text-sm text-red-700">
-                    Couldn&apos;t refresh exercises: {fetchError}
-                </p>
+                <LoadError error={`Couldn't refresh exercises: ${fetchError}`} onRetry={refreshExercises} />
             )}
 
             {/* Create exercise link */}

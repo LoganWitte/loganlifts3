@@ -12,7 +12,7 @@ const GlobalError = ({ error, retry }: { error: unknown; retry: () => void }) =>
 
     return (
         <html lang="en">
-            <body className="flex min-h-screen flex-col items-center bg-stone-400 font-sans">
+            <body className="flex min-h-screen flex-col items-center bg-stone-400 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] font-sans">
                 <title>Something went wrong | LoganLifts</title>
                 <div className="flex w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:w-auto sm:min-w-144 sm:border-t sm:border-r sm:border-l md:min-w-160">
                     <h1 className="mb-2 flex flex-row justify-center text-xl font-semibold sm:text-2xl">
