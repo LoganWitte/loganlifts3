@@ -1,8 +1,9 @@
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { readJsonBody } from '@/lib/requestBody';
 
 export async function POST(req: Request) {
-    const { token } = await req.json();
+    const { token } = await readJsonBody(req);
 
     // Prisma ignores undefined filters, so a missing token would match any user with a pending verification
     if (typeof token !== 'string' || token.length === 0) {

@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { Resend } from 'resend';
 import { NextResponse } from 'next/server';
+import { readJsonBody, toStringValue } from '@/lib/requestBody';
 import crypto from 'crypto';
 import { RESEND_COOLDOWN_MS } from '@/lib/constants';
 import { findUserByEmail } from '@/lib/accountServer';
@@ -9,7 +10,7 @@ import { checkEmail } from '@/lib/credentialChecks';
 const resend = new Resend(process.env.AUTH_RESEND_KEY);
 
 export async function POST(req: Request) {
-    const { email } = await req.json();
+    const email = toStringValue((await readJsonBody(req)).email);
 
     // Makes sure email address is valid before continuing
     if (!checkEmail(email).status) {

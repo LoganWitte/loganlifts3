@@ -7,12 +7,12 @@ import ConfirmLoading from './ConfirmLoading';
 const Page = () => {
     const [resetToken, setResetToken] = useState<string | null | undefined>(null);
 
-    // Token not present in URL bar: loads token from localStorage
+    // Token not present in URL bar: loads token from sessionStorage
     useEffect(() => {
-        const tokenFromLocalStorage = localStorage.getItem('resetToken');
-        if (tokenFromLocalStorage !== null && tokenFromLocalStorage.length > 0) {
+        const tokenFromStorage = sessionStorage.getItem('resetToken');
+        if (tokenFromStorage !== null && tokenFromStorage.length > 0) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
-            setResetToken(tokenFromLocalStorage);
+            setResetToken(tokenFromStorage);
         } else {
             setResetToken(undefined);
         }
@@ -20,7 +20,7 @@ const Page = () => {
 
     return (
         <Suspense fallback={<ConfirmLoading />}>
-            {resetToken === null ? <ConfirmLoading /> : <ConfirmForm tokenFromLocalStorage={resetToken} />}
+            {resetToken === null ? <ConfirmLoading /> : <ConfirmForm tokenFromStorage={resetToken} />}
         </Suspense>
     );
 };

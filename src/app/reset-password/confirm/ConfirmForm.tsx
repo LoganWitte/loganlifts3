@@ -12,10 +12,10 @@ import { checkUsername, checkEmail } from '@/lib/credentialChecks';
 import { useRouter } from 'next/navigation';
 
 interface ConfirmFormProps {
-    tokenFromLocalStorage: string | undefined;
+    tokenFromStorage: string | undefined;
 }
 
-const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps) => {
+const Page = ({ tokenFromStorage }: ConfirmFormProps) => {
     const searchParams = useSearchParams();
     const { status } = useSession();
 
@@ -24,14 +24,14 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
     const email = searchParams.get('email');
     const tokenFromParam = searchParams.get('token');
     const [resetToken, setResetToken] = useState<string | undefined>(
-        tokenFromParam !== null && tokenFromParam.length > 0 ? tokenFromParam : tokenFromLocalStorage,
+        tokenFromParam !== null && tokenFromParam.length > 0 ? tokenFromParam : tokenFromStorage,
     );
 
     // Used to remove token from URL bar
     const pathname = usePathname();
     const router = useRouter();
 
-    // Removes token from URL bar (if present) and saves it to localStorage
+    // Removes token from URL bar (if present) and saves it to sessionStorage, which is cleared when the tab is closed
     // Prevents user from accidentally revealing their token and compromising thier password
     useEffect(() => {
         if (tokenFromParam !== null && tokenFromParam.length > 0) {
@@ -39,9 +39,9 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
             params.delete('token');
             const query = params.toString();
             const newUrl = query ? `${pathname}?${query}` : pathname;
-            router.push(newUrl);
+            router.replace(newUrl); // Not 'push', as the back button would return to the URL with the token
 
-            localStorage.setItem('resetToken', tokenFromParam);
+            sessionStorage.setItem('resetToken', tokenFromParam);
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setResetToken(tokenFromParam);
         }
@@ -124,6 +124,9 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
         if (status === 'authenticated') {
             await signOut({ redirect: false }).catch(() => {});
         }
+
+        // The token only works once
+        sessionStorage.removeItem('resetToken');
 
         // Sets success message
         setSubmitResponse(['Success! Password has been reset, and all devices signed out. Sign in to continue.']);
@@ -240,8 +243,8 @@ const Page = ({ tokenFromLocalStorage: tokenFromLocalStorage }: ConfirmFormProps
             <h1 className="mb-2 flex flex-row justify-center text-2xl font-semibold">Reset Password</h1>
 
             <div className="mx-4 mb-2 flex flex-row justify-center text-lg">
-                Error: Invalid token. Try clicking your the link in your inbox again, or send another email link if that
-                does not work.
+                Error: Invalid token. Try clicking the link in your inbox again, or send another email link if that does
+                not work.
             </div>
 
             <div className="mx-4 mb-2 flex flex-row justify-center text-lg">

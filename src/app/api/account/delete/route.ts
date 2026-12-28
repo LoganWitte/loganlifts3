@@ -2,6 +2,7 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { deleteProfilePhoto } from '@/lib/profilePhotoServer';
 import { NextResponse } from 'next/server';
+import { readJsonBody } from '@/lib/requestBody';
 import { getNoUserResponse } from '@/lib/accountServer';
 
 // Permanently deletes the user's account. Used by the 'Delete account' form in '/account'.
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
         return getNoUserResponse(session);
     }
 
-    const { confirmUsername } = await req.json();
+    const { confirmUsername } = await readJsonBody(req);
 
     if (typeof confirmUsername !== 'string' || confirmUsername.trim().length === 0) {
         return NextResponse.json({ error: 'Username confirmation missing.' }, { status: 400 });
@@ -43,9 +44,10 @@ export async function POST(req: Request) {
         );
     }
 
-    // Also removes any outstanding magic link tokens for this email, as they aren't linked to the user by a relation
+    // Also removes any outstanding magic link tokens & cooldown for this email, as they aren't linked to the user by a relation
     await prisma.$transaction([
         prisma.verificationToken.deleteMany({ where: { identifier: user.email! } }),
+        prisma.magicLinkRateLimit.deleteMany({ where: { identifier: user.email!.trim().toLowerCase() } }),
         prisma.user.delete({ where: { id: user.id } }),
     ]);
 

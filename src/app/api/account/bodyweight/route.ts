@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { readJsonBody } from '@/lib/requestBody';
 import { getNoUserResponse } from '@/lib/accountServer';
 import { MAX_BODY_WEIGHT } from '@/lib/constants';
 
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
         return getNoUserResponse(session);
     }
 
-    const { bodyWeight, bodyWeightAutoUpdate } = await req.json();
+    const { bodyWeight, bodyWeightAutoUpdate } = await readJsonBody(req);
 
     const bodyWeightValid =
         bodyWeight === undefined ||

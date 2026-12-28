@@ -25,6 +25,17 @@ export async function sendVerificationRequestCustom(params: EmailProviderSendVer
         throw new Error('Please wait before requesting another sign-in link.');
     }
 
+    // Removes cooldowns & links which have ended, so email addresses aren't kept (e.g. for people who never signed in)
+    await prisma
+        .$transaction([
+            prisma.magicLinkRateLimit.deleteMany({ where: { lastSentAt: { lt: cooldownCutoff } } }),
+            prisma.verificationToken.deleteMany({ where: { expires: { lt: now } } }),
+        ])
+        .catch((error) => {
+            // The link can still be sent, so continue if deletion doesn't work
+            console.error('Expired magic link deletion error:', error);
+        });
+
     const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {

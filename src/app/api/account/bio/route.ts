@@ -2,6 +2,7 @@ import { auth } from '@/auth';
 import { checkBio, normalizeBio } from '@/lib/credentialChecks';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { readJsonBody } from '@/lib/requestBody';
 import { getNoUserResponse } from '@/lib/accountServer';
 
 // Updates the user's bio. Used by the 'Update bio' form in '/account'.
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
         return getNoUserResponse(session);
     }
 
-    const { bio } = await req.json();
+    const { bio } = await readJsonBody(req);
 
     if (bio !== null && typeof bio !== 'string') {
         return NextResponse.json({ error: 'Invalid bio provided.' }, { status: 400 });

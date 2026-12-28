@@ -1,10 +1,14 @@
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
+import { readJsonBody, toStringValue } from '@/lib/requestBody';
 import { checkPassword } from '@/lib/credentialChecks';
+import { clearPasswordAttempts } from '@/lib/passwordAttemptsServer';
 
 export async function POST(req: Request) {
-    const { token, newPassword } = await req.json();
+    const body = await readJsonBody(req);
+    const { token } = body;
+    const newPassword = toStringValue(body.newPassword);
 
     // Prisma ignores undefined filters, so a missing token would match any user with a pending reset
     if (typeof token !== 'string' || token.length === 0) {
@@ -50,6 +54,8 @@ export async function POST(req: Request) {
             emailVerificationExpiry: null,
         },
     });
+
+    if (user.email) await clearPasswordAttempts(user.email, req);
 
     return NextResponse.json({ ok: true });
 }

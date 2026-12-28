@@ -2,8 +2,11 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
+import { readJsonBody, toStringValue } from '@/lib/requestBody';
 import { getNoUserResponse } from '@/lib/accountServer';
+import { TOO_MANY_PASSWORDS_ERROR } from '@/lib/constants';
 import { checkPassword, CheckResponse } from '@/lib/credentialChecks';
+import { countPasswordAttempt, forgetPasswordAttempt } from '@/lib/passwordAttemptsServer';
 
 export async function POST(req: Request) {
     const session = await auth();
@@ -11,7 +14,9 @@ export async function POST(req: Request) {
         return getNoUserResponse(session);
     }
 
-    const { currentPassword, newPassword } = await req.json();
+    const body = await readJsonBody(req);
+    const currentPassword = toStringValue(body.currentPassword);
+    const newPassword = toStringValue(body.newPassword);
 
     const passwordCheck: CheckResponse = checkPassword(newPassword);
 
@@ -36,10 +41,15 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Current password required.' }, { status: 400 });
         }
 
+        if (!(await countPasswordAttempt(session.user.email, req))) {
+            return NextResponse.json({ error: TOO_MANY_PASSWORDS_ERROR }, { status: 429 });
+        }
+
         const isValid = await bcrypt.compare(currentPassword, user.password);
         if (!isValid) {
             return NextResponse.json({ error: 'Current password is incorrect.' }, { status: 401 });
         }
+        await forgetPasswordAttempt(session.user.email, req);
     }
     // else: no existing password, nothing to confirm — proceed directly
 

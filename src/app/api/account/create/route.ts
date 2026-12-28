@@ -3,6 +3,7 @@ import { Resend } from 'resend';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
+import { readJsonBody, toStringValue } from '@/lib/requestBody';
 import { checkUsername, checkEmail, checkPassword, normalizeEmail } from '@/lib/credentialChecks';
 import { isUniqueError } from '@/lib/accountServer';
 
@@ -14,7 +15,10 @@ const convertToProperName = (name: string) => {
 };
 
 export async function POST(req: Request) {
-    const { name: rawName, email: rawEmail, password } = await req.json();
+    const body = await readJsonBody(req);
+    const rawName = toStringValue(body.name);
+    const rawEmail = toStringValue(body.email);
+    const password = toStringValue(body.password);
 
     const usernameCheck = checkUsername(rawName);
     const emailCheck = checkEmail(rawEmail);

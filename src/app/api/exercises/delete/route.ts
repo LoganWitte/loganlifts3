@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { readJsonBody } from '@/lib/requestBody';
 import { getNoUserResponse } from '@/lib/accountServer';
 
 // Deletes an exercise, cascading to all lifts logged with it.
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
         return getNoUserResponse(session);
     }
 
-    const { id } = await req.json();
+    const { id } = await readJsonBody(req);
 
     if (typeof id !== 'string' || id.length === 0) {
         return NextResponse.json({ error: 'Invalid exercise id provided.' }, { status: 400 });

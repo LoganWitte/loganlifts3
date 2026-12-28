@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { readJsonBody } from '@/lib/requestBody';
 import { getNoUserResponse } from '@/lib/accountServer';
 import {
     checkExerciseFields,
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
         return getNoUserResponse(session);
     }
 
-    const body = await req.json();
+    const body = await readJsonBody(req);
     const { isSuggested, isApproved } = body;
 
     const fieldsCheck = checkExerciseFields(body);

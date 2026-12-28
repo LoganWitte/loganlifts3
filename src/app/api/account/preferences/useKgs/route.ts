@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { readJsonBody } from '@/lib/requestBody';
 import { getNoUserResponse } from '@/lib/accountServer';
 import type { UpdateUnitPreferenceRequest } from '@/lib/models';
 
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
         return getNoUserResponse(session);
     }
 
-    const body: Partial<UpdateUnitPreferenceRequest> = await req.json();
+    const body: Partial<UpdateUnitPreferenceRequest> = await readJsonBody(req);
 
     if (typeof body?.useKgs !== 'boolean') {
         return NextResponse.json({ error: "Invalid value provided for 'useKgs'." }, { status: 400 });

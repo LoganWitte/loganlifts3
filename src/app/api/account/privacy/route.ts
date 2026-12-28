@@ -2,6 +2,7 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { deleteProfilePhoto, moveProfilePhoto } from '@/lib/profilePhotoServer';
 import { NextResponse } from 'next/server';
+import { readJsonBody } from '@/lib/requestBody';
 import { getNoUserResponse } from '@/lib/accountServer';
 import { PRIVACY_SETTING_KEYS, type UpdatePrivacyRequest } from '@/lib/models';
 
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
         return getNoUserResponse(session);
     }
 
-    const body = await req.json();
+    const body = await readJsonBody(req);
 
     const data: UpdatePrivacyRequest = {};
     for (const key of PRIVACY_SETTING_KEYS) {

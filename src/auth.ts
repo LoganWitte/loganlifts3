@@ -11,10 +11,15 @@ import { sendVerificationRequestCustom } from './lib/sendMagicLink';
 import { checkUsername } from './lib/credentialChecks';
 import { MAX_USERNAME_LENGTH } from './lib/constants';
 import { findUserByEmail, isUniqueError } from './lib/accountServer';
+import { countPasswordAttempt, forgetPasswordAttempt } from './lib/passwordAttemptsServer';
 import { uploadProfilePhoto } from './lib/profilePhotoServer';
 
 class EmailNotVerifiedError extends CredentialsSignin {
     code = 'email_not_verified';
+}
+
+class TooManyPasswordsError extends CredentialsSignin {
+    code = 'too_many_passwords';
 }
 
 function isOAuthImageUrl(url: string): boolean {
@@ -107,16 +112,23 @@ const config = {
                 email: { label: 'Email', type: 'email' },
                 password: { label: 'Password', type: 'password' },
             },
-            authorize: async (credentials) => {
-                if (!credentials?.email || !credentials?.password) return null;
+            authorize: async (credentials, req) => {
+                const { email, password } = credentials;
+                if (typeof email !== 'string' || typeof password !== 'string') return null;
+                if (email.length === 0 || password.length === 0) return null;
 
-                const user = await findUserByEmail(credentials.email as string);
+                // Unknown emails are counted too, so the limit doesn't reveal which emails have an account
+                if (!(await countPasswordAttempt(email, req))) throw new TooManyPasswordsError();
+
+                const user = await findUserByEmail(email);
 
                 if (!user || !user.password) return null;
 
-                const isValid = await bcrypt.compare(credentials.password as string, user.password);
+                const isValid = await bcrypt.compare(password, user.password);
 
                 if (!isValid) return null;
+
+                await forgetPasswordAttempt(email, req);
 
                 if (!user.emailVerified) {
                     throw new EmailNotVerifiedError();

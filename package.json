@@ -46,6 +46,9 @@
   },
   "packageManager": "pnpm@10.18.2",
   "pnpm": {
+    "overrides": {
+      "react-katex>katex": "$katex"
+    },
     "peerDependencyRules": {
       "allowedVersions": {
         "eslint": "10"

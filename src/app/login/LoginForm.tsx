@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState, useCallback, useEffect } from 'react';
 import { FaEnvelope, FaGithub, FaGoogle, FaEye, FaEyeSlash, FaKey } from 'react-icons/fa';
 import { useRouter } from 'next/navigation';
+import { TOO_MANY_PASSWORDS_ERROR } from '@/lib/constants';
 import { checkEmail } from '@/lib/credentialChecks';
 import { loginWithMagicLink } from '@/lib/loginWithMagicLink';
 import { safeSignIn } from '@/lib/safeSignIn';
@@ -132,6 +133,10 @@ const Page = () => {
         if (result?.error) {
             if (result.code === 'email_not_verified') {
                 setCredentialsErrors('Email is not verified.');
+            } else if (result.code === 'too_many_passwords') {
+                setCredentialsErrors(
+                    `${TOO_MANY_PASSWORDS_ERROR} You can also sign in another way, or reset your password.`,
+                );
             } else {
                 setCredentialsErrors('Invalid email or password.');
             }
@@ -357,7 +362,10 @@ const Page = () => {
                 </button>
 
                 {credentialsErrors !== '' && credentialsErrors !== 'Email is not verified.' && (
-                    <div role="alert" className="flex flex-col items-center justify-center text-sm text-red-700">
+                    <div
+                        role="alert"
+                        className="flex flex-col items-center justify-center text-center text-sm text-red-700"
+                    >
                         {credentialsErrors}
                     </div>
                 )}

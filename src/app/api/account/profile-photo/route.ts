@@ -11,10 +11,10 @@ export async function POST(req: Request) {
         return getNoUserResponse(session);
     }
 
-    const formData = await req.formData();
-    const file = formData.get('file') as File | null;
+    const formData = await req.formData().catch(() => null); // null if the request isn't a form
+    const file = formData?.get('file');
 
-    if (!file) {
+    if (!(file instanceof File)) {
         return NextResponse.json({ error: 'No file provided.' }, { status: 400 });
     }
 

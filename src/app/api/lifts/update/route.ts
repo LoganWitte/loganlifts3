@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { readJsonBody } from '@/lib/requestBody';
 import { getNoUserResponse } from '@/lib/accountServer';
 import {
     checkLiftFields,
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
         return getNoUserResponse(session);
     }
 
-    const body = await req.json();
+    const body = await readJsonBody(req);
     const { id } = body;
 
     if (typeof id !== 'string' || id.length === 0) {

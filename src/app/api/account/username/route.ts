@@ -3,6 +3,7 @@ import { getNoUserResponse, isUniqueError } from '@/lib/accountServer';
 import { checkUsername } from '@/lib/credentialChecks';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { readJsonBody, toStringValue } from '@/lib/requestBody';
 
 export async function POST(req: Request) {
     const session = await auth();
@@ -10,7 +11,7 @@ export async function POST(req: Request) {
         return getNoUserResponse(session);
     }
 
-    const { newUsername: rawUsername } = await req.json();
+    const rawUsername = toStringValue((await readJsonBody(req)).newUsername);
 
     const usernameCheck = checkUsername(rawUsername);
 
