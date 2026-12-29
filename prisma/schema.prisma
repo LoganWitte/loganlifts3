@@ -74,6 +74,8 @@ model User {
   bodyWeightUpdatedAt         DateTime?
   bodyWeightEntries           BodyWeightEntry[] // Every body weight set from '/account'
   exerciseUserData            ExerciseUserData[] // User's favorite exercises & notes about them
+  reportsSent                 Report[]           @relation("ReportsSent") // Reports the user sent about other users
+  reportsReceived             Report[]           @relation("ReportsReceived") // Reports other users sent about them
   isAdmin                     Boolean            @default(false)
   bio                         String? // Optional, max MAX_BIO_LENGTH characters & MAX_BIO_LINES lines. Updated via '/api/account/bio'.
   // Privacy settings. A private profile (profilePublic = false) hides everything, including the username.
@@ -277,4 +279,30 @@ model Lift {
   @@index([userId, exerciseId])
   // Every user's lifts for an exercise (updating & deleting exercises)
   @@index([exerciseId])
+}
+
+enum ReportType {
+  Profile
+  Bio
+  Note // A public note on a lift
+}
+
+// Something on a user's public profile, reported to admins by another user ('/admin/reports').
+// Deleted once an admin dismisses it or acts on it.
+model Report {
+  id             String     @id @default(cuid())
+  type           ReportType
+  reporterId     String
+  reportedUserId String
+  // The reported note's lift. Not a relation, as deleting a lift can be undone.
+  liftId         String?
+  content        String? // The bio or note as it was when reported, in case it's changed
+  details        String? // Written by the reporter, max MAX_REPORT_LENGTH characters
+  createdAt      DateTime   @default(now())
+
+  reporter     User @relation("ReportsSent", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User @relation("ReportsReceived", fields: [reportedUserId], references: [id], onDelete: Cascade)
+
+  @@index([reporterId])
+  @@index([reportedUserId])
 }

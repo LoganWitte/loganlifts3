@@ -27,6 +27,11 @@ export const proxy = auth((req) => {
         return NextResponse.redirect(new URL(withSignInRedirect('/login', pathname + search), req.nextUrl.origin));
     }
 
+    // Redirects signed-out users from admin pages to login page (e.g. from an email about a report)
+    if (pathname.startsWith('/admin') && !session?.user) {
+        return NextResponse.redirect(new URL(withSignInRedirect('/login', pathname + search), req.nextUrl.origin));
+    }
+
     // Redirects non-admin users from admin pages to home page
     if (pathname.startsWith('/admin') && !session?.user?.isAdmin) {
         return NextResponse.redirect(new URL('/', req.nextUrl.origin));

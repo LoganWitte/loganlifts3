@@ -1,5 +1,5 @@
-// Server-only helpers for limiting how often something can be done. Used for wrong passwords ('passwordAttemptsServer.ts')
-// and for emails sent ('emailLimitServer.ts'). Counts are stored in 'PasswordAttempts' (see schema.prisma).
+// Server-only helpers for limiting how often something can be done. Used for wrong passwords ('passwordAttemptsServer.ts'),
+// for emails sent ('emailLimitServer.ts'), & for reports. Counts are stored in 'PasswordAttempts' (see schema.prisma).
 
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';

@@ -16,6 +16,7 @@ import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
 import { formatLiftTime, formatWeight } from '@/app/exercises/[exercise]/liftDisplay';
 import { formatMemberSince } from '../ProfileCard';
 import { useProfileContext } from '@/app/components/contextProviders/ProfileProvider';
+import ReportButton from './ReportButton';
 
 const PANEL_CLASS =
     'flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black w-full sm:min-w-144 md:min-w-160 sm:w-[60vw]';
@@ -91,7 +92,17 @@ const CollapsibleList = ({ title, children }: { title: string; children: ReactNo
 };
 
 // Public lifts: collapsible lists of the best lift per exercise ('PRs'), then recent lifts
-const ProfileLifts = ({ lifts, total, useKgs }: { lifts: PublicProfileLifts; total: number; useKgs: boolean }) => {
+const ProfileLifts = ({
+    lifts,
+    total,
+    useKgs,
+    reportableUserId,
+}: {
+    lifts: PublicProfileLifts;
+    total: number;
+    useKgs: boolean;
+    reportableUserId: string | null; // null on the user's own profile, as they can't report themselves
+}) => {
     const { prs, recent } = lifts;
 
     if (recent.length === 0) {
@@ -127,7 +138,16 @@ const ProfileLifts = ({ lifts, total, useKgs }: { lifts: PublicProfileLifts; tot
                             {lift.exercise.name}
                         </Link>
                         <PublicLiftStats lift={lift} useKgs={useKgs} />
-                        {lift.note !== null && <LiftNote note={lift.note} />}
+                        {lift.note !== null && (
+                            <>
+                                <LiftNote note={lift.note} />
+                                {reportableUserId !== null && (
+                                    <div className="mt-1">
+                                        <ReportButton type="Note" userId={reportableUserId} liftId={lift.id} />
+                                    </div>
+                                )}
+                            </>
+                        )}
                     </div>
                 ))}
             </CollapsibleList>
@@ -241,6 +261,11 @@ const ProfileContent = () => {
                     <p className="rounded-md border-2 border-black bg-white p-3 text-left wrap-break-word whitespace-pre-wrap">
                         {profile.bio}
                     </p>
+                    {!profile.isOwnProfile && (
+                        <div className="mt-1">
+                            <ReportButton type="Bio" userId={profile.id} />
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -264,13 +289,24 @@ const ProfileContent = () => {
                         value={useKgs}
                         setValue={handleUnitToggle}
                     />
-                    <ProfileLifts lifts={profile.lifts} total={profile.liftCount ?? 0} useKgs={useKgs} />
+                    <ProfileLifts
+                        lifts={profile.lifts}
+                        total={profile.liftCount ?? 0}
+                        useKgs={useKgs}
+                        reportableUserId={profile.isOwnProfile ? null : profile.id}
+                    />
                 </>
             )}
 
             {/* Unit toggle for body weight, when there are no lifts to show it above */}
             {profile.lifts === null && profile.bodyWeight !== null && (
                 <UnitToggle falseString="Pounds" trueString="Kilograms" value={useKgs} setValue={handleUnitToggle} />
+            )}
+
+            {!profile.isOwnProfile && (
+                <div className="mt-2 flex w-full flex-col items-center px-4">
+                    <ReportButton type="Profile" userId={profile.id} />
+                </div>
             )}
 
             <Link href={browseHref} className="mt-2 text-blue-700 underline hover:underline sm:no-underline">

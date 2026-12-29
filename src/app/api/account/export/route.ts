@@ -49,6 +49,11 @@ export async function GET() {
                 where: { OR: [{ isFavorite: true }, { note: { not: null } }] },
                 select: { isFavorite: true, note: true, exercise: { select: { name: true } } },
             },
+            // Reports others sent about the user aren't included, as they're about the reporter too
+            reportsSent: {
+                orderBy: { createdAt: 'desc' },
+                select: { type: true, details: true, createdAt: true },
+            },
             exercises: {
                 select: {
                     name: true,
@@ -92,6 +97,7 @@ export async function GET() {
             bodyWeights: user.bodyWeightEntries,
             exercises: user.exerciseUserData.map(({ exercise, ...data }) => ({ exercise: exercise.name, ...data })),
             customExercises: user.exercises.map(serializeExercise),
+            reports: user.reportsSent,
         },
     });
 }

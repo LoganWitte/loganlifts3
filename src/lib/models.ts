@@ -266,6 +266,41 @@ export type AccountExport = {
     bodyWeights: { weight: number; time: string }[]; // Those set from '/account'
     exercises: { exercise: string; isFavorite: boolean; note: string | null }[]; // Favorites & notes
     customExercises: ExerciseFields[];
+    reports: { type: ReportType; details: string | null; createdAt: string }[]; // Those the user sent
+};
+
+// What can be reported on a user's public profile: all of it, their bio, or a note on one of their lifts
+export type ReportType = 'Profile' | 'Bio' | 'Note';
+
+// Request body for '/api/reports/create'
+export type CreateReportRequest = {
+    type: ReportType;
+    userId: string; // The reported user
+    liftId?: string; // The note's lift, only for 'Note'
+    details: string; // May be empty
+};
+
+// What admins can do about a report. Each of them also deletes it.
+export type ReportAction = 'dismiss' | 'hideNote' | 'removeBio' | 'hideProfile';
+
+// Request body for '/api/reports/resolve'
+export type ResolveReportRequest = {
+    id: string;
+    action: ReportAction;
+};
+
+// A report on '/admin/reports'
+export type AdminReport = {
+    id: string;
+    type: ReportType;
+    details: string | null;
+    createdAt: string;
+    content: string | null; // The bio or note when it was reported. null for 'Profile'.
+    currentContent: string | null; // The bio or note now, or null if it was removed
+    isVisible: boolean; // Whether other users can still see what was reported
+    exerciseName: string | null; // The note's exercise, or null if its lift was deleted
+    reporter: { id: string; name: string | null; email: string | null };
+    reportedUser: { id: string; name: string | null; email: string | null };
 };
 
 // A user's privacy settings, as stored on the 'User' model & sent to / returned by '/api/account/privacy'.

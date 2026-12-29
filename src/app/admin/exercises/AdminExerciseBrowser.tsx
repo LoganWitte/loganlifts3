@@ -163,7 +163,13 @@ const Page = () => {
 
     return (
         <div className="flex w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:w-[60vw] sm:min-w-144 sm:border-t sm:border-r sm:border-l md:min-w-160">
-            <h1 className="mb-2 flex flex-row justify-center text-xl font-semibold sm:text-2xl">Moderate exercises</h1>
+            <h1 className="flex flex-row justify-center text-xl font-semibold sm:text-2xl">Moderate exercises</h1>
+            <Link
+                href="/admin/reports"
+                className="mb-2 text-sm text-blue-700 underline hover:underline sm:no-underline"
+            >
+                Reports
+            </Link>
 
             {/* Bulk input link */}
             <Link

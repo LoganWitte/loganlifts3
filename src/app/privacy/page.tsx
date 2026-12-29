@@ -58,9 +58,13 @@ const Page = () => {
                             <strong>Your settings:</strong> your preferred unit and privacy choices.
                         </li>
                         <li>
-                            <strong>Attempts to sign in and emails sent:</strong> we count these to stop password
-                            guessing and spam. The counts use a scrambled version of your email and IP address, and
-                            expire within a day.
+                            <strong>Attempts to sign in, emails, and reports sent:</strong> we count these to stop
+                            password guessing and spam. The counts use a scrambled version of your email, IP address,
+                            and account ID, and expire within a day.
+                        </li>
+                        <li>
+                            <strong>Reports:</strong> if you report someone&apos;s profile, bio, or note, we store your
+                            report with a copy of what you reported. We delete it once we&apos;ve handled it.
                         </li>
                     </List>
                     <p>
@@ -104,7 +108,15 @@ const Page = () => {
                             <strong>Exercises you suggest:</strong> we can see your username and email address beside
                             them. If we approve one, everyone can use it, but it isn&apos;t shown as yours.
                         </li>
+                        <li>
+                            <strong>Reports you send:</strong> we can see your username and email address beside them.
+                            We don&apos;t tell the person you reported.
+                        </li>
                     </List>
+                    <p>
+                        If something you&apos;ve made public is reported, we may make your note or profile private, or
+                        remove your bio.
+                    </p>
                     <p>
                         The people who run LoganLifts can access stored data to keep the site working. We may also have
                         to share data if the law requires it.
@@ -157,9 +169,9 @@ const Page = () => {
                             <Link href="/account#delete-account" className={LINK_CLASS}>
                                 deleting your account
                             </Link>{' '}
-                            permanently removes it, along with your lifts, notes, photo, and custom exercises. Approved
-                            exercises you suggested stay, but are no longer linked to you. Backups and logs kept by the
-                            services above may last a little longer.
+                            permanently removes it, along with your lifts, notes, photo, custom exercises, and any
+                            reports you sent or that are about you. Approved exercises you suggested stay, but are no
+                            longer linked to you. Backups and logs kept by the services above may last a little longer.
                         </li>
                     </List>
                     <p>
