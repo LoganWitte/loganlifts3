@@ -67,8 +67,8 @@ const Page = () => {
             </div>
 
             <div className="mx-4 mb-3 sm:text-lg">
-                Open LoganLifts from its own icon, without the browser&apos;s address bar. It&apos;s free, only takes a
-                minute, and there&apos;s nothing to download from an app store.
+                Open LoganLifts from its own icon, in its own window. It&apos;s free, only takes a minute, and
+                there&apos;s nothing to download from an app store.
             </div>
 
             <ContentsLinks
@@ -106,6 +106,7 @@ const Page = () => {
                 />
 
                 <SectionHeading id="android">Android</SectionHeading>
+                <h3 className="mb-1 font-semibold">Chrome</h3>
                 <Steps
                     steps={[
                         <>
@@ -119,6 +120,25 @@ const Page = () => {
                         </>,
                         <>
                             Tap <Tap>Install</Tap>, then follow the instructions.
+                        </>,
+                    ]}
+                />
+
+                <h3 className="mt-3 mb-1 font-semibold">Firefox</h3>
+                <Steps
+                    steps={[
+                        <>
+                            Open <span className="font-semibold">loganlifts.app</span> in <Tap>Firefox</Tap>.
+                        </>,
+                        <>
+                            Tap the <Tap icon={<EllipsisVertical size={20} />}>menu</Tap> next to the address bar.
+                        </>,
+                        <>
+                            Tap <Tap>Install</Tap>.
+                            <Hint>Can&apos;t see it? Look for &quot;Add to Home screen&quot; instead.</Hint>
+                        </>,
+                        <>
+                            Tap <Tap>Add automatically</Tap>, or drag the icon to where you want it.
                         </>,
                     ]}
                 />
@@ -138,6 +158,23 @@ const Page = () => {
                         <>Follow the instructions to finish.</>,
                     ]}
                 />
+                <h3 className="mt-3 mb-1 font-semibold">Firefox on Windows</h3>
+                <Steps
+                    steps={[
+                        <>
+                            Open <span className="font-semibold">loganlifts.app</span>, then click the{' '}
+                            <Tap>web apps button</Tap> in the address bar.
+                            <Hint>
+                                Can&apos;t see it? Update Firefox, and make sure you&apos;re not in a private window.
+                            </Hint>
+                        </>,
+                        <>
+                            If Windows asks to pin LoganLifts to your taskbar, choose <Tap>Yes</Tap>.
+                            <Hint>You can also open it from the Start menu.</Hint>
+                        </>,
+                    ]}
+                />
+                <Hint>Firefox can&apos;t do this on Mac or Linux yet. Use another browser listed here instead.</Hint>
                 <h3 className="mt-3 mb-1 font-semibold">Safari on Mac</h3>
                 <Steps
                     steps={[
