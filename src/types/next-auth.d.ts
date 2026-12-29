@@ -7,6 +7,7 @@ declare module 'next-auth' {
         unavailable?: boolean; // The session couldn't be checked, so 'user' is missing (see 'getUnavailableSession' in auth.ts)
         user: {
             hasPassword?: boolean;
+            pendingEmail?: string | null;
             isAdmin: boolean;
             bodyWeight?: number | null;
             bodyWeightAutoUpdate?: boolean;

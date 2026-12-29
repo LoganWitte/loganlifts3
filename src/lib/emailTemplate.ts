@@ -1,10 +1,13 @@
-// The design shared by every email: sign-in links, email verification & password resets.
+// The design shared by every email: sign-in links, email verification, password resets & email changes.
 
 type EmailContent = {
     heading: string; // e.g. "Verify your email"
-    button: string; // The button's label
-    url: string; // Where the button leads
-    note: string; // Displayed below the button, e.g. when the link expires
+    // Displayed below the heading: a button, a code, or neither
+    button?: string; // The button's label
+    url?: string; // Where the button leads
+    code?: string;
+    note: string; // Displayed below those, e.g. when the link expires
+    ignoreNote?: string; // Replaces 'IGNORE_NOTE', for emails which shouldn't be ignored
 };
 
 const LOGO_URL = `${process.env.NEXT_PUBLIC_PRODUCTION_URL}/icon-192.png`; // Not logo.webp, as some email apps can't display it
@@ -19,7 +22,33 @@ const COLOR = {
 const FONT = 'font-family: Helvetica, Arial, sans-serif;';
 
 // Returns the 'html' & 'text' for an email. 'text' is for email apps that don't display HTML.
-export function buildEmail({ heading, button, url, note }: EmailContent): { html: string; text: string } {
+export function buildEmail({ heading, button, url, code, note, ignoreNote = IGNORE_NOTE }: EmailContent): {
+    html: string;
+    text: string;
+} {
+    let action = '';
+    if (url !== undefined && button !== undefined) {
+        action = `    <tr>
+      <td align="center" style="padding: 10px 0;">
+        <table border="0" cellspacing="0" cellpadding="0">
+          <tr>
+            <td align="center" style="border-radius: 5px;" bgcolor="${COLOR.button}"><a href="${escapeHtml(url)}"
+                target="_blank"
+                style="font-size: 18px; ${FONT} color: ${COLOR.text}; text-decoration: none; border-radius: 5px; padding: 10px 20px; border: 1px solid ${COLOR.button}; display: inline-block; font-weight: bold;">${escapeHtml(button)}</a></td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+`;
+    } else if (code !== undefined) {
+        action = `    <tr>
+      <td align="center" style="padding: 10px 0; font-size: 32px; font-weight: bold; letter-spacing: 6px; ${FONT} color: ${COLOR.text};">
+        ${escapeHtml(code)}
+      </td>
+    </tr>
+`;
+    }
+
     const html = `
 <body style="background: ${COLOR.background};">
   <table width="100%" border="0" cellspacing="20" cellpadding="0"
@@ -34,28 +63,17 @@ export function buildEmail({ heading, button, url, note }: EmailContent): { html
         ${escapeHtml(heading)}
       </td>
     </tr>
-    <tr>
-      <td align="center" style="padding: 10px 0;">
-        <table border="0" cellspacing="0" cellpadding="0">
-          <tr>
-            <td align="center" style="border-radius: 5px;" bgcolor="${COLOR.button}"><a href="${escapeHtml(url)}"
-                target="_blank"
-                style="font-size: 18px; ${FONT} color: ${COLOR.text}; text-decoration: none; border-radius: 5px; padding: 10px 20px; border: 1px solid ${COLOR.button}; display: inline-block; font-weight: bold;">${escapeHtml(button)}</a></td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-    <tr>
+${action}    <tr>
       <td align="center"
         style="padding: 0 0 10px 0; font-size: 16px; line-height: 22px; ${FONT} color: ${COLOR.text};">
-        ${escapeHtml(note)}<br />${escapeHtml(IGNORE_NOTE)}
+        ${escapeHtml(note)}<br />${escapeHtml(ignoreNote)}
       </td>
     </tr>
   </table>
 </body>
 `;
 
-    return { html, text: `${heading}\n${url}\n\n${note}\n${IGNORE_NOTE}\n` };
+    return { html, text: `${[heading, url ?? code].filter(Boolean).join('\n')}\n\n${note}\n${ignoreNote}\n` };
 }
 
 function escapeHtml(value: string): string {

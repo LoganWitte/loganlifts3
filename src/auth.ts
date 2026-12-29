@@ -78,6 +78,8 @@ const SESSION_USER_SELECT = {
     name: true,
     image: true,
     email: true,
+    pendingEmail: true,
+    emailChangeExpiry: true,
     isAdmin: true,
     bodyWeight: true,
     bodyWeightAutoUpdate: true,
@@ -260,6 +262,9 @@ const config = {
                 session.user.name = user.name;
                 session.user.image = user.image;
                 if (user.email) session.user.email = user.email;
+                // Email address being changed to, so '/account' can ask for its code. null once the code expires.
+                const changing = user.emailChangeExpiry !== null && user.emailChangeExpiry > new Date();
+                session.user.pendingEmail = changing ? user.pendingEmail : null;
                 session.user.bodyWeight = user.bodyWeight; // Stored in pounds
                 session.user.bodyWeightAutoUpdate = user.bodyWeightAutoUpdate;
                 session.user.bio = user.bio;

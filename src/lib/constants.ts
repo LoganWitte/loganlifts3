@@ -13,6 +13,10 @@ export const TOO_MANY_EMAILS_ERROR = 'Too many emails have been requested from y
 
 export const VERIFICATION_LINK_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24h, as stated in the emails
 export const RESEND_COOLDOWN_MS = 60 * 1000; // 1m / 60s
+export const EMAIL_CHANGE_CODE_LENGTH = 6; // Digits
+export const EMAIL_CHANGE_EXPIRY_MINUTES = 30;
+export const MAX_EMAIL_CHANGE_ATTEMPTS = 5; // Codes which can be entered before a new one is needed
+export const CONTACT_EMAIL = 'loganlifts@proton.me'; // Shown publicly
 export const MIN_EXERCISE_NAME_LENGTH = 1;
 export const MAX_EXERCISE_NAME_LENGTH = 100;
 export const MAX_EXERCISE_DESCRIPTION_LENGTH = 500;

@@ -5,6 +5,7 @@ import ContentsLinks from '@/app/components/ContentsLinks';
 import BioForm from './BioForm';
 import BodyWeightForm from './BodyWeightForm';
 import DeleteAccountForm from './DeleteAccountForm';
+import EmailForm from './EmailForm';
 import GeneralSettings from './GeneralSettings';
 import PasswordForm from './PasswordForm';
 import PrivacySettingsForm from './PrivacySettingsForm';
@@ -26,6 +27,7 @@ const Page = () => {
                     links={[
                         { id: 'profile-photo', label: 'Profile photo' },
                         { id: 'username', label: 'Username' },
+                        { id: 'email', label: 'Email' },
                         { id: 'bio', label: 'Bio' },
                         { id: 'body-weight', label: 'Body weight' },
                         { id: 'password', label: 'Password' },
@@ -56,6 +58,7 @@ const Page = () => {
 
             <ProfilePhoto />
             <UsernameForm />
+            <EmailForm />
             <BioForm />
             <BodyWeightForm />
             <PasswordForm />

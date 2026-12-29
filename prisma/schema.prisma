@@ -57,7 +57,12 @@ model User {
   resetTokenExpiry            DateTime? // Expiration time for the password reset token, only for 'credentials' users
   emailVerificationToken      String? // One-time token for email verification, only for 'credentials' users
   emailVerificationExpiry     DateTime? // Expiration time for the email verification token, only for 'credentials' users
-  lastVerificationEmailSentAt DateTime? // Timestamp of the last verification email sent, tracking both verify-email and reset-password
+  lastVerificationEmailSentAt DateTime? // Timestamp of the last verification email sent, tracking both verify-email and reset-password (and email changes)
+  // Email address the user is changing to, until they enter the code sent there. All null if there's no change in progress.
+  pendingEmail                String?
+  emailChangeCode             String? // Hash of the code
+  emailChangeExpiry           DateTime?
+  emailChangeAttempts         Int                @default(0) // Codes entered, to limit guessing
   accounts                    Account[] // Stores all of a user's OAuth logins (Google, GitHub)
   sessions                    Session[] // Stores all of a user's active sessions (if using the "database" session strategy in the future)
   exercises                   Exercise[] // User's custom exercises
