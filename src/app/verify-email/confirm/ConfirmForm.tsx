@@ -3,7 +3,13 @@
 import { useSearchParams } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { MIN_USERNAME_LENGTH, MAX_USERNAME_LENGTH, MIN_EMAIL_LENGTH, MAX_EMAIL_LENGTH } from '@/lib/constants';
+import {
+    MIN_USERNAME_LENGTH,
+    MAX_USERNAME_LENGTH,
+    MIN_EMAIL_LENGTH,
+    MAX_EMAIL_LENGTH,
+    VERIFICATION_LINK_EXPIRY_HOURS,
+} from '@/lib/constants';
 import { checkUsername, checkEmail } from '@/lib/credentialChecks';
 import { fetchJson } from '@/lib/fetchJson';
 
@@ -138,6 +144,14 @@ const Page = () => {
                                     href={`/verify-email/request${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
                                 >
                                     request another email link
+                                </Link>
+                                . If you signed up over {VERIFICATION_LINK_EXPIRY_HOURS} hours ago, your account has
+                                expired, so{' '}
+                                <Link
+                                    className="text-blue-700 underline hover:underline sm:no-underline"
+                                    href="/signup"
+                                >
+                                    sign up again
                                 </Link>
                                 .
                             </li>

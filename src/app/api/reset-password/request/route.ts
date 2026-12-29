@@ -6,7 +6,7 @@ import crypto from 'crypto';
 import { RESEND_COOLDOWN_MS, TOO_MANY_EMAILS_ERROR } from '@/lib/constants';
 import { countEmail } from '@/lib/emailLimitServer';
 import { buildEmail } from '@/lib/emailTemplate';
-import { findUserByEmail } from '@/lib/accountServer';
+import { deleteExpiredAccounts, findUserByEmail } from '@/lib/accountServer';
 import { checkEmail } from '@/lib/credentialChecks';
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY);
@@ -25,6 +25,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: TOO_MANY_EMAILS_ERROR }, { status: 429 });
     }
 
+    await deleteExpiredAccounts();
     const user = await findUserByEmail(email);
     if (!user) {
         // Does not reveal whether email address exists

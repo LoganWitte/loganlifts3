@@ -1,5 +1,7 @@
 // The design shared by every email: sign-in links, email verification, password resets & email changes.
 
+import { VERIFICATION_LINK_EXPIRY_HOURS } from '@/lib/constants';
+
 type EmailContent = {
     heading: string; // e.g. "Verify your email"
     // Displayed below the heading: a button, a code, or neither
@@ -20,6 +22,9 @@ const COLOR = {
     button: '#f97316', // Matches 'brandColor' in auth.ts
 };
 const FONT = 'font-family: Helvetica, Arial, sans-serif;';
+
+// 'note' for verifying a new account's email address
+export const UNVERIFIED_ACCOUNT_NOTE = `This link expires in ${VERIFICATION_LINK_EXPIRY_HOURS} hours. If you don't use it by then, your account will expire too, and you'll need to sign up again.`;
 
 // Returns the 'html' & 'text' for an email. 'text' is for email apps that don't display HTML.
 export function buildEmail({ heading, button, url, code, note, ignoreNote = IGNORE_NOTE }: EmailContent): {

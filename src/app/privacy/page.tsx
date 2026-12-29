@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CONTACT_EMAIL } from '@/lib/constants';
+import { CONTACT_EMAIL, VERIFICATION_LINK_EXPIRY_HOURS } from '@/lib/constants';
 
 export const metadata: Metadata = {
     title: 'Privacy policy',
@@ -162,7 +162,11 @@ const Page = () => {
                             services above may last a little longer.
                         </li>
                     </List>
-                    <p>We keep your data until you delete it or your account.</p>
+                    <p>
+                        We keep your data until you delete it or your account. If you sign up with a password but
+                        don&apos;t verify your email within {VERIFICATION_LINK_EXPIRY_HOURS} hours, the account expires
+                        and is deleted.
+                    </p>
                 </Section>
 
                 <Section title="Children">

@@ -11,7 +11,8 @@ export const TOO_MANY_PASSWORDS_ERROR = `Too many wrong passwords. Try again in 
 // See lib/emailLimitServer.ts
 export const TOO_MANY_EMAILS_ERROR = 'Too many emails have been requested from your network. Try again later.';
 
-export const VERIFICATION_LINK_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24h, as stated in the emails
+export const VERIFICATION_LINK_EXPIRY_HOURS = 24; // New accounts expire with their link (see 'deleteExpiredAccounts')
+export const VERIFICATION_LINK_EXPIRY_MS = VERIFICATION_LINK_EXPIRY_HOURS * 60 * 60 * 1000;
 export const RESEND_COOLDOWN_MS = 60 * 1000; // 1m / 60s
 export const EMAIL_CHANGE_CODE_LENGTH = 6; // Digits
 export const EMAIL_CHANGE_EXPIRY_MINUTES = 30;

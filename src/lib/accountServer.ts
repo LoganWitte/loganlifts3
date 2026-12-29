@@ -4,6 +4,7 @@
 import { NextResponse } from 'next/server';
 import type { Session } from 'next-auth';
 import { prisma } from '@/lib/prisma';
+import { VERIFICATION_LINK_EXPIRY_MS } from '@/lib/constants';
 import { normalizeEmail } from '@/lib/credentialChecks';
 
 // Whether an error from Prisma is caused by a value which must be unique already being in use (e.g. a username or email address)
@@ -19,6 +20,41 @@ export async function findUserByEmail(email: string) {
         (await prisma.user.findUnique({ where: { email } })) ??
         (await prisma.user.findUnique({ where: { email: normalizeEmail(email) } }))
     );
+}
+
+// Deletes accounts whose email address was never verified before their link expired, so they don't keep an email address or
+// username which someone else could use. Requesting another link gives an account more time, as does a password reset link
+// (which also verifies the address).
+// There's no schedule for this. Call it before checking whether an account exists, or an email address or username is taken.
+export async function deleteExpiredAccounts(): Promise<void> {
+    const now = new Date();
+    try {
+        await prisma.user.deleteMany({
+            where: {
+                emailVerified: null,
+                password: { not: null },
+                AND: [
+                    {
+                        OR: [
+                            { emailVerificationExpiry: { lt: now } },
+                            // The link was never created, e.g. the server had a problem during sign-up
+                            {
+                                emailVerificationExpiry: null,
+                                createdAt: { lt: new Date(now.getTime() - VERIFICATION_LINK_EXPIRY_MS) },
+                            },
+                        ],
+                    },
+                    { OR: [{ resetTokenExpiry: null }, { resetTokenExpiry: { lt: now } }] },
+                ],
+                // Never true for an unverified account, as it can't be signed in to. Makes sure nobody's data is deleted.
+                accounts: { none: {} },
+                lifts: { none: {} },
+            },
+        });
+    } catch (error) {
+        // Expired accounts can still be deleted next time
+        console.error('Expired account deletion error:', error);
+    }
 }
 
 // Error returned by API routes when there's no signed-in user

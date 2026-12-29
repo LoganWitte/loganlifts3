@@ -2,7 +2,7 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
-import { getNoUserResponse, isUniqueError } from '@/lib/accountServer';
+import { deleteExpiredAccounts, getNoUserResponse, isUniqueError } from '@/lib/accountServer';
 import { CONTACT_EMAIL, MAX_EMAIL_CHANGE_ATTEMPTS } from '@/lib/constants';
 import { NO_EMAIL_CHANGE, hashEmailChangeCode } from '@/lib/emailChangeServer';
 import { buildEmail } from '@/lib/emailTemplate';
@@ -61,6 +61,7 @@ export async function POST(req: Request) {
         );
     }
 
+    await deleteExpiredAccounts(); // One may have used this email
     try {
         await prisma.user.update({
             where: { id: userId },

@@ -5,8 +5,8 @@ import { readJsonBody, toStringValue } from '@/lib/requestBody';
 import crypto from 'crypto';
 import { RESEND_COOLDOWN_MS, TOO_MANY_EMAILS_ERROR, VERIFICATION_LINK_EXPIRY_MS } from '@/lib/constants';
 import { countEmail } from '@/lib/emailLimitServer';
-import { buildEmail } from '@/lib/emailTemplate';
-import { findUserByEmail } from '@/lib/accountServer';
+import { UNVERIFIED_ACCOUNT_NOTE, buildEmail } from '@/lib/emailTemplate';
+import { deleteExpiredAccounts, findUserByEmail } from '@/lib/accountServer';
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY);
 
@@ -18,6 +18,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: TOO_MANY_EMAILS_ERROR }, { status: 429 });
     }
 
+    await deleteExpiredAccounts();
     const user = await findUserByEmail(email);
     if (!user) {
         return NextResponse.json({ ok: true });
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
             heading: 'Verify your email for LoganLifts',
             button: 'Verify email',
             url: verifyUrl,
-            note: 'This link expires in 24 hours.',
+            note: user.emailVerified ? 'This link expires in 24 hours.' : UNVERIFIED_ACCOUNT_NOTE,
         }),
     });
 

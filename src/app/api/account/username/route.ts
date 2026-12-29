@@ -1,5 +1,5 @@
 import { auth } from '@/auth';
-import { getNoUserResponse, isUniqueError } from '@/lib/accountServer';
+import { deleteExpiredAccounts, getNoUserResponse, isUniqueError } from '@/lib/accountServer';
 import { checkUsername } from '@/lib/credentialChecks';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
@@ -31,6 +31,8 @@ export async function POST(req: Request) {
     if (!user) {
         return NextResponse.json({ error: 'User not found.' }, { status: 404 });
     }
+
+    await deleteExpiredAccounts();
 
     // Ignores capitalization, like the database does (see 'name' in schema.prisma)
     const userWithName = await prisma.user.findFirst({

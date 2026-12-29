@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import Link from 'next/link';
 import { FaEnvelope } from 'react-icons/fa';
+import { VERIFICATION_LINK_EXPIRY_HOURS } from '@/lib/constants';
 import { checkEmail } from '@/lib/credentialChecks';
 import { fetchJson } from '@/lib/fetchJson';
 import { useSearchParams } from 'next/navigation';
@@ -97,6 +99,14 @@ const Page = () => {
             <h1 className="mb-2 flex flex-row justify-center text-2xl font-semibold">Verify Email</h1>
             <div className="mx-4 mb-2 flex flex-row justify-center text-lg">
                 Enter your email address below and we&apos;ll send you a link to verify your email.
+            </div>
+            <div className="mx-4 mb-2 text-center text-sm text-stone-600">
+                New accounts expire if they aren&apos;t verified within {VERIFICATION_LINK_EXPIRY_HOURS} hours. If yours
+                has,{' '}
+                <Link href="/signup" className="text-blue-700 underline">
+                    sign up again
+                </Link>
+                .
             </div>
             <form
                 className="flex flex-col"

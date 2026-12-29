@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
-import { getNoUserResponse } from '@/lib/accountServer';
+import { deleteExpiredAccounts, getNoUserResponse } from '@/lib/accountServer';
 import {
     EMAIL_CHANGE_CODE_LENGTH,
     EMAIL_CHANGE_EXPIRY_MINUTES,
@@ -80,6 +80,7 @@ export async function POST(req: Request) {
     }
 
     // Also revealed when signing up
+    await deleteExpiredAccounts();
     if (await prisma.user.findUnique({ where: { email: newEmail }, select: { id: true } })) {
         return NextResponse.json(
             { error: 'Invalid email provided.', details: { email: ['Another account already uses this email.'] } },

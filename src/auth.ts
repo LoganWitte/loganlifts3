@@ -11,13 +11,17 @@ import bcrypt from 'bcryptjs';
 import { sendVerificationRequestCustom } from './lib/sendMagicLink';
 import { checkUsername } from './lib/credentialChecks';
 import { MAX_USERNAME_LENGTH } from './lib/constants';
-import { findUserByEmail, isUniqueError } from './lib/accountServer';
+import { deleteExpiredAccounts, findUserByEmail, isUniqueError } from './lib/accountServer';
 import { countPasswordAttempt, forgetPasswordAttempt } from './lib/passwordAttemptsServer';
 import { uploadProfilePhoto } from './lib/profilePhotoServer';
 import { getGitHubProfile } from './lib/verifiedEmail';
 
 class EmailNotVerifiedError extends CredentialsSignin {
     code = 'email_not_verified';
+}
+
+class AccountExpiredError extends CredentialsSignin {
+    code = 'account_expired';
 }
 
 class TooManyPasswordsError extends CredentialsSignin {
@@ -174,7 +178,10 @@ const config = {
                 await forgetPasswordAttempt(email, req);
 
                 if (!user.emailVerified) {
-                    throw new EmailNotVerifiedError();
+                    // Expired accounts are deleted, rather than asking the user to verify one that can't be
+                    await deleteExpiredAccounts();
+                    const exists = await prisma.user.findUnique({ where: { id: user.id }, select: { id: true } });
+                    throw exists ? new EmailNotVerifiedError() : new AccountExpiredError();
                 }
 
                 return user;

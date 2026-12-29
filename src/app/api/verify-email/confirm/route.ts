@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { readJsonBody } from '@/lib/requestBody';
+import { deleteExpiredAccounts } from '@/lib/accountServer';
 
 export async function POST(req: Request) {
     const { token } = await readJsonBody(req);
@@ -15,6 +16,7 @@ export async function POST(req: Request) {
     });
 
     if (!user) {
+        await deleteExpiredAccounts(); // The link may have just expired
         return NextResponse.json({ error: 'Error: Invalid or expired token' }, { status: 400 });
     }
 

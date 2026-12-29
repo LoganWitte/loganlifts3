@@ -4,6 +4,7 @@ import { useSession, signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useId, useState, useCallback, useEffect } from 'react';
 import { FaGithub, FaGoogle, FaEye, FaEyeSlash, FaUser } from 'react-icons/fa';
+import { VERIFICATION_LINK_EXPIRY_HOURS } from '@/lib/constants';
 import { checkUsername, checkEmail, checkPassword } from '@/lib/credentialChecks';
 import { fetchJson } from '@/lib/fetchJson';
 import { safeSignIn } from '@/lib/safeSignIn';
@@ -118,7 +119,9 @@ const SignupForm = () => {
                 // Displayed with a link to request another email
                 setUnsentEmail(data.email);
             } else {
-                setSignUpOutput(['Account created — check your email to verify before signing in.']);
+                setSignUpOutput([
+                    `Account created. Check your email for a link to verify it within ${VERIFICATION_LINK_EXPIRY_HOURS} hours, or the account will expire.`,
+                ]);
                 setSignUpOutputColor('green');
             }
             setUsername('');

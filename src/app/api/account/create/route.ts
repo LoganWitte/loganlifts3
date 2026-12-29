@@ -5,10 +5,10 @@ import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { readJsonBody, toStringValue } from '@/lib/requestBody';
 import { checkUsername, checkEmail, checkPassword, normalizeEmail } from '@/lib/credentialChecks';
-import { isUniqueError } from '@/lib/accountServer';
+import { deleteExpiredAccounts, isUniqueError } from '@/lib/accountServer';
 import { TOO_MANY_EMAILS_ERROR, VERIFICATION_LINK_EXPIRY_MS } from '@/lib/constants';
 import { countEmail } from '@/lib/emailLimitServer';
-import { buildEmail } from '@/lib/emailTemplate';
+import { UNVERIFIED_ACCOUNT_NOTE, buildEmail } from '@/lib/emailTemplate';
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY);
 
@@ -39,6 +39,8 @@ export async function POST(req: Request) {
 
     const name = rawName.trim(); // 'checkUsername' ignores surrounding spaces, so they must not be saved
     const email = normalizeEmail(rawEmail);
+
+    await deleteExpiredAccounts();
 
     const existing = await prisma.user.findUnique({
         where: { email },
@@ -127,7 +129,7 @@ export async function POST(req: Request) {
             heading: 'Verify your email for LoganLifts',
             button: 'Verify email',
             url: verifyUrl,
-            note: 'This link expires in 24 hours.',
+            note: UNVERIFIED_ACCOUNT_NOTE,
         }),
     });
 

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useState, useCallback, useEffect } from 'react';
 import { FaEnvelope, FaGithub, FaGoogle, FaEye, FaEyeSlash, FaKey } from 'react-icons/fa';
 import { useRouter } from 'next/navigation';
-import { TOO_MANY_PASSWORDS_ERROR } from '@/lib/constants';
+import { TOO_MANY_PASSWORDS_ERROR, VERIFICATION_LINK_EXPIRY_HOURS } from '@/lib/constants';
 import { checkEmail } from '@/lib/credentialChecks';
 import { loginWithMagicLink } from '@/lib/loginWithMagicLink';
 import { safeSignIn } from '@/lib/safeSignIn';
@@ -138,6 +138,10 @@ const Page = () => {
         if (result?.error) {
             if (result.code === 'email_not_verified') {
                 setCredentialsErrors('Email is not verified.');
+            } else if (result.code === 'account_expired') {
+                setCredentialsErrors(
+                    `This account expired, as its email wasn't verified within ${VERIFICATION_LINK_EXPIRY_HOURS} hours. Sign up again to use it.`,
+                );
             } else if (result.code === 'too_many_passwords') {
                 setCredentialsErrors(
                     `${TOO_MANY_PASSWORDS_ERROR} You can also sign in another way, or reset your password.`,
