@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Wrench, Calculator, Dumbbell, Users } from 'lucide-react';
+import { Calculator, Dumbbell, Smartphone, Users } from 'lucide-react';
 
 const Page = () => {
     return (
@@ -7,13 +7,6 @@ const Page = () => {
             <h1 className="mb-2 flex flex-row justify-center text-xl font-semibold sm:text-2xl">
                 Welcome to LoganLifts
             </h1>
-
-            <div className="mx-4 mb-2 flex flex-row items-center justify-center gap-2 rounded-md border-2 border-black bg-gray-300 p-1 pr-2 sm:text-lg">
-                <Wrench />
-                <span>
-                    This site is currently in-progress. Features may be missing, incomplete, or subject to change.
-                </span>
-            </div>
 
             <div className="mx-4 mb-2 sm:text-lg">
                 All-in-one lifting platform. Track lifts, view PR&apos;s, and estimate your one-rep max all in one spot!
@@ -59,6 +52,24 @@ const Page = () => {
                     </span>
                 </div>
             </Link>
+
+            {/* Hidden in the installed app, where it isn't needed */}
+            <div className="flex w-full flex-col items-center [@media(display-mode:standalone)]:hidden">
+                <h2 className="mt-2 mb-2 flex flex-row justify-center text-lg font-semibold sm:text-xl">Get the App</h2>
+
+                <Link
+                    href="/install"
+                    className="mx-4 mb-2 flex w-fit flex-row items-center rounded-md border border-black bg-orange-500 p-2 text-left font-medium text-black hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] sm:w-[80%] sm:border-2 sm:text-lg"
+                >
+                    <Smartphone className="mr-2" />
+                    <div className="flex flex-col items-start">
+                        <span className="font-semibold">Add to Home Screen</span>
+                        <span className="text-sm font-normal">
+                            Open LoganLifts like an app on your phone or computer.
+                        </span>
+                    </div>
+                </Link>
+            </div>
         </div>
     );
 };
