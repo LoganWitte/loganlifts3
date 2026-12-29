@@ -6,12 +6,13 @@ import type { Prisma } from '@/generated/prisma/client';
 import { poundsToKgs } from '@/lib/formulas';
 import { calculateLiftWeight, calculateLiftOneRepMax, checkCalculatedWeight } from '@/lib/liftChecks';
 
-// Returns the exercise if the user may log lifts to it (approved global exercises, or exercises the user owns), otherwise null
-export async function getLoggableExercise(exerciseId: string, userId: string) {
+// Returns the exercise if the user may log lifts to it (approved global exercises, or exercises the user owns), otherwise null.
+// 'isRestore' also allows global exercises which were un-approved, as users can still delete lifts they logged before that.
+export async function getLoggableExercise(exerciseId: string, userId: string, isRestore = false) {
     return prisma.exercise.findFirst({
         where: {
             id: exerciseId,
-            OR: [{ userId: null, isApproved: true }, { userId }],
+            OR: [{ userId: null, ...(isRestore ? {} : { isApproved: true }) }, { userId }],
         },
         select: { id: true, weightCoefficient: true },
     });
@@ -127,6 +128,7 @@ export const MY_LIFT_SELECT = {
     addedWeight: true,
     time: true,
     note: true,
+    notePublic: true,
     exercise: {
         select: { id: true, name: true, URLSlug: true, weightCoefficient: true, userId: true, isApproved: true },
     },

@@ -1,19 +1,23 @@
 'use client';
 
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { BicepsFlexed, CalendarDays, Dumbbell, List, Trophy } from 'lucide-react';
-import type { MyLift } from '@/lib/models';
+import { BicepsFlexed, CalendarDays, Dumbbell, List, Pencil, Save, Trash2, Trophy, X } from 'lucide-react';
+import type { Lift, MyLift } from '@/lib/models';
 import { replaceUrl } from '@/lib/replaceUrl';
 import { withSignInRedirect } from '@/lib/signInRedirect';
+import ActionButton from '@/app/components/ActionButton';
 import LoadError from '@/app/components/LoadError';
 import StatusLabel from '@/app/components/StatusLabel';
 import UnitToggle from '@/app/components/UnitToggle';
 import ViewToggle from '@/app/components/ViewToggle';
+import { useLiftContext } from '@/app/components/contextProviders/LiftProvider';
 import { useMyLiftsContext } from '@/app/components/contextProviders/MyLiftsProvider';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
+import DeletedLiftBar from '@/app/exercises/[exercise]/DeletedLiftBar';
+import useLiftEditor from '@/app/exercises/[exercise]/useLiftEditor';
 import { formatDay, formatLiftTime, formatSet, formatWeight } from '@/app/exercises/[exercise]/liftDisplay';
 import LiftCalendar from './LiftCalendar';
 import MuscleSets from './MuscleSets';
@@ -61,8 +65,120 @@ const ExerciseName = ({ exercise }: { exercise: MyLift['exercise'] }) => {
     );
 };
 
+// The last change the user made, displayed until the next one
+type Change = { type: 'updated' | 'deleted'; lift: MyLift; bodyWeightUpdated?: boolean };
+
+interface LiftItemProps {
+    lift: MyLift;
+    isPr: boolean;
+    useKgs: boolean;
+    onChange: (change: Change) => void;
+}
+
+// A single lift, which can be edited or deleted
+const LiftItem = ({ lift, isPr, useKgs, onChange }: LiftItemProps) => {
+    const { data, update } = useSession();
+    const { upsertMyLift, removeMyLift } = useMyLiftsContext();
+    const { getLiftEntry, upsertLift, removeLift } = useLiftContext();
+    const { exercise } = lift;
+    // Whether the exercise's page has been visited, which has its own copy of the lift
+    const isStoredElsewhere = getLiftEntry(exercise.id).lifts !== null;
+
+    const { editing, formLoading, ...editor } = useLiftEditor({
+        lift,
+        weightCoefficient: exercise.weightCoefficient,
+        useKgs,
+        accountBodyWeight: data?.user?.bodyWeight ?? null,
+        onUpdated: (updated, bodyWeightUpdated) => {
+            const newLift = { ...toMyLift(updated), exercise };
+            upsertMyLift(newLift);
+            if (isStoredElsewhere) upsertLift(exercise.id, updated);
+            onChange({ type: 'updated', lift: newLift, bodyWeightUpdated });
+            if (bodyWeightUpdated) update();
+        },
+        onDeleted: () => {
+            removeMyLift(lift.id);
+            if (isStoredElsewhere) removeLift(exercise.id, lift.id);
+            onChange({ type: 'deleted', lift });
+        },
+    });
+
+    return (
+        <li className="border-b border-stone-300 py-1 last:border-b-0">
+            {editing ? (
+                <div className="my-1 rounded-md border-2 border-black bg-slate-100 p-3">
+                    {editor.fields}
+                    <div className="mt-2 flex flex-row flex-wrap gap-2">
+                        <ActionButton
+                            small
+                            label="Save"
+                            icon={<Save size={16} />}
+                            disabled={formLoading}
+                            loading={formLoading}
+                            onClick={editor.handleSave}
+                        />
+                        <ActionButton
+                            small
+                            label="Cancel"
+                            icon={<X size={16} />}
+                            disabled={formLoading}
+                            loading={false}
+                            onClick={editor.cancelEditing}
+                        />
+                        <ActionButton
+                            small
+                            label="Delete"
+                            icon={<Trash2 size={16} />}
+                            disabled={formLoading}
+                            loading={formLoading}
+                            onClick={editor.handleDelete}
+                        />
+                    </div>
+                    {editor.output}
+                </div>
+            ) : (
+                <>
+                    <div className="flex flex-row items-center gap-2">
+                        <div className="flex grow flex-row flex-wrap items-center justify-between gap-x-4">
+                            <span className="flex flex-row items-center gap-2 font-semibold">
+                                {formatSet(lift, useKgs)}
+                                {isPr && <StatusLabel label="PR" color="orange" />}
+                            </span>
+                            <span className="text-sm text-stone-600">1RM {formatWeight(lift.oneRepMax, useKgs)}</span>
+                        </div>
+                        <button
+                            type="button"
+                            aria-label={`Edit or delete ${exercise.name}, ${formatSet(lift, useKgs)}`}
+                            className="shrink-0 rounded-md p-1.5 text-stone-600 hover:cursor-pointer hover:bg-stone-200 hover:text-black"
+                            onClick={editor.startEditing}
+                        >
+                            <Pencil size={16} />
+                        </button>
+                    </div>
+                    {lift.note !== null && (
+                        <p className="w-full text-sm wrap-anywhere whitespace-pre-wrap">{lift.note}</p>
+                    )}
+                </>
+            )}
+        </li>
+    );
+};
+
+// Keeps only what '/lifts' uses from a lift returned by the API
+function toMyLift(lift: Lift): Omit<MyLift, 'exercise'> {
+    const { id, weight, reps, oneRepMax, bodyWeight, addedWeight, time, note, notePublic } = lift;
+    return { id, weight, reps, oneRepMax, bodyWeight, addedWeight, time, note, notePublic };
+}
+
+interface DayListProps {
+    lifts: MyLift[];
+    prs: MyLift[];
+    useKgs: boolean;
+    onChange: (change: Change) => void;
+}
+
 // Lifts by day, newest first
-const DayList = ({ lifts, prs, useKgs }: { lifts: MyLift[]; prs: MyLift[]; useKgs: boolean }) => {
+const DayList = ({ lifts, prs, useKgs, onChange }: DayListProps) => {
     const days = useMemo(() => groupByDay(lifts), [lifts]);
     const prIds = useMemo(() => new Set(prs.map((lift) => lift.id)), [prs]);
 
@@ -77,21 +193,13 @@ const DayList = ({ lifts, prs, useKgs }: { lifts: MyLift[]; prs: MyLift[]; useKg
                         </h3>
                         <ul className="flex flex-col">
                             {lifts.map((lift) => (
-                                <li
+                                <LiftItem
                                     key={lift.id}
-                                    className="flex flex-row flex-wrap items-center justify-between gap-x-4 border-b border-stone-300 py-1 last:border-b-0"
-                                >
-                                    <span className="flex flex-row items-center gap-2 font-semibold">
-                                        {formatSet(lift, useKgs)}
-                                        {prIds.has(lift.id) && <StatusLabel label="PR" color="orange" />}
-                                    </span>
-                                    <span className="text-sm text-stone-600">
-                                        1RM {formatWeight(lift.oneRepMax, useKgs)}
-                                    </span>
-                                    {lift.note !== null && (
-                                        <p className="w-full text-sm wrap-anywhere whitespace-pre-wrap">{lift.note}</p>
-                                    )}
-                                </li>
+                                    lift={lift}
+                                    isPr={prIds.has(lift.id)}
+                                    useKgs={useKgs}
+                                    onChange={onChange}
+                                />
                             ))}
                         </ul>
                     </div>
@@ -127,7 +235,7 @@ const BUTTON_CLASS =
 
 const Message = ({ children }: { children: ReactNode }) => <p className="py-2 sm:text-lg">{children}</p>;
 
-// The signed-in user's lifts for every exercise ('/lifts'). Lifts are edited from their exercise's page.
+// The signed-in user's lifts for every exercise ('/lifts')
 const MyLiftsContent = () => {
     const { status } = useSession();
     const pathname = usePathname();
@@ -144,11 +252,20 @@ const MyLiftsContent = () => {
     const { useKgs, setUseKgs } = useUnitContext();
 
     // Refreshes lifts each visit, displaying previous data (if any) meanwhile
-    const { myLifts, isLoading, error, refreshMyLifts, loadOlderLifts } = useMyLiftsContext();
+    const { myLifts, isLoading, error, refreshMyLifts, loadOlderLifts, upsertMyLift } = useMyLiftsContext();
     useEffect(() => {
         if (status !== 'authenticated') return;
         refreshMyLifts();
     }, [status, refreshMyLifts]);
+
+    const [change, setChange] = useState<Change | null>(null);
+    const { getLiftEntry, upsertLift } = useLiftContext();
+    function handleRestored(lift: Lift, exercise: MyLift['exercise']) {
+        const restored = { ...toMyLift(lift), exercise };
+        upsertMyLift(restored);
+        if (getLiftEntry(exercise.id).lifts !== null) upsertLift(exercise.id, lift);
+        setChange(null);
+    }
 
     return (
         <div className="flex w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:w-[60vw] sm:min-w-144 sm:border-t sm:border-r sm:border-l md:min-w-160">
@@ -199,11 +316,13 @@ const MyLiftsContent = () => {
 
                     <div className="mt-3 flex w-full flex-col items-center gap-3 sm:px-4">
                         {view === 'days' ? (
-                            <DayList lifts={myLifts.lifts} prs={myLifts.prs} useKgs={useKgs} />
+                            <DayList lifts={myLifts.lifts} prs={myLifts.prs} useKgs={useKgs} onChange={setChange} />
                         ) : view === 'calendar' ? (
                             <LiftCalendar
                                 firstTime={myLifts.firstTime}
-                                renderLifts={(lifts) => <DayList lifts={lifts} prs={myLifts.prs} useKgs={useKgs} />}
+                                renderLifts={(lifts) => (
+                                    <DayList lifts={lifts} prs={myLifts.prs} useKgs={useKgs} onChange={setChange} />
+                                )}
                             />
                         ) : view === 'muscles' ? (
                             <MuscleSets firstTime={myLifts.firstTime} />
@@ -226,6 +345,32 @@ const MyLiftsContent = () => {
                         )}
                     </div>
                 </>
+            )}
+
+            {/* Stays at the bottom of the screen, as the list is long */}
+            {change !== null && status === 'authenticated' && (
+                <div className="sticky bottom-[calc(0.5rem+env(safe-area-inset-bottom))] mt-3 w-full sm:px-4">
+                    {change.type === 'deleted' ? (
+                        <DeletedLiftBar
+                            key={change.lift.id}
+                            lift={change.lift}
+                            exerciseId={change.lift.exercise.id}
+                            exerciseName={change.lift.exercise.name}
+                            weightCoefficient={change.lift.exercise.weightCoefficient}
+                            useKgs={useKgs}
+                            onRestored={(lift) => handleRestored(lift, change.lift.exercise)}
+                        />
+                    ) : (
+                        <p
+                            role="status"
+                            className="rounded-md border-2 border-black bg-orange-100 px-3 py-1 text-left text-sm"
+                        >
+                            Updated {change.lift.exercise.name}, {formatSet(change.lift, useKgs)},{' '}
+                            {formatLiftTime(change.lift.time)}.
+                            {change.bodyWeightUpdated && ' Your account body weight was updated.'}
+                        </p>
+                    )}
+                </div>
             )}
         </div>
     );

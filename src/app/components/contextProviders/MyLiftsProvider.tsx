@@ -35,6 +35,9 @@ type MyLiftsContextValue = {
     error: string; // Error from the most recent fetch, or ""
     refreshMyLifts: () => void;
     loadOlderLifts: () => void;
+    // Local updates after editing, deleting, or restoring a lift, so pages don't display stale data
+    upsertMyLift: (lift: MyLift) => void;
+    removeMyLift: (id: string) => void;
     // Months are in the user's time zone, starting from 0 like 'Date'
     getMonthLifts: (year: number, month: number) => LiftList;
     refreshMonthLifts: (year: number, month: number) => void;
@@ -169,6 +172,52 @@ export const MyLiftsProvider = ({ children }: { children: ReactNode }) => {
         [refreshList],
     );
 
+    // Replaces or removes a lift everywhere it's stored. 'lift' is null if it was deleted.
+    const changeLift = useCallback(
+        (id: string, lift: MyLift | null) => {
+            const current = latest.current;
+            if (current === null || current.viewer !== viewer) return;
+
+            const others = current.lifts.filter((other) => other.id !== id);
+            const oldest = others.at(-1);
+            // Left out if it's now older than those loaded, as it'll be loaded with the lifts around it
+            const isLoaded =
+                lift !== null && (!current.hasMore || (oldest !== undefined && compareLifts(lift, oldest) < 0));
+            const lifts = isLoaded ? [...others, lift].sort(compareLifts) : others;
+            latest.current = { ...current, lifts };
+            setStored(latest.current);
+
+            // Its old month & new month. Others don't contain it.
+            setLists((current) => {
+                if (current.viewer !== viewer) return current;
+                const entries = { ...current.entries };
+                delete entries[RECENT_KEY]; // Loaded again on the home page
+                for (const [key, list] of Object.entries(entries)) {
+                    if (list.lifts === null) continue;
+                    const others = list.lifts.filter((other) => other.id !== id);
+                    const isInMonth = lift !== null && key === getMonthKey(new Date(lift.time));
+                    entries[key] = { ...list, lifts: isInMonth ? [...others, lift].sort(compareLifts) : others };
+                }
+                return { viewer, entries };
+            });
+
+            if (lifts.length === 0) {
+                refreshMyLifts();
+                return;
+            }
+            // The user's PRs & total may have changed too. The lifts themselves aren't needed again.
+            load('limit=1', ({ prs, total, firstTime }) => ({
+                ...latest.current!,
+                prs: prs ?? [],
+                total: total ?? lifts.length,
+                firstTime: firstTime ?? null,
+            }));
+        },
+        [viewer, load, refreshMyLifts],
+    );
+    const upsertMyLift = useCallback((lift: MyLift) => changeLift(lift.id, lift), [changeLift]);
+    const removeMyLift = useCallback((id: string) => changeLift(id, null), [changeLift]);
+
     const value = useMemo(
         () => ({
             myLifts,
@@ -176,6 +225,8 @@ export const MyLiftsProvider = ({ children }: { children: ReactNode }) => {
             error,
             refreshMyLifts,
             loadOlderLifts,
+            upsertMyLift,
+            removeMyLift,
             getMonthLifts,
             refreshMonthLifts,
             recentLifts,
@@ -188,6 +239,8 @@ export const MyLiftsProvider = ({ children }: { children: ReactNode }) => {
             error,
             refreshMyLifts,
             loadOlderLifts,
+            upsertMyLift,
+            removeMyLift,
             getMonthLifts,
             refreshMonthLifts,
             recentLifts,
@@ -198,6 +251,15 @@ export const MyLiftsProvider = ({ children }: { children: ReactNode }) => {
 
     return <MyLiftsContext.Provider value={value}>{children}</MyLiftsContext.Provider>;
 };
+
+// Newest first, matching '/api/lifts/all'
+function compareLifts(a: MyLift, b: MyLift): number {
+    return new Date(b.time).getTime() - new Date(a.time).getTime() || (a.id < b.id ? 1 : -1);
+}
+
+function getMonthKey(date: Date): string {
+    return `${date.getFullYear()}-${date.getMonth()}`;
+}
 
 export function useMyLiftsContext(): MyLiftsContextValue {
     const context = useContext(MyLiftsContext);

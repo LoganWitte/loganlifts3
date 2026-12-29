@@ -50,7 +50,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'User not found.' }, { status: 404 });
     }
 
-    const exercise = await getLoggableExercise(exerciseId, user.id);
+    const exercise = await getLoggableExercise(exerciseId, user.id, isRestore === true);
 
     if (!exercise) {
         return NextResponse.json({ error: 'Exercise not found.' }, { status: 404 });

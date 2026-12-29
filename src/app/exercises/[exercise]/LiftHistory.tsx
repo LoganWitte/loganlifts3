@@ -1,9 +1,7 @@
 'use client';
 
 import { memo, useState } from 'react';
-import { ArrowDown, Calculator, ChartLine, List, Pencil, Save, Trash2, Undo2, X } from 'lucide-react';
-import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/lib/liftChecks';
-import { fetchJson } from '@/lib/fetchJson';
+import { ArrowDown, Calculator, ChartLine, List, Pencil, Save, Trash2, X } from 'lucide-react';
 import type { Lift } from '@/lib/models';
 import ActionButton from '@/app/components/ActionButton';
 import LoadError from '@/app/components/LoadError';
@@ -11,14 +9,9 @@ import LiftNote from '@/app/components/LiftNote';
 import LiftStat from '@/app/components/LiftStat';
 import StatusLabel from '@/app/components/StatusLabel';
 import ViewToggle from '@/app/components/ViewToggle';
+import DeletedLiftBar from './DeletedLiftBar';
 import LiftChart from './LiftChart';
-import LiftFieldInputs, {
-    EMPTY_LIFT_FIELD_ERRORS,
-    fromLift,
-    getFormEffectiveWeight,
-    toLiftFields,
-    type LiftFormValues,
-} from './LiftFieldInputs';
+import useLiftEditor from './useLiftEditor';
 import { formatLiftTime, formatWeight } from './liftDisplay';
 
 // Values displayed for every lift: time, body weight, (added weight), weight, reps, 1RM
@@ -74,120 +67,8 @@ const LiftRow = ({
     onUpdated,
     onDeleted,
 }: LiftRowProps) => {
-    // Form inputs
-    const [editing, setEditing] = useState(false);
-    const [values, setValues] = useState<LiftFormValues>(() => fromLift(lift, weightCoefficient));
-    const [resetKey, setResetKey] = useState(0);
-
-    // Form outputs
-    const [fieldErrors, setFieldErrors] = useState<LiftFieldErrors>(EMPTY_LIFT_FIELD_ERRORS);
-    const [output, setOutput] = useState<string[]>([]);
-    const [outputColor, setOutputColor] = useState<'black' | 'red' | 'green'>('black');
-    const [formLoading, setFormLoading] = useState(false);
-
-    function clearOutput() {
-        setOutput([]);
-        setOutputColor('black');
-    }
-
-    function startEditing() {
-        setValues(fromLift(lift, weightCoefficient));
-        setResetKey(resetKey + 1);
-        setFieldErrors(EMPTY_LIFT_FIELD_ERRORS);
-        clearOutput();
-        setEditing(true);
-    }
-
-    function cancelEditing() {
-        setFieldErrors(EMPTY_LIFT_FIELD_ERRORS);
-        clearOutput();
-        setEditing(false);
-    }
-
-    async function handleSave() {
-        document.body.style.cursor = 'wait';
-        setFormLoading(true);
-
-        // Clears output fields
-        clearOutput();
-        setFieldErrors(EMPTY_LIFT_FIELD_ERRORS);
-
-        // Checks validity of input fields, then the calculated weight
-        const fields = toLiftFields(values, weightCoefficient);
-        const fieldsCheck = checkLiftFields(fields, weightCoefficient, useKgs);
-        const weightCheck = checkCalculatedWeight(
-            getFormEffectiveWeight(values, weightCoefficient, accountBodyWeight),
-            weightCoefficient,
-            useKgs,
-        );
-
-        if (!fieldsCheck.status || !weightCheck.status) {
-            setFieldErrors(
-                !fieldsCheck.status ? fieldsCheck.errors : { ...EMPTY_LIFT_FIELD_ERRORS, ...weightCheck.errors },
-            );
-            document.body.style.cursor = 'default';
-            setFormLoading(false);
-            return;
-        }
-
-        // Updates lift using '/api/lifts/update' endpoint
-        const result = await fetchJson('/api/lifts/update', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                id: lift.id,
-                ...fields,
-            }),
-        });
-
-        // Displays error / success from above endpoint
-        const data = result.data;
-        if (!result.ok) {
-            if (data.details) {
-                setFieldErrors({ ...EMPTY_LIFT_FIELD_ERRORS, ...data.details });
-            }
-            setOutput([data.error ?? 'Something went wrong. Try again later.']);
-            setOutputColor('red');
-            document.body.style.cursor = 'default';
-            setFormLoading(false);
-            return;
-        } else {
-            setOutput(['Lift updated.' + (data.bodyWeightUpdated ? ' Your account body weight was updated.' : '')]);
-            setOutputColor('green');
-            setEditing(false);
-            document.body.style.cursor = 'default';
-            setFormLoading(false);
-            onUpdated(data.lift, data.bodyWeightUpdated === true);
-            return;
-        }
-    }
-
-    // Not confirmed first, as it can be undone
-    async function handleDelete() {
-        document.body.style.cursor = 'wait';
-        setFormLoading(true);
-        clearOutput();
-
-        // Deletes lift using '/api/lifts/delete' endpoint
-        const result = await fetchJson('/api/lifts/delete', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: lift.id }),
-        });
-
-        const data = result.data;
-        document.body.style.cursor = 'default';
-        setFormLoading(false);
-
-        // 404 if it was already deleted, e.g. the last response was lost
-        if (!result.ok && result.status !== 404) {
-            setOutput([data.error ?? 'Something went wrong. Try again later.']);
-            setOutputColor('red');
-            return;
-        }
-
-        onDeleted(lift);
-    }
+    const editor = useLiftEditor({ lift, weightCoefficient, useKgs, accountBodyWeight, onUpdated, onDeleted });
+    const { editing, formLoading } = editor;
 
     return (
         <div className="flex flex-col rounded-md border-2 border-black bg-slate-100 p-3">
@@ -197,21 +78,7 @@ const LiftRow = ({
                 </div>
             )}
             {editing ? (
-                <div className="w-full">
-                    <LiftFieldInputs
-                        values={values}
-                        setValues={setValues}
-                        errors={fieldErrors}
-                        setErrors={setFieldErrors}
-                        weightCoefficient={weightCoefficient}
-                        useKgs={useKgs}
-                        accountBodyWeight={accountBodyWeight}
-                        resetKey={resetKey}
-                        showNote
-                        idPrefix={`edit-${lift.id}`}
-                        onChange={clearOutput}
-                    />
-                </div>
+                <div className="w-full">{editor.fields}</div>
             ) : (
                 <>
                     <LiftStats lift={lift} weightCoefficient={weightCoefficient} useKgs={useKgs} />
@@ -230,7 +97,7 @@ const LiftRow = ({
                             icon={<Save size={16} />}
                             disabled={formLoading}
                             loading={formLoading}
-                            onClick={handleSave}
+                            onClick={editor.handleSave}
                         />
                         <ActionButton
                             small
@@ -238,7 +105,7 @@ const LiftRow = ({
                             icon={<X size={16} />}
                             disabled={formLoading}
                             loading={false}
-                            onClick={cancelEditing}
+                            onClick={editor.cancelEditing}
                         />
                     </>
                 ) : (
@@ -257,7 +124,7 @@ const LiftRow = ({
                             icon={<Pencil size={16} />}
                             disabled={formLoading}
                             loading={false}
-                            onClick={startEditing}
+                            onClick={editor.startEditing}
                         />
                     </>
                 )}
@@ -267,25 +134,11 @@ const LiftRow = ({
                     icon={<Trash2 size={16} />}
                     disabled={formLoading}
                     loading={formLoading}
-                    onClick={handleDelete}
+                    onClick={editor.handleDelete}
                 />
             </div>
 
-            {output.length > 0 && (
-                <div role="alert" className="w-full">
-                    <ul
-                        className={`mt-1 flex w-full list-disc flex-col items-start text-sm ${outputColor === 'red' ? 'text-red-700' : outputColor === 'green' ? 'text-green-800' : 'text-black'}`}
-                    >
-                        {output.map((line, i) => {
-                            return (
-                                <li key={i} className="ml-5 text-left">
-                                    {line}
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </div>
-            )}
+            {editor.output}
         </div>
     );
 };
@@ -363,39 +216,10 @@ const LiftHistory = memo(function LiftHistory({
     const [heldDay, setHeldDay] = useState<number | null>(null); // Day selected in the chart, kept while viewing the list
     // The last lift deleted, which can be put back until the user leaves the page
     const [deletedLift, setDeletedLift] = useState<Lift | null>(null);
-    const [restoring, setRestoring] = useState(false);
-    const [restoreError, setRestoreError] = useState('');
 
     function handleDeleted(lift: Lift) {
         setDeletedLift(lift);
-        setRestoreError('');
         onDeleted(lift.id);
-    }
-
-    async function handleRestore() {
-        if (deletedLift === null || restoring) return;
-        setRestoring(true);
-        setRestoreError('');
-
-        // Logs the lift again with the same id, using '/api/lifts/create' endpoint
-        const { ok, data } = await fetchJson('/api/lifts/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                id: deletedLift.id,
-                isRestore: true,
-                exerciseId: deletedLift.exerciseId,
-                ...toLiftFields(fromLift(deletedLift, weightCoefficient), weightCoefficient),
-            }),
-        });
-        setRestoring(false);
-
-        if (!ok) {
-            setRestoreError(data.error ?? 'Something went wrong. Try again later.');
-            return;
-        }
-        setDeletedLift(null);
-        onUpdated(data.lift, false);
     }
 
     const hasLifts = lifts !== null && lifts.length > 0;
@@ -440,24 +264,17 @@ const LiftHistory = memo(function LiftHistory({
                     </div>
 
                     {deletedLift !== null && (
-                        <div
-                            role="status"
-                            className="mb-2 flex w-full flex-row flex-wrap items-center justify-between gap-2 rounded-md border-2 border-black bg-orange-100 px-3 py-1 text-left text-sm"
-                        >
-                            <span>
-                                Deleted {formatWeight(deletedLift.weight, useKgs)} × {deletedLift.reps},{' '}
-                                {formatLiftTime(deletedLift.time)}.
-                                {restoreError !== '' && <span className="block text-red-700">{restoreError}</span>}
-                            </span>
-                            <button
-                                type="button"
-                                className={`flex flex-row items-center gap-1 rounded-md px-2 py-1 font-medium underline hover:bg-orange-200 ${restoring ? 'hover:cursor-wait' : 'hover:cursor-pointer'}`}
-                                onClick={handleRestore}
-                            >
-                                <Undo2 size={16} />
-                                Undo
-                            </button>
-                        </div>
+                        <DeletedLiftBar
+                            key={deletedLift.id}
+                            lift={deletedLift}
+                            exerciseId={deletedLift.exerciseId}
+                            weightCoefficient={weightCoefficient}
+                            useKgs={useKgs}
+                            onRestored={(lift) => {
+                                setDeletedLift(null);
+                                onUpdated(lift, false);
+                            }}
+                        />
                     )}
 
                     {showChart && (

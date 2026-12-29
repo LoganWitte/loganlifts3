@@ -203,7 +203,7 @@ export type LiftResponse = {
 // A lift on '/lifts', where the user sees all of their own lifts, including those on custom exercises
 export type MyLift = Pick<
     Lift,
-    'id' | 'weight' | 'reps' | 'oneRepMax' | 'bodyWeight' | 'addedWeight' | 'time' | 'note'
+    'id' | 'weight' | 'reps' | 'oneRepMax' | 'bodyWeight' | 'addedWeight' | 'time' | 'note' | 'notePublic'
 > & {
     exercise: {
         id: string;

@@ -30,6 +30,12 @@ export type LiftFormValues = {
     notePublic: boolean;
 };
 
+// The parts of a lift needed to edit it
+export type EditableLift = Pick<
+    Lift,
+    'id' | 'weight' | 'addedWeight' | 'bodyWeight' | 'reps' | 'time' | 'note' | 'notePublic'
+>;
+
 export const EMPTY_LIFT_FIELD_ERRORS: LiftFieldErrors = {
     weight: [],
     reps: [],
@@ -69,7 +75,7 @@ export function toLiftFields(values: LiftFormValues, weightCoefficient: number |
 }
 
 // Converts an existing lift into form state (for editing). The lift's exact time is kept unless the user changes it.
-export function fromLift(lift: Lift, weightCoefficient: number | null): LiftFormValues {
+export function fromLift(lift: EditableLift, weightCoefficient: number | null): LiftFormValues {
     const traditional = weightCoefficient === null;
     return {
         weight: traditional ? lift.weight : undefined,
