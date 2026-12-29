@@ -93,6 +93,7 @@ const Page = () => {
                         : exercise.isSuggested
                           ? " It's been suggested for everyone, and you can use it right away."
                           : ' You can use it right away.'),
+                ...(data.notice !== undefined ? [data.notice] : []), // Reached the limit of suggestions
             ]);
             setCreateOutputColor('green');
             setValues(EMPTY_EXERCISE_FORM_VALUES);

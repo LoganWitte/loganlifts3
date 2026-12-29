@@ -96,7 +96,7 @@ const EditExercisePanel = ({ exercise, liftCount, onUpdated, onDeleted }: EditEx
             setFormLoading(false);
             return;
         } else {
-            setOutput(['Exercise updated.']);
+            setOutput(['Exercise updated.', ...(data.notice !== undefined ? [data.notice] : [])]); // Reached the limit of suggestions
             setOutputColor('green');
             setEditing(false);
             document.body.style.cursor = 'default';

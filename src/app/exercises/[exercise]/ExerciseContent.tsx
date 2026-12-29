@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { readDraft, removeDraft, saveDraft } from '@/lib/drafts';
 import { getOneRepMax } from '@/lib/formulas';
 import type { Exercise, Lift } from '@/lib/models';
+import { replaceUrl } from '@/lib/replaceUrl';
 import { useExerciseContext } from '@/app/components/contextProviders/ExerciseProvider';
 import { useLiftContext } from '@/app/components/contextProviders/LiftProvider';
 import LoadError from '@/app/components/LoadError';
@@ -31,8 +32,17 @@ import {
 const PANEL_CLASS =
     'flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black w-full sm:min-w-144 md:min-w-160 sm:w-[60vw]';
 
-// What the user has typed in the log form, kept on their device until it's logged
-type LogDraft = Partial<Pick<LiftFormValues, 'weight' | 'addedWeight' | 'bodyWeight' | 'reps' | 'note' | 'notePublic'>>;
+// What the user has typed in the log form, kept on their device until it's logged. null is a field they left empty, so it stays
+// empty, unlike undefined, which is filled in for them as usual.
+type LogDraft = {
+    weight?: number | null;
+    addedWeight?: number | null;
+    bodyWeight?: number | null; // undefined if it's the account's, as that may be changed elsewhere
+    reps?: number | null;
+    time?: string; // Only if they changed it
+    note?: string;
+    notePublic?: boolean;
+};
 
 interface ExerciseDetailProps {
     exercise: Exercise;
@@ -43,6 +53,7 @@ interface ExerciseDetailProps {
 // The page for a single exercise, once it has been found
 const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: ExerciseDetailProps) => {
     const { data, status, update } = useSession();
+    const pathname = usePathname();
     const searchParams = useSearchParams();
 
     const weightCoefficient = exercise.weightCoefficient;
@@ -77,7 +88,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     });
 
     // Restores what the user typed before leaving the page or reloading it. Values in the URL take priority, as they were just
-    // chosen. This component is only displayed once the session & exercises have loaded, so it's never rendered on the server.
+    // chosen (they're removed from it once the user changes the form). This component is only displayed once the session & exercises have loaded, so it's never rendered on the server.
     const userId = data?.user?.id;
     const draftName = `log:${exercise.id}`;
     const [draft] = useState<LogDraft>(() => {
@@ -88,12 +99,12 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     // Log form state (pounds). Time defaults to now, and is only sent if edited.
     function makeLogValues(bodyWeight: number | null): LiftFormValues {
         return {
-            weight: traditional ? (urlValues.weight ?? draft.weight) : undefined,
-            addedWeight: traditional ? undefined : (urlValues.weight ?? draft.addedWeight),
-            bodyWeight: draft.bodyWeight ?? bodyWeight ?? undefined,
-            reps: urlValues.reps ?? draft.reps,
-            time: toDateTimeInputValue(new Date()),
-            timeEdited: false,
+            weight: traditional ? (urlValues.weight ?? draft.weight ?? undefined) : undefined,
+            addedWeight: traditional ? undefined : (urlValues.weight ?? draft.addedWeight ?? undefined),
+            bodyWeight: (draft.bodyWeight === undefined ? bodyWeight : draft.bodyWeight) ?? undefined,
+            reps: urlValues.reps ?? draft.reps ?? undefined,
+            time: draft.time ?? toDateTimeInputValue(new Date()),
+            timeEdited: draft.time !== undefined,
             note: draft.note ?? '',
             notePublic: draft.notePublic ?? false,
         };
@@ -105,18 +116,29 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     function handleLogValuesChange(values: LiftFormValues) {
         setLogValues(values);
         if (userId === undefined) return;
-        const { weight, addedWeight, bodyWeight, reps, note, notePublic } = values;
-        // The account's body weight isn't kept, as it may be changed elsewhere
-        const enteredBodyWeight = bodyWeight !== accountBodyWeight ? bodyWeight : undefined;
-        const newDraft: LogDraft = { weight, addedWeight, bodyWeight: enteredBodyWeight, reps, note, notePublic };
+        // Until the last lift is loaded, empty fields haven't been left empty by the user
+        const empty = lastLiftPrefilled.current ? null : undefined;
+        const bodyWeight = values.bodyWeight ?? null;
+        const newDraft: LogDraft = {
+            weight: traditional ? (values.weight ?? empty) : undefined,
+            addedWeight: traditional ? undefined : (values.addedWeight ?? empty),
+            bodyWeight: bodyWeight !== accountBodyWeight ? bodyWeight : undefined,
+            reps: values.reps ?? empty,
+            time: values.timeEdited ? values.time : undefined,
+            note: values.note,
+            notePublic: values.notePublic,
+        };
         saveDraft(userId, draftName, newDraft);
+
+        // Otherwise, reloading the page would bring back the URL's values instead of these
+        if (searchParams.has('weight') || searchParams.has('reps')) replaceUrl(pathname);
     }
 
     // Changing this re-mounts the log form's (uncontrolled) inputs with the current values
     const [logResetKey, setLogResetKey] = useState(0);
 
     // Fills body weight from the account once the session loads (if the user hasn't entered one)
-    const bodyWeightPrefilled = useRef(accountBodyWeight !== null);
+    const bodyWeightPrefilled = useRef(accountBodyWeight !== null || draft.bodyWeight !== undefined);
     useEffect(() => {
         if (bodyWeightPrefilled.current || status === 'loading') return;
         bodyWeightPrefilled.current = true;
@@ -150,8 +172,13 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     }, [status, exercise.id, refreshLifts]);
 
     // Fills weight & reps from the user's last lift once their lifts load, as the next set is usually similar.
-    // Skipped if the URL has either, or the user has started filling in the form. Without a last lift, they stay empty.
-    const lastLiftPrefilled = useRef(urlValues.weight !== undefined || urlValues.reps !== undefined);
+    // Skipped if the URL or the user's draft has either, or they have started filling in the form. Without a last lift, they
+    // stay empty.
+    const lastLiftPrefilled = useRef(
+        [urlValues.weight, urlValues.reps, draft.weight, draft.addedWeight, draft.reps].some(
+            (value) => value !== undefined,
+        ),
+    );
     useEffect(() => {
         if (lastLiftPrefilled.current || lifts === null) return;
         lastLiftPrefilled.current = true;

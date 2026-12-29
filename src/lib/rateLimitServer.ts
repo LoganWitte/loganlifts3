@@ -1,5 +1,5 @@
 // Server-only helpers for limiting how often something can be done. Used for wrong passwords ('passwordAttemptsServer.ts'),
-// for emails sent ('emailLimitServer.ts'), & for reports. Counts are stored in 'PasswordAttempts' (see schema.prisma).
+// for emails sent ('emailLimitServer.ts'), reports, & suggested exercises. Counts are stored in 'PasswordAttempts' (see schema.prisma).
 
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
@@ -17,6 +17,12 @@ export async function increment(key: string, windowMinutes: number): Promise<num
         RETURNING "count"
     `;
     return row.count;
+}
+
+// Minutes until a count starts again, rounded up
+export async function getMinutesLeft(key: string): Promise<number> {
+    const row = await prisma.passwordAttempts.findUnique({ where: { key }, select: { expiresAt: true } });
+    return Math.max(Math.ceil(((row?.expiresAt.getTime() ?? 0) - Date.now()) / (60 * 1000)), 1);
 }
 
 // Used for keys, so email & IP addresses aren't stored

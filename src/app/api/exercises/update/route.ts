@@ -13,6 +13,7 @@ import {
 import {
     toPrismaExerciseData,
     serializeExercise,
+    countSuggestion,
     isOptionalBoolean,
     isUserSlugTaken,
     isApprovedGlobalSlugTaken,
@@ -22,6 +23,7 @@ import type { ExerciseFields } from '@/lib/models';
 
 // Updates an exercise. The request contains the complete editable exercise, overwriting all editable fields.
 // - Owners may edit their exercises and change 'isSuggested' (unless the exercise has been rejected).
+//   Suggesting is limited per user, like in '/api/exercises/create'.
 // - Admins may edit suggested, rejected & global exercises, and change 'isApproved' / 'isRejected'.
 //   Approving clears the user relation, making the exercise global. Its URLSlug becomes the global form.
 //   Since the admin submits the complete exercise, any edits the owner made in the meantime are overwritten.
@@ -132,6 +134,7 @@ export async function POST(req: Request) {
     const globalSlug = getGlobalExerciseSlug(fields.name);
 
     let data: Prisma.ExerciseUncheckedUpdateInput;
+    let notice: string | undefined; // Displayed if the owner can't suggest any more exercises for now
 
     // Approving, or editing an already-approved exercise: exercise becomes / stays global
     if (newIsApproved) {
@@ -203,6 +206,14 @@ export async function POST(req: Request) {
             );
         }
 
+        if (finalIsSuggested && !exercise.isSuggested) {
+            const suggestion = await countSuggestion(user.id);
+            if (suggestion.error !== undefined) {
+                return NextResponse.json({ error: suggestion.error }, { status: 429 });
+            }
+            notice = suggestion.notice;
+        }
+
         data = {
             ...fieldData,
             URLSlug: userSlug,
@@ -226,5 +237,5 @@ export async function POST(req: Request) {
         return result;
     });
 
-    return NextResponse.json({ ok: true, exercise: serializeExercise(updated) });
+    return NextResponse.json({ ok: true, exercise: serializeExercise(updated), notice });
 }

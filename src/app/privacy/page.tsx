@@ -58,9 +58,9 @@ const Page = () => {
                             <strong>Your settings:</strong> your preferred unit and privacy choices.
                         </li>
                         <li>
-                            <strong>Attempts to sign in, emails, and reports sent:</strong> we count these to stop
-                            password guessing and spam. The counts use a scrambled version of your email, IP address,
-                            and account ID, and expire within a day.
+                            <strong>Attempts to sign in, and emails, reports, and exercise suggestions sent:</strong> we
+                            count these to stop password guessing and spam. The counts use a scrambled version of your
+                            email, IP address, and account ID, and expire within a day.
                         </li>
                         <li>
                             <strong>Reports:</strong> if you report someone&apos;s profile, bio, or note, we store your
@@ -148,7 +148,8 @@ const Page = () => {
                     <p>
                         If you start logging a lift or writing a note without saving it, it&apos;s kept on your own
                         device so you don&apos;t lose it. It isn&apos;t used after 12 hours, and it&apos;s removed when
-                        you save it or sign out. The plate calculator also remembers your bar and plates on your device.
+                        you save it or sign out. The plate calculator also remembers your bar and plates on your device,
+                        and the home page remembers how much space your recent exercises take up.
                     </p>
                 </Section>
 

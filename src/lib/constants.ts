@@ -24,6 +24,7 @@ export const MAX_EXERCISE_NAME_LENGTH = 100;
 export const MAX_EXERCISE_DESCRIPTION_LENGTH = 500;
 export const MAX_EXERCISE_TAG_LENGTH = 30;
 export const MAX_EXERCISE_TAG_COUNT = 10;
+export const MAX_SUGGESTIONS_PER_HOUR = 20; // Exercises suggested by each user, as an admin reviews every one
 export const MAX_NOTE_LENGTH = 1000;
 export const MAX_REPORT_LENGTH = 1000;
 export const MAX_REPORTS_PER_DAY = 10; // Per user, as each new report sends an email

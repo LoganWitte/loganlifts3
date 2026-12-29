@@ -39,6 +39,7 @@ type MyLiftsContextValue = {
     getMonthLifts: (year: number, month: number) => LiftList;
     refreshMonthLifts: (year: number, month: number) => void;
     recentLifts: MyLift[] | null; // Last lift for each recent exercise, newest first
+    recentLiftsError: string; // Like 'error'
     refreshRecentLifts: () => void;
 };
 
@@ -150,6 +151,7 @@ export const MyLiftsProvider = ({ children }: { children: ReactNode }) => {
 
     const entries = lists.viewer === viewer ? lists.entries : null;
     const recentLifts = entries?.[RECENT_KEY]?.lifts ?? null;
+    const recentLiftsError = entries?.[RECENT_KEY]?.error ?? '';
     const refreshRecentLifts = useCallback(() => refreshList(RECENT_KEY, '/api/lifts/recent'), [refreshList]);
 
     const getMonthLifts = useCallback(
@@ -177,6 +179,7 @@ export const MyLiftsProvider = ({ children }: { children: ReactNode }) => {
             getMonthLifts,
             refreshMonthLifts,
             recentLifts,
+            recentLiftsError,
             refreshRecentLifts,
         }),
         [
@@ -188,6 +191,7 @@ export const MyLiftsProvider = ({ children }: { children: ReactNode }) => {
             getMonthLifts,
             refreshMonthLifts,
             recentLifts,
+            recentLiftsError,
             refreshRecentLifts,
         ],
     );

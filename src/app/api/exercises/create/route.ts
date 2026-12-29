@@ -12,6 +12,7 @@ import {
 import {
     toPrismaExerciseData,
     serializeExercise,
+    countSuggestion,
     isOptionalBoolean,
     isUserSlugTaken,
     isApprovedGlobalSlugTaken,
@@ -20,7 +21,8 @@ import type { ExerciseFields } from '@/lib/models';
 
 // Creates an exercise.
 // - Default: creates an exercise owned by the user.
-// - isSuggested=true: creates an owned exercise which is also suggested for global approval.
+// - isSuggested=true: creates an owned exercise which is also suggested for global approval. Limited per user, & 'notice' is
+//   a message to display if they can't suggest any more for now.
 // - isApproved=true (admin only): creates a global, approved exercise immediately (no owned copy).
 export async function POST(req: Request) {
     const session = await auth();
@@ -98,6 +100,11 @@ export async function POST(req: Request) {
         );
     }
 
+    const suggestion = isSuggested === true ? await countSuggestion(user.id) : {};
+    if (suggestion.error !== undefined) {
+        return NextResponse.json({ error: suggestion.error }, { status: 429 });
+    }
+
     const exercise = await prisma.exercise.create({
         data: {
             ...toPrismaExerciseData(fields),
@@ -107,5 +114,5 @@ export async function POST(req: Request) {
         },
     });
 
-    return NextResponse.json({ ok: true, exercise: serializeExercise(exercise) });
+    return NextResponse.json({ ok: true, exercise: serializeExercise(exercise), notice: suggestion.notice });
 }

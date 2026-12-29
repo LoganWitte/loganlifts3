@@ -1,7 +1,9 @@
 // Server-only helpers shared by the '/api/exercises/*' routes.
 // Uses Prisma, so this must never be imported into client components (use 'lib/exerciseChecks.ts' there instead).
 
+import { MAX_SUGGESTIONS_PER_HOUR } from '@/lib/constants';
 import { prisma } from '@/lib/prisma';
+import { getMinutesLeft, hash, increment } from '@/lib/rateLimitServer';
 import { BodyPart as PrismaBodyPart, Category as PrismaCategory } from '@/generated/prisma/client';
 import type { bodyPart, ExerciseFields } from '@/lib/models';
 
@@ -62,4 +64,29 @@ export async function isApprovedGlobalSlugTaken(slug: string, excludeId?: string
         select: { id: true },
     });
     return existing !== null;
+}
+
+// Counts an exercise before it's suggested, as an admin reviews every one. Only call this once nothing else would stop it.
+// - error: a message if the user has suggested too many, in which case it must not be suggested
+// - notice: a message if this is the last one allowed for now
+export async function countSuggestion(userId: string): Promise<{ error?: string; notice?: string }> {
+    try {
+        const key = hash(`suggestion:${userId}`);
+        const count = await increment(key, 60);
+        if (count < MAX_SUGGESTIONS_PER_HOUR) return {};
+
+        const minutes = await getMinutesLeft(key);
+        const when = `in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+        return count === MAX_SUGGESTIONS_PER_HOUR
+            ? {
+                  notice: `You've reached the limit of ${MAX_SUGGESTIONS_PER_HOUR} suggestions per hour. You can suggest more ${when}.`,
+              }
+            : {
+                  error: `You can only suggest ${MAX_SUGGESTIONS_PER_HOUR} exercises per hour. Try again ${when}, or untick "Suggest globally" to save it for yourself.`,
+              };
+    } catch (error) {
+        // A problem with the limit shouldn't stop everyone's suggestions
+        console.error('Suggestion limit error:', error);
+        return {};
+    }
 }
