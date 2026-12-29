@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 
 export const revalidate = 86400; // Updated daily, to include newly approved exercises
 
-const PAGES = ['/', '/calculator', '/calculator/info', '/exercises', '/profiles', '/install', '/privacy'];
+const PAGES = ['/', '/calculator', '/calculator/info', '/plates', '/exercises', '/profiles', '/install', '/privacy'];
 
 // Lists pages for search engines. Served at '/sitemap.xml'.
 // Only includes approved global exercises, as custom exercises are private. Profiles are left out on purpose.
