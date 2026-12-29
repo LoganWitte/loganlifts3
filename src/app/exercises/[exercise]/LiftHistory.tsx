@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useState } from 'react';
-import { ArrowDown, Calculator, Pencil, Save, Trash2, X } from 'lucide-react';
+import { ArrowDown, Calculator, ChartLine, List, Pencil, Save, Trash2, X } from 'lucide-react';
 import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/lib/liftChecks';
 import { fetchJson } from '@/lib/fetchJson';
 import type { Lift } from '@/lib/models';
@@ -9,6 +9,8 @@ import ActionButton from '@/app/components/ActionButton';
 import LoadError from '@/app/components/LoadError';
 import LiftStat from '@/app/components/LiftStat';
 import StatusLabel from '@/app/components/StatusLabel';
+import ViewToggle from '@/app/components/ViewToggle';
+import LiftChart from './LiftChart';
 import LiftFieldInputs, {
     EMPTY_LIFT_FIELD_ERRORS,
     fromLift,
@@ -335,7 +337,7 @@ interface LiftHistoryProps {
     onDeleted: (id: string) => void;
 }
 
-// Collapsible list of the user's previous lifts for this exercise, newest first.
+// Collapsible list of the user's previous lifts for this exercise, newest first, or a chart of their progress.
 // Only re-renders when its props change ('memo'), so a long list doesn't slow down typing in the log form.
 const LiftHistory = memo(function LiftHistory({
     lifts,
@@ -351,6 +353,9 @@ const LiftHistory = memo(function LiftHistory({
 }: LiftHistoryProps) {
     const [expanded, setExpanded] = useState(true);
     const [shownCount, setShownCount] = useState(LIFTS_SHOWN);
+    const [view, setView] = useState<'list' | 'chart'>('list');
+    const hasLifts = lifts !== null && lifts.length > 0;
+    const showChart = hasLifts && view === 'chart';
 
     return (
         <div className="mt-3 mb-2 w-full px-4">
@@ -372,11 +377,30 @@ const LiftHistory = memo(function LiftHistory({
 
                 {/* Hidden rather than unmounted while closed, so edits in progress aren't lost */}
                 <div className={`w-full flex-col items-center ${expanded ? 'flex' : 'hidden'}`}>
-                    <div className="mb-2 text-sm text-stone-600">
-                        Newest first. Use a lift in the table above, or edit / delete it.
+                    {hasLifts && (
+                        <ViewToggle
+                            label="View lifts as"
+                            options={[
+                                { value: 'list', label: 'List', icon: <List size={18} /> },
+                                { value: 'chart', label: 'Chart', icon: <ChartLine size={18} /> },
+                            ]}
+                            value={view}
+                            setValue={setView}
+                        />
+                    )}
+
+                    <div className="my-2 text-sm text-stone-600">
+                        {showChart
+                            ? `Your best estimated 1RM each day${weightCoefficient === null ? '' : ', including body weight'}. Tap or hover to see a day.`
+                            : 'Newest first. Use a lift in the table above, or edit / delete it.'}
                     </div>
 
-                    <div className="flex max-h-128 w-full flex-col gap-2 overflow-y-auto border-2 border-black p-2">
+                    {showChart && <LiftChart lifts={lifts} weightCoefficient={weightCoefficient} useKgs={useKgs} />}
+
+                    {/* Also hidden rather than unmounted, for the same reason */}
+                    <div
+                        className={`max-h-128 w-full flex-col gap-2 overflow-y-auto border-2 border-black p-2 ${showChart ? 'hidden' : 'flex'}`}
+                    >
                         {error !== '' ? (
                             <LoadError error={error} onRetry={onRetry} />
                         ) : lifts === null ? (
