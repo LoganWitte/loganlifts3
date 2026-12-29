@@ -164,6 +164,7 @@ const LogLiftForm = ({
                     useKgs={useKgs}
                     accountBodyWeight={accountBodyWeight}
                     resetKey={resetKey}
+                    showNote={sessionStatus === 'authenticated'}
                     idPrefix={LOG_FORM_ID_PREFIX}
                     onChange={clearOutput}
                 />

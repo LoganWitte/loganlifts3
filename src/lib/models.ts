@@ -148,6 +148,9 @@ export type Lift = {
     bodyWeight: number | null; // Float > 0 | null
     addedWeight: number | null; // Float > 0 | null
     time: string; // DateTime - when the lift is logged
+    note: string | null; // String | null
+    // Whether others can see 'note', if the user's profile & lifts are also public
+    notePublic: boolean; // Boolean @default(false)
     createdAt: string; // DateTime @default(now())
     updatedAt: string; // DateTime @updatedAt
 };
@@ -157,12 +160,16 @@ export type Lift = {
 // - weight: only used for traditional exercises (weightCoefficient === null), ignored otherwise.
 // - addedWeight: only allowed for bodyweight exercises (weightCoefficient !== null). 0 is treated as null.
 // - time: ISO date string. Omit to use the current time.
+// - note: null or empty for no note. Omit to leave unchanged ('notePublic' is then ignored).
+// - notePublic: whether others can see 'note'. Omit for a private note.
 export type LiftFields = {
     weight?: number | null;
     reps: number;
     bodyWeight?: number | null;
     addedWeight?: number | null;
     time?: string | null;
+    note?: string | null;
+    notePublic?: boolean;
 };
 
 // Request body for '/api/lifts/create'
@@ -190,7 +197,10 @@ export type LiftResponse = {
 };
 
 // A lift on '/lifts', where the user sees all of their own lifts, including those on custom exercises
-export type MyLift = Pick<Lift, 'id' | 'weight' | 'reps' | 'oneRepMax' | 'bodyWeight' | 'addedWeight' | 'time'> & {
+export type MyLift = Pick<
+    Lift,
+    'id' | 'weight' | 'reps' | 'oneRepMax' | 'bodyWeight' | 'addedWeight' | 'time' | 'note'
+> & {
     exercise: {
         id: string;
         name: string;
@@ -263,6 +273,7 @@ export type PublicLift = {
     oneRepMax: number | null; // null for bodyweight exercises when body weight is private
     bodyWeight: number | null; // null when body weight is private
     addedWeight: number | null;
+    note: string | null; // null unless the user made it public
     exercise: { name: string; URLSlug: string; category: Category; weightCoefficient: number | null };
 };
 

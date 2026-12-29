@@ -258,6 +258,9 @@ model Lift {
   bodyWeight  Float? // Can always be logged, defaults to bodyWeight on frontend (within form). Used for calculations like Wilks score.
   addedWeight Float? // Only can be logged in case of non-traditional exercise (e.g. pullups or crunches), not barbell or dumbbell lifts.
   time        DateTime
+  note        String? // Max MAX_NOTE_LENGTH characters
+  // Whether others can see 'note', if the user's profile & lifts are also public
+  notePublic  Boolean  @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

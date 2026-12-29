@@ -100,6 +100,9 @@ const DayList = ({ lifts, prs, useKgs }: { lifts: MyLift[]; prs: MyLift[]; useKg
                                     <span className="text-sm text-stone-600">
                                         1RM {formatWeight(lift.oneRepMax, useKgs)}
                                     </span>
+                                    {lift.note !== null && (
+                                        <p className="w-full text-sm wrap-anywhere whitespace-pre-wrap">{lift.note}</p>
+                                    )}
                                 </li>
                             ))}
                         </ul>

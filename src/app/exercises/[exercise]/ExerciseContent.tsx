@@ -81,6 +81,8 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
             reps: urlValues.reps,
             time: toDateTimeInputValue(new Date()),
             timeEdited: false,
+            note: '',
+            notePublic: false,
         };
     }
 
@@ -166,8 +168,15 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     async function handleLogged(lift: Lift, bodyWeightUpdated: boolean) {
         upsertLift(exercise.id, lift);
 
-        // Keeps the form's values, as the next set is usually similar. Only the time goes back to now.
-        setLogValues((current) => ({ ...current, time: toDateTimeInputValue(new Date()), timeEdited: false }));
+        // Keeps the form's values, as the next set is usually similar. The time goes back to now, & the note is
+        // cleared, as it was about the last one.
+        setLogValues((current) => ({
+            ...current,
+            time: toDateTimeInputValue(new Date()),
+            timeEdited: false,
+            note: '',
+            notePublic: false,
+        }));
 
         if (bodyWeightUpdated) await update(); // Updates { data, status } ('useSession')
     }

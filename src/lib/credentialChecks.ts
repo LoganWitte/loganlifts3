@@ -95,6 +95,20 @@ const EMOJI_JOINERS = new RegExp(
     'gu',
 );
 
+// Whether public text contains characters which could be used to disguise it. Joiners within emoji are allowed.
+export const hasInvisibleCharacters = (text: string): boolean => {
+    return BIO_INVISIBLE_CHARACTERS.test(text.replace(EMOJI_JOINERS, '$1'));
+};
+
+// Tests public text for profanity using 'obscenity' package
+export const hasProfanity = (text: string): boolean => {
+    const matcher = new RegExpMatcher({
+        ...englishDataset.build(),
+        ...englishRecommendedTransformers,
+    });
+    return matcher.hasMatch(text);
+};
+
 // Checks a bio after normalizing it with 'normalizeBio'. An empty bio is valid (it removes the bio).
 // Bios are only ever displayed as plain text.
 export const checkBio = (bio: string): CheckResponse => {
@@ -121,18 +135,12 @@ export const checkBio = (bio: string): CheckResponse => {
         errors.push('Bio must not contain control characters.');
     }
 
-    // Joiners within emoji are allowed
-    if (BIO_INVISIBLE_CHARACTERS.test(bio.replace(EMOJI_JOINERS, '$1'))) {
+    if (hasInvisibleCharacters(bio)) {
         errors.push('Bio must not contain invisible or text-direction characters.');
     }
 
-    // Tests bio for profanity using 'obscenity' package, matching 'checkUsername'
-    const matcher = new RegExpMatcher({
-        ...englishDataset.build(),
-        ...englishRecommendedTransformers,
-    });
-    const matches = matcher.hasMatch(bio);
-    if (matches) {
+    // Matches 'checkUsername'
+    if (hasProfanity(bio)) {
         errors.push('Bio must not contain profanity.');
     }
 

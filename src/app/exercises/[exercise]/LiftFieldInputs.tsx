@@ -1,14 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-import { MIN_LIFT_YEAR } from '@/lib/constants';
+import { useMemo, useState } from 'react';
+import { NotebookPen } from 'lucide-react';
+import { MAX_NOTE_LENGTH, MIN_LIFT_YEAR } from '@/lib/constants';
 import { kgsToPounds } from '@/lib/formulas';
 import { calculateLiftWeight, getLiftBodyWeight, type LiftFieldErrors } from '@/lib/liftChecks';
 import type { Lift, LiftFields } from '@/lib/models';
+import { normalizeNote } from '@/lib/noteChecks';
 import FieldErrors, { getErrorProps } from '@/app/components/FieldErrors';
 import { formatWeight, toDisplayWeight } from './liftDisplay';
 
-// Shared lift inputs (weight or added weight, body weight, reps, date / time), used to log new lifts
+// Shared lift inputs (weight or added weight, body weight, reps, date / time, note), used to log new lifts
 // and to edit previous lifts on '/exercises/[exercise]'.
 // Like '/calculator', weights are stored as full-precision pounds regardless of the displayed unit, and
 // the number inputs are uncontrolled. Changing 'resetKey' (or the unit) re-mounts them with the current values.
@@ -24,6 +26,8 @@ export type LiftFormValues = {
     timeEdited: boolean;
     // The lift's exact time when editing, as 'time' has no seconds. Omitted for new lifts.
     originalTime?: string;
+    note: string;
+    notePublic: boolean;
 };
 
 export const EMPTY_LIFT_FIELD_ERRORS: LiftFieldErrors = {
@@ -32,6 +36,7 @@ export const EMPTY_LIFT_FIELD_ERRORS: LiftFieldErrors = {
     bodyWeight: [],
     addedWeight: [],
     time: [],
+    note: [],
 };
 
 // Allowed clock drift, matching '/api/lifts/*'
@@ -58,6 +63,8 @@ export function toLiftFields(values: LiftFormValues, weightCoefficient: number |
             : Number.isNaN(date.getTime())
               ? values.time
               : date.toISOString(),
+        note: values.note,
+        notePublic: values.notePublic,
     };
 }
 
@@ -76,6 +83,8 @@ export function fromLift(lift: Lift, weightCoefficient: number | null): LiftForm
         time: toDateTimeInputValue(new Date(lift.time)),
         timeEdited: false,
         originalTime: lift.time,
+        note: lift.note ?? '',
+        notePublic: lift.notePublic,
     };
 }
 
@@ -113,6 +122,7 @@ interface LiftFieldInputsProps {
     accountBodyWeight: number | null;
     // Changing this re-mounts the (uncontrolled) number inputs with the current values, e.g. after clearing the form
     resetKey: number;
+    showNote: boolean; // Notes can only be saved while signed in
     // Prefix for input ids, so multiple forms can be on the page at once
     idPrefix: string;
     // Called whenever any field changes, e.g. so the parent can clear its output message
@@ -128,6 +138,7 @@ const LiftFieldInputs = ({
     useKgs,
     accountBodyWeight,
     resetKey,
+    showNote,
     idPrefix,
     onChange,
 }: LiftFieldInputsProps) => {
@@ -137,6 +148,10 @@ const LiftFieldInputs = ({
     // as reading the current time during render is impure. Refreshed whenever the input is focused.
     const [maxTime, setMaxTime] = useState(() => toDateTimeInputValue(new Date(Date.now() + FUTURE_TIME_TOLERANCE_MS)));
 
+    // Whether the user opened the empty note field. It's always open if there's a note.
+    const [noteOpened, setNoteOpened] = useState(false);
+    const noteLength = useMemo(() => normalizeNote(values.note).length, [values.note]);
+
     const unitLabel = useKgs ? '(kgs)' : '(lbs)';
     const inputKey = `${useKgs ? 'kg' : 'lb'}-${resetKey}`;
 
@@ -144,9 +159,10 @@ const LiftFieldInputs = ({
         key: K,
         value: LiftFormValues[K],
         extra?: Partial<LiftFormValues>,
+        errorKey: string = key,
     ) {
         setValues({ ...values, [key]: value, ...extra });
-        if (key in errors) setErrors({ ...errors, [key]: [] });
+        if (errorKey in errors) setErrors({ ...errors, [errorKey]: [] });
         onChange?.();
     }
 
@@ -293,6 +309,61 @@ const LiftFieldInputs = ({
                 />
                 <FieldErrors compact id={`${idPrefix}-time-errors`} errors={errors.time} />
             </div>
+
+            {showNote && (
+                <div className="flex w-full flex-col sm:col-span-full">
+                    {!noteOpened && values.note === '' ? (
+                        <button
+                            type="button"
+                            className="flex w-fit flex-row items-center gap-1 text-sm font-medium underline hover:cursor-pointer hover:text-orange-700"
+                            onClick={() => setNoteOpened(true)}
+                        >
+                            <NotebookPen size={16} />
+                            Add a note
+                        </button>
+                    ) : (
+                        <>
+                            <label htmlFor={`${idPrefix}-note`} className={labelClass}>
+                                Note
+                            </label>
+                            <textarea
+                                rows={2}
+                                id={`${idPrefix}-note`}
+                                autoFocus={noteOpened && values.note === ''} // Only after pressing 'Add a note'
+                                {...getErrorProps(`${idPrefix}-note-errors`, errors.note)}
+                                placeholder="e.g. how it felt, or equipment used"
+                                className={`${inputClass(errors.note.length > 0)} resize-y`}
+                                value={values.note}
+                                onFocus={() => setNoteOpened(true)} // Keeps it open if the note is cleared
+                                onChange={(e) => updateField('note', e.target.value)}
+                            />
+                            <div
+                                className={`text-right text-xs ${noteLength > MAX_NOTE_LENGTH ? 'text-red-700' : 'text-stone-600'}`}
+                            >
+                                {noteLength}/{MAX_NOTE_LENGTH}
+                            </div>
+                            <FieldErrors compact id={`${idPrefix}-note-errors`} errors={errors.note} />
+                            <label className="flex w-fit flex-row items-center gap-2 text-left font-medium hover:cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    className="scale-125 accent-orange-500 hover:cursor-pointer"
+                                    checked={values.notePublic}
+                                    onChange={(e) =>
+                                        // Also clears errors, as public notes have more rules
+                                        updateField('notePublic', e.target.checked, undefined, 'note')
+                                    }
+                                />
+                                Make this note public
+                            </label>
+                            <div className="text-left text-xs text-stone-600">
+                                {values.notePublic
+                                    ? 'Shown on your profile, if your profile and lifts are also public.'
+                                    : 'Only you can see this note.'}
+                            </div>
+                        </>
+                    )}
+                </div>
+            )}
         </div>
     );
 };

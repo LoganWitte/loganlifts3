@@ -7,6 +7,7 @@ import { fetchJson } from '@/lib/fetchJson';
 import type { Lift } from '@/lib/models';
 import ActionButton from '@/app/components/ActionButton';
 import LoadError from '@/app/components/LoadError';
+import LiftNote from '@/app/components/LiftNote';
 import LiftStat from '@/app/components/LiftStat';
 import StatusLabel from '@/app/components/StatusLabel';
 import ViewToggle from '@/app/components/ViewToggle';
@@ -209,12 +210,18 @@ const LiftRow = ({
                         useKgs={useKgs}
                         accountBodyWeight={accountBodyWeight}
                         resetKey={resetKey}
+                        showNote
                         idPrefix={`edit-${lift.id}`}
                         onChange={clearOutput}
                     />
                 </div>
             ) : (
-                <LiftStats lift={lift} weightCoefficient={weightCoefficient} useKgs={useKgs} />
+                <>
+                    <LiftStats lift={lift} weightCoefficient={weightCoefficient} useKgs={useKgs} />
+                    {lift.note !== null && (
+                        <LiftNote note={lift.note} visibility={lift.notePublic ? 'Public' : 'Private'} />
+                    )}
+                </>
             )}
 
             <div className="mt-2 flex flex-row flex-wrap gap-2">

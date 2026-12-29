@@ -5,6 +5,7 @@
 import { MAX_BODY_WEIGHT, MAX_LIFT_WEIGHT, MIN_LIFT_YEAR } from '@/lib/constants';
 import { getEquivalentWeight, getOneRepMax } from '@/lib/formulas';
 import type { LiftFields } from '@/lib/models';
+import { checkNote, normalizeNote } from '@/lib/noteChecks';
 
 type CheckResult = { status: boolean; errors: string[] };
 
@@ -14,6 +15,7 @@ export type LiftFieldErrors = {
     bodyWeight: string[];
     addedWeight: string[];
     time: string[];
+    note: string[];
 };
 
 // Sanity cap for reps in a single set
@@ -136,6 +138,20 @@ export function checkLiftTime(time: unknown): CheckResult {
     return { status: true, errors: [] };
 }
 
+// Note is optional. It's private unless 'notePublic' is true.
+export function checkLiftNote(note: unknown, notePublic: unknown): CheckResult {
+    if (!isEmpty(notePublic) && typeof notePublic !== 'boolean') {
+        return { status: false, errors: ['Invalid note visibility.'] };
+    }
+    if (isEmpty(note)) {
+        return { status: true, errors: [] };
+    }
+    if (typeof note !== 'string') {
+        return { status: false, errors: ['Note must be text.'] };
+    }
+    return checkNote(note, notePublic === true);
+}
+
 // Checks all editable lift fields at once. 'errors' is used as 'details' in API error responses,
 // and can be used by forms to display errors under each field. 'useKgs' only affects the unit used in errors.
 export function checkLiftFields(
@@ -148,15 +164,17 @@ export function checkLiftFields(
     const bodyWeight = checkLiftBodyWeight(input.bodyWeight, useKgs);
     const addedWeight = checkLiftAddedWeight(input.addedWeight, weightCoefficient, useKgs);
     const time = checkLiftTime(input.time);
+    const note = checkLiftNote(input.note, input.notePublic);
 
     return {
-        status: weight.status && reps.status && bodyWeight.status && addedWeight.status && time.status,
+        status: weight.status && reps.status && bodyWeight.status && addedWeight.status && time.status && note.status,
         errors: {
             weight: weight.errors,
             reps: reps.errors,
             bodyWeight: bodyWeight.errors,
             addedWeight: addedWeight.errors,
             time: time.errors,
+            note: note.errors,
         },
     };
 }
@@ -168,11 +186,15 @@ export type NormalizedLiftFields = {
     bodyWeight: number | null;
     addedWeight: number | null;
     time: Date;
+    // undefined if the request has no note, which leaves the lift's note unchanged
+    note: string | null | undefined;
+    notePublic: boolean | undefined;
 };
 
 // Normalizes editable lift fields. Only call after 'checkLiftFields' has passed.
 export function normalizeLiftFields(input: LiftFields, weightCoefficient: number | null): NormalizedLiftFields {
     const traditional = weightCoefficient === null;
+    const note = input.note === undefined ? undefined : normalizeNote(input.note ?? '') || null;
     return {
         weight: traditional && typeof input.weight === 'number' ? roundWeight(input.weight) : null,
         reps: input.reps,
@@ -182,6 +204,8 @@ export function normalizeLiftFields(input: LiftFields, weightCoefficient: number
                 ? roundWeight(input.addedWeight)
                 : null,
         time: typeof input.time === 'string' ? new Date(input.time) : new Date(),
+        note,
+        notePublic: note === undefined ? undefined : note !== null && input.notePublic === true,
     };
 }
 

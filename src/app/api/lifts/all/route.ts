@@ -15,6 +15,7 @@ const LIFT_SELECT = {
     bodyWeight: true,
     addedWeight: true,
     time: true,
+    note: true,
     exercise: {
         select: { id: true, name: true, URLSlug: true, weightCoefficient: true, userId: true, isApproved: true },
     },

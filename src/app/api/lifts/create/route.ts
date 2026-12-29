@@ -77,6 +77,8 @@ export async function POST(req: Request) {
             bodyWeight,
             addedWeight: fields.addedWeight,
             time: fields.time,
+            note: fields.note,
+            notePublic: fields.notePublic,
         },
     });
 

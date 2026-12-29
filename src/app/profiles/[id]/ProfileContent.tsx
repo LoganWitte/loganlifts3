@@ -10,6 +10,7 @@ import type { PublicLift, PublicProfileLifts } from '@/lib/models';
 import { getProfilePhotoLoader } from '@/lib/profilePhotoLoader';
 import LoadError from '@/app/components/LoadError';
 import UnitToggle from '@/app/components/UnitToggle';
+import LiftNote from '@/app/components/LiftNote';
 import LiftStat from '@/app/components/LiftStat';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
 import { formatLiftTime, formatWeight } from '@/app/exercises/[exercise]/liftDisplay';
@@ -126,6 +127,7 @@ const ProfileLifts = ({ lifts, total, useKgs }: { lifts: PublicProfileLifts; tot
                             {lift.exercise.name}
                         </Link>
                         <PublicLiftStats lift={lift} useKgs={useKgs} />
+                        {lift.note !== null && <LiftNote note={lift.note} />}
                     </div>
                 ))}
             </CollapsibleList>

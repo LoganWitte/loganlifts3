@@ -41,6 +41,8 @@ export const PUBLIC_LIFT_SELECT = {
     oneRepMax: true,
     bodyWeight: true,
     addedWeight: true,
+    note: true, // Only returned if 'notePublic' is true (see 'toPublicLift')
+    notePublic: true,
     exercise: { select: { name: true, URLSlug: true, category: true, weightCoefficient: true } },
 } satisfies Prisma.LiftSelect;
 
@@ -87,6 +89,7 @@ export function toPublicLift(lift: PublicLiftRow, bodyWeightPublic: boolean): Pu
         oneRepMax: hideWeight ? null : lift.oneRepMax,
         bodyWeight: bodyWeightPublic ? lift.bodyWeight : null,
         addedWeight: lift.addedWeight,
+        note: lift.notePublic ? lift.note : null,
         exercise: {
             name: lift.exercise.name,
             URLSlug: lift.exercise.URLSlug,
