@@ -2,6 +2,8 @@
 
 import { useSession } from 'next-auth/react';
 import ContentsLinks from '@/app/components/ContentsLinks';
+import AccountNotices from './AccountNotices';
+import AdminLinks from './AdminLinks';
 import BioForm from './BioForm';
 import BodyWeightForm from './BodyWeightForm';
 import DeleteAccountForm from './DeleteAccountForm';
@@ -22,6 +24,9 @@ const Page = () => {
     return (
         <div className="flex w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:w-auto sm:min-w-144 sm:border-t sm:border-r sm:border-l md:min-w-160">
             <h1 className="mb-2 flex flex-row justify-center text-xl font-semibold sm:text-2xl">Account</h1>
+
+            <AccountNotices />
+            <AdminLinks />
 
             <div className="mb-3">
                 <ContentsLinks

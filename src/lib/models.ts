@@ -267,10 +267,16 @@ export type AccountExport = {
     exercises: { exercise: string; isFavorite: boolean; note: string | null }[]; // Favorites & notes
     customExercises: ExerciseFields[];
     reports: { type: ReportType; details: string | null; createdAt: string }[]; // Those the user sent
+    // What admins did after reports about the user
+    moderation: Pick<
+        ModerationRecord,
+        'actions' | 'reason' | 'oldUsername' | 'oldBio' | 'hiddenNotes' | 'forcedPrivateUntil' | 'createdAt'
+    >[];
 };
 
-// What can be reported on a user's public profile: all of it, their bio, or a note on one of their lifts
-export type ReportType = 'Profile' | 'Bio' | 'Note';
+// What can be reported on a user's public profile: all of it (including their username), their bio, their photo, or a note
+// on one of their lifts
+export type ReportType = 'Profile' | 'Bio' | 'Note' | 'Photo';
 
 // Request body for '/api/reports/create'
 export type CreateReportRequest = {
@@ -280,27 +286,104 @@ export type CreateReportRequest = {
     details: string; // May be empty
 };
 
-// What admins can do about a report. Each of them also deletes it.
-export type ReportAction = 'dismiss' | 'hideNote' | 'removeBio' | 'hideProfile';
+// What admins can do about a user. Matches the enum in 'schema.prisma'.
+export type ModerationAction = 'RemovePhoto' | 'RemoveBio' | 'ResetUsername' | 'HideNotes' | 'ForcePrivate';
 
-// Request body for '/api/reports/resolve'
-export type ResolveReportRequest = {
-    id: string;
-    action: ReportAction;
+// Request body for '/api/reports/resolve'. Without any actions, the reports are dismissed.
+export type ResolveReportsRequest = {
+    userId: string;
+    reportsUntil: string | null; // 'lastReportAt' from '/api/reports/user', so reports the admin hasn't seen stay open
+    removePhoto?: boolean;
+    removeBio?: boolean;
+    resetUsername?: boolean;
+    hideNotes?: string[]; // Ids of the notes' lifts
+    forcePrivateHours?: number | null; // null is permanent. Omit to leave the profile as it is.
+    reason?: string; // Shown to the user
 };
 
-// A report on '/admin/reports'
-export type AdminReport = {
+// Whether an admin has made a profile private, & until when (null is permanent)
+export type ForcedPrivate = { until: string | null };
+
+// A user on '/admin/reports'
+export type ReportedUser = {
     id: string;
+    name: string | null;
+    email: string | null;
+    reportCount: number; // Open reports about them
+    reportTypes: ReportType[];
+    oldestReport: string | null;
+    moderationCount: number; // Times action was taken against them before
+    forcedPrivate: ForcedPrivate | null;
+};
+
+// Response from '/api/reports/get'
+export type ReportedUsersResponse = {
+    ok: true;
+    users: ReportedUser[];
+    total: number; // On every page
+    perPage: number;
+};
+
+// Everything reported about one thing, e.g. a user's bio
+export type ReportGroup = {
     type: ReportType;
-    details: string | null;
-    createdAt: string;
-    content: string | null; // The bio or note when it was reported. null for 'Profile'.
-    currentContent: string | null; // The bio or note now, or null if it was removed
-    isVisible: boolean; // Whether other users can still see what was reported
+    liftId: string | null; // Only for 'Note'
     exerciseName: string | null; // The note's exercise, or null if its lift was deleted
-    reporter: { id: string; name: string | null; email: string | null };
-    reportedUser: { id: string; name: string | null; email: string | null };
+    currentContent: string | null; // The bio, note, or photo's URL now, or null if it was removed. Always null for 'Profile'.
+    isVisible: boolean; // Whether other users can see it now
+    count: number;
+    reports: {
+        id: string;
+        content: string | null; // Like 'currentContent', but when it was reported
+        details: string | null;
+        createdAt: string;
+        reporter: { name: string | null; email: string | null };
+    }[]; // Newest first. May be fewer than 'count'.
+};
+
+// An admin's decision about a user, in the past
+export type ModerationRecord = {
+    id: string;
+    actions: ModerationAction[]; // Empty if the reports were dismissed
+    reason: string | null;
+    reportCount: number;
+    reportTypes: ReportType[];
+    oldUsername: string | null;
+    oldBio: string | null;
+    hiddenNotes: string[];
+    forcedPrivateUntil: string | null;
+    endedAt: string | null;
+    createdAt: string;
+    adminName: string | null;
+};
+
+// Response from '/api/reports/user'
+export type ReportedUserDetails = {
+    ok: true;
+    user: {
+        id: string;
+        name: string | null;
+        email: string | null;
+        image: string | null;
+        bio: string | null;
+        createdAt: string;
+        isVisible: boolean; // Whether other users can see their profile
+        forcedPrivate: ForcedPrivate | null;
+    };
+    groups: ReportGroup[];
+    reportCount: number;
+    lastReportAt: string | null;
+    history: ModerationRecord[]; // Newest first
+};
+
+// Something an admin did, as shown to the user on '/account'
+export type AccountNotice = {
+    id: string;
+    actions: ModerationAction[];
+    reason: string | null;
+    createdAt: string;
+    forcedPrivateUntil: string | null; // null is permanent
+    isActive: boolean; // Whether 'ForcePrivate' still applies
 };
 
 // A user's privacy settings, as stored on the 'User' model & sent to / returned by '/api/account/privacy'.

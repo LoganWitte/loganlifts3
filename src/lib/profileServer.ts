@@ -25,6 +25,8 @@ export const PUBLIC_USER_SELECT = {
     bio: true,
     bodyWeight: true,
     profilePublic: true,
+    forcedPrivate: true,
+    forcedPrivateUntil: true,
     profilePhotoPublic: true,
     bioPublic: true,
     bodyWeightPublic: true,
@@ -49,14 +51,34 @@ export const PUBLIC_LIFT_SELECT = {
 export type PublicUserRow = Prisma.UserGetPayload<{ select: typeof PUBLIC_USER_SELECT }>;
 export type PublicLiftRow = Prisma.LiftGetPayload<{ select: typeof PUBLIC_LIFT_SELECT }>;
 
+// Whether an admin has made a user's profile private. It ends by itself, so 'forcedPrivate' alone isn't enough.
+export function isForcedPrivate(user: { forcedPrivate: boolean; forcedPrivateUntil: Date | null }): boolean {
+    return user.forcedPrivate && (user.forcedPrivateUntil === null || user.forcedPrivateUntil > new Date());
+}
+
+// Users whose profile can be seen by others, matching 'canViewProfile'
+export function getPublicUserWhere(): Prisma.UserWhereInput {
+    return {
+        profilePublic: true,
+        name: { not: null },
+        OR: [{ forcedPrivate: false }, { forcedPrivateUntil: { lte: new Date() } }],
+    };
+}
+
 // Whether the viewer may see this profile at all. A private profile, or one without a username (which can't be
 // made public), is only visible to its owner. Callers must return the same 404 as for a nonexistent user otherwise.
 export function canViewProfile(
-    user: { id: string; name: string | null; profilePublic: boolean },
+    user: {
+        id: string;
+        name: string | null;
+        profilePublic: boolean;
+        forcedPrivate: boolean;
+        forcedPrivateUntil: Date | null;
+    },
     viewerId: string | null,
 ): boolean {
     if (viewerId !== null && user.id === viewerId) return true;
-    return user.profilePublic && user.name !== null;
+    return user.profilePublic && user.name !== null && !isForcedPrivate(user);
 }
 
 // Applies the sub-flags to a user's profile fields. Assumes 'canViewProfile' has already passed.
@@ -145,6 +167,6 @@ export function toPublicProfile(user: PublicUserRow, lifts: PublicLiftRow[], vie
         liftsPublic: user.liftsPublic,
         isOwnProfile,
         // Others can only ever see public profiles
-        profilePublic: isOwnProfile ? user.profilePublic : true,
+        profilePublic: isOwnProfile ? user.profilePublic && !isForcedPrivate(user) : true,
     };
 }

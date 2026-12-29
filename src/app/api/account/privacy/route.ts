@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { deleteProfilePhoto, moveProfilePhoto } from '@/lib/profilePhotoServer';
+import { isForcedPrivate } from '@/lib/profileServer';
 import { NextResponse } from 'next/server';
 import { readJsonBody } from '@/lib/requestBody';
 import { getNoUserResponse } from '@/lib/accountServer';
@@ -29,7 +30,8 @@ async function changePhotoAddress(userId: string, oldUrl: string): Promise<boole
 // Updates any subset of the user's privacy settings. Used by the 'Privacy settings' section in '/account'.
 // - profilePublic, profilePhotoPublic, bioPublic, bodyWeightPublic, liftsPublic: boolean. Omit to leave unchanged.
 // The sub-flags keep their values while the profile is private, and only apply once it is public.
-// A profile can't be made public without a username, as the username is what identifies it publicly.
+// A profile can't be made public while an admin has made it private ('isForcedPrivate').
+// It also can't be without a username, as the username is what identifies it publicly.
 // When the photo stops being public (by hiding it, or making the profile private), it is moved to a new address, so
 // anyone who saved the old one can't keep opening it. If that fails, the settings are still saved & 'warning' is returned.
 // Returns all five saved values, so the page can display them without waiting for the session to refresh.
@@ -57,7 +59,15 @@ export async function POST(req: Request) {
 
     const user = await prisma.user.findUnique({
         where: { email: session.user.email },
-        select: { id: true, name: true, image: true, profilePublic: true, profilePhotoPublic: true },
+        select: {
+            id: true,
+            name: true,
+            image: true,
+            profilePublic: true,
+            profilePhotoPublic: true,
+            forcedPrivate: true,
+            forcedPrivateUntil: true,
+        },
     });
 
     if (!user) {
@@ -66,6 +76,13 @@ export async function POST(req: Request) {
 
     if (data.profilePublic === true && !user.name) {
         return NextResponse.json({ error: 'Set a username before making your profile public.' }, { status: 400 });
+    }
+
+    if (data.profilePublic === true && isForcedPrivate(user)) {
+        return NextResponse.json(
+            { error: 'An admin has made your profile private. The top of this page has more information.' },
+            { status: 403 },
+        );
     }
 
     const updated = await prisma.user.update({

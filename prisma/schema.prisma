@@ -76,6 +76,8 @@ model User {
   exerciseUserData            ExerciseUserData[] // User's favorite exercises & notes about them
   reportsSent                 Report[]           @relation("ReportsSent") // Reports the user sent about other users
   reportsReceived             Report[]           @relation("ReportsReceived") // Reports other users sent about them
+  moderations                 Moderation[]       @relation("Moderated") // What admins decided about reports of the user
+  moderationsMade             Moderation[]       @relation("ModeratedBy") // Decisions the user made as an admin
   isAdmin                     Boolean            @default(false)
   bio                         String? // Optional, max MAX_BIO_LENGTH characters & MAX_BIO_LINES lines. Updated via '/api/account/bio'.
   // Privacy settings. A private profile (profilePublic = false) hides everything, including the username.
@@ -86,6 +88,10 @@ model User {
   bioPublic                   Boolean            @default(true)
   bodyWeightPublic            Boolean            @default(false)
   liftsPublic                 Boolean            @default(false)
+  // Set by an admin ('/admin/reports'), hiding the profile whatever the settings above are. It ends by itself at
+  // 'forcedPrivateUntil', or never if that's null. Always check it with 'isForcedPrivate' (lib/profileServer.ts).
+  forcedPrivate               Boolean            @default(false)
+  forcedPrivateUntil          DateTime?
   // Whether the user prefers kilograms over pounds. Weights are always stored in pounds, this only affects display & input.
   // Loaded into the session, & used as the initial unit by 'UnitProvider'. Updated via '/api/account/preferences/useKgs'.
   prefersKgs                  Boolean            @default(false)
@@ -285,24 +291,61 @@ enum ReportType {
   Profile
   Bio
   Note // A public note on a lift
+  Photo
 }
 
 // Something on a user's public profile, reported to admins by another user ('/admin/reports').
-// Deleted once an admin dismisses it or acts on it.
+// Deleted once an admin makes a decision about the user, which is kept as a 'Moderation'.
 model Report {
-  id             String     @id @default(cuid())
+  // Made from the reporter & what's reported ('getReportId'), so reporting the same thing again updates it
+  id             String     @id
   type           ReportType
   reporterId     String
   reportedUserId String
   // The reported note's lift. Not a relation, as deleting a lift can be undone.
   liftId         String?
-  content        String? // The bio or note as it was when reported, in case it's changed
+  content        String? // The bio, note, or photo's URL as it was when reported, in case it's changed
   details        String? // Written by the reporter, max MAX_REPORT_LENGTH characters
   createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @default(now()) @updatedAt
 
   reporter     User @relation("ReportsSent", fields: [reporterId], references: [id], onDelete: Cascade)
   reportedUser User @relation("ReportsReceived", fields: [reportedUserId], references: [id], onDelete: Cascade)
 
   @@index([reporterId])
   @@index([reportedUserId])
+}
+
+enum ModerationAction {
+  RemovePhoto
+  RemoveBio
+  ResetUsername
+  HideNotes
+  ForcePrivate
+}
+
+// An admin's decision about a user, closing the reports about them. Kept until the user's account is deleted, so admins can
+// see what happened before. The user is told about it on '/account', unless no action was taken.
+model Moderation {
+  id                 String             @id @default(cuid())
+  userId             String
+  adminId            String? // null if the admin's account was deleted
+  actions            ModerationAction[] // Empty if the reports were dismissed
+  reason             String? // Written by the admin for the user, max MAX_REPORT_LENGTH characters
+  reportCount        Int // Reports closed by this decision
+  reportTypes        ReportType[] // What they were about
+  // What was removed or hidden
+  oldUsername        String?
+  oldBio             String?
+  hiddenNotes        String[]
+  forcedPrivateUntil DateTime? // Only for 'ForcePrivate'. null is permanent.
+  endedAt            DateTime? // When 'ForcePrivate' was ended early or replaced by an admin
+  acknowledgedAt     DateTime? // When the user closed the notice about it
+  createdAt          DateTime           @default(now())
+
+  user  User  @relation("Moderated", fields: [userId], references: [id], onDelete: Cascade)
+  admin User? @relation("ModeratedBy", fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([adminId])
 }

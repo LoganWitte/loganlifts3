@@ -244,6 +244,7 @@ const ProfileContent = () => {
                     width={150}
                     height={150}
                 />
+                {profile.image !== null && !profile.isOwnProfile && <ReportButton type="Photo" userId={profile.id} />}
                 <h1 className="text-xl font-semibold break-all sm:text-2xl">
                     {profile.name ?? <span className="text-stone-600">No username set</span>}
                 </h1>

@@ -96,7 +96,9 @@ const ReportButton = ({ type, userId, liftId }: ReportButtonProps) => {
     return (
         <div className="flex w-full flex-col rounded-md border-2 border-black bg-white p-3 text-left">
             <label htmlFor={`${id}-details`} className="font-semibold">
-                What&apos;s wrong with this {name}? (optional)
+                {type === 'Profile'
+                    ? "What's wrong with this profile, or their username? (optional)"
+                    : `What's wrong with this ${name}? (optional)`}
             </label>
             <textarea
                 rows={3}

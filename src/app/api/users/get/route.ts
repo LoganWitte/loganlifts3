@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
-import { PUBLIC_USER_SELECT, toPublicProfileSummary } from '@/lib/profileServer';
+import { PUBLIC_USER_SELECT, getPublicUserWhere, toPublicProfileSummary } from '@/lib/profileServer';
 import type { PublicProfileSummary } from '@/lib/models';
 
 // Fetches every public profile, sorted alphabetically by username. Used by '/profiles'. No sign-in needed.
@@ -9,7 +9,7 @@ import type { PublicProfileSummary } from '@/lib/models';
 // All profiles are returned at once & filtered client-side, like '/api/exercises/get'.
 export async function GET() {
     const users = await prisma.user.findMany({
-        where: { profilePublic: true, name: { not: null } },
+        where: getPublicUserWhere(),
         select: PUBLIC_USER_SELECT,
     });
 

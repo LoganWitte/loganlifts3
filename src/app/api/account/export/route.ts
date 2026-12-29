@@ -54,6 +54,19 @@ export async function GET() {
                 orderBy: { createdAt: 'desc' },
                 select: { type: true, details: true, createdAt: true },
             },
+            moderations: {
+                where: { actions: { isEmpty: false } },
+                orderBy: { createdAt: 'desc' },
+                select: {
+                    actions: true,
+                    reason: true,
+                    oldUsername: true,
+                    oldBio: true,
+                    hiddenNotes: true,
+                    forcedPrivateUntil: true,
+                    createdAt: true,
+                },
+            },
             exercises: {
                 select: {
                     name: true,
@@ -98,6 +111,7 @@ export async function GET() {
             exercises: user.exerciseUserData.map(({ exercise, ...data }) => ({ exercise: exercise.name, ...data })),
             customExercises: user.exercises.map(serializeExercise),
             reports: user.reportsSent,
+            moderation: user.moderations,
         },
     });
 }

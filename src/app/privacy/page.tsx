@@ -63,8 +63,13 @@ const Page = () => {
                             email, IP address, and account ID, and expire within a day.
                         </li>
                         <li>
-                            <strong>Reports:</strong> if you report someone&apos;s profile, bio, or note, we store your
-                            report with a copy of what you reported. We delete it once we&apos;ve handled it.
+                            <strong>Reports:</strong> if you report someone&apos;s profile, photo, bio, or note, we
+                            store your report with a copy of what you reported. We delete it once we&apos;ve handled it.
+                        </li>
+                        <li>
+                            <strong>Decisions about reports:</strong> if you&apos;re reported, we keep a record of what
+                            we decided and why, how many reports there were, and any username, bio, or notes we removed
+                            or hid. It helps us handle repeated problems, and is deleted with your account.
                         </li>
                     </List>
                     <p>
@@ -114,8 +119,9 @@ const Page = () => {
                         </li>
                     </List>
                     <p>
-                        If something you&apos;ve made public is reported, we may make your note or profile private, or
-                        remove your bio.
+                        If something you&apos;ve made public is reported, we may remove your photo or bio, reset your
+                        username, make your notes private, or make your profile private for a time or permanently. Your
+                        account page tells you what we did, but not who reported you.
                     </p>
                     <p>
                         The people who run LoganLifts can access stored data to keep the site working. We may also have

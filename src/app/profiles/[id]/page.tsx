@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { prisma } from '@/lib/prisma';
+import { getPublicUserWhere } from '@/lib/profileServer';
 import ProfileContent from './ProfileContent';
 
 // Search engines are asked not to list profiles, as making one public is meant for sharing it here.
@@ -9,7 +10,7 @@ export async function generateMetadata({ params }: PageProps<'/profiles/[id]'>):
     const { id } = await params;
     try {
         const user = await prisma.user.findFirst({
-            where: { id, profilePublic: true },
+            where: { id, ...getPublicUserWhere() },
             select: { name: true },
         });
         return { title: user?.name ?? 'Profile', robots: { index: false } };
