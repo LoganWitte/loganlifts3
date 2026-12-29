@@ -61,7 +61,7 @@ const Page = () => {
             </h1>
 
             {/* Only displayed in the installed app */}
-            <div className="mx-4 mb-2 hidden flex-row items-center justify-center gap-2 rounded-md border-2 border-black bg-white p-2 sm:text-lg [@media(display-mode:standalone)]:flex">
+            <div className="installed:flex mx-4 mb-2 hidden flex-row items-center justify-center gap-2 rounded-md border-2 border-black bg-white p-2 sm:text-lg">
                 <CircleCheck className="shrink-0 text-green-800" />
                 <span>You&apos;re all set! You&apos;re using the app right now.</span>
             </div>
@@ -162,8 +162,8 @@ const Page = () => {
                 <Steps
                     steps={[
                         <>
-                            Open <span className="font-semibold">loganlifts.app</span>, then click the{' '}
-                            <Tap>web apps button</Tap> in the address bar.
+                            Open <span className="font-semibold">loganlifts.app</span>, then click{' '}
+                            <Tap icon={<MonitorDown size={20} />}>Add tab to taskbar</Tap> in the address bar.
                             <Hint>
                                 Can&apos;t see it? Update Firefox, and make sure you&apos;re not in a private window.
                             </Hint>

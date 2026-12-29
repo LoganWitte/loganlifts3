@@ -54,7 +54,7 @@ const Page = () => {
             </Link>
 
             {/* Hidden in the installed app, where it isn't needed */}
-            <div className="flex w-full flex-col items-center [@media(display-mode:standalone)]:hidden">
+            <div className="installed:hidden flex w-full flex-col items-center">
                 <h2 className="mt-2 mb-2 flex flex-row justify-center text-lg font-semibold sm:text-xl">Get the App</h2>
 
                 <Link

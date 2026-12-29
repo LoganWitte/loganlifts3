@@ -1,1 +1,8 @@
 @import 'tailwindcss';
+
+/* 'installed:' styles only apply in the installed app. Firefox on Windows uses 'minimal-ui', others 'standalone'. */
+@custom-variant installed {
+    @media (display-mode: standalone), (display-mode: minimal-ui) {
+        @slot;
+    }
+}
