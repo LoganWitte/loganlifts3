@@ -4,6 +4,7 @@ import { signOut, useSession } from 'next-auth/react';
 import { useId, useState } from 'react';
 import { FaUserXmark } from 'react-icons/fa6';
 import FieldErrors, { getErrorProps } from '@/app/components/FieldErrors';
+import { clearDrafts } from '@/lib/drafts';
 import { fetchJson } from '@/lib/fetchJson';
 import { useFormStatus } from '@/lib/useFormStatus';
 import AccountButton from './AccountButton';
@@ -60,6 +61,7 @@ const DeleteAccountForm = () => {
         }
 
         succeed('Account deleted. Signing out...');
+        clearDrafts();
         // Signs out & returns to the home page, as the account no longer exists
         // If that fails, the session still ends by itself, as the account can't be found
         await signOut({ redirectTo: '/' }).catch(() => succeed('Account deleted.'));

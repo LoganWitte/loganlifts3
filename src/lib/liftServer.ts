@@ -39,6 +39,46 @@ export async function autoUpdateBodyWeight(
     return user.bodyWeight === null || poundsToKgs(liftBodyWeight) !== poundsToKgs(user.bodyWeight);
 }
 
+// The user's account body weight before a lift updated it, so undoing the lift can change it back
+export type PreviousBodyWeight = { bodyWeight: number | null; bodyWeightUpdatedAt: Date | null };
+
+// Changes the user's account body weight back after undoing a lift, if it was last updated by that lift.
+// 'previous' is null if it isn't known, in which case the most recent body weight left in their history is used.
+// Call this after the lift is deleted. Returns whether the body weight is now different.
+export async function undoBodyWeightUpdate(
+    userId: string,
+    liftTime: Date,
+    previous: PreviousBodyWeight | null,
+): Promise<boolean> {
+    let restored = previous;
+    if (restored === null) {
+        const [entry, lift] = await Promise.all([
+            prisma.bodyWeightEntry.findFirst({ where: { userId }, orderBy: { time: 'desc' } }),
+            prisma.lift.findFirst({
+                where: { userId, bodyWeight: { not: null } },
+                orderBy: { time: 'desc' },
+                select: { bodyWeight: true, time: true },
+            }),
+        ]);
+        if (lift !== null && (entry === null || lift.time > entry.time)) {
+            restored = { bodyWeight: lift.bodyWeight, bodyWeightUpdatedAt: lift.time };
+        } else if (entry !== null) {
+            restored = { bodyWeight: entry.weight, bodyWeightUpdatedAt: entry.time };
+        } else {
+            return false;
+        }
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { bodyWeight: true } });
+
+    // Only if nothing else has changed it since
+    const { count } = await prisma.user.updateMany({
+        where: { id: userId, bodyWeightUpdatedAt: liftTime },
+        data: restored,
+    });
+    return count > 0 && user?.bodyWeight !== restored.bodyWeight;
+}
+
 // Recalculates 'weight' & 'oneRepMax' for every user's lifts of an exercise, after its 'weightCoefficient' changes.
 // Only called for changes between non-traditional values (e.g. 0.65 -> 0.7, or 0 -> 1). Changes between traditional
 // (null) and non-traditional are rejected by '/api/exercises/update' while the exercise has lifts.

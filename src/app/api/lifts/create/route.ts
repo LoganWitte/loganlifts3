@@ -2,7 +2,7 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { readJsonBody } from '@/lib/requestBody';
-import { getNoUserResponse } from '@/lib/accountServer';
+import { getNoUserResponse, isUniqueError } from '@/lib/accountServer';
 import {
     checkLiftFields,
     normalizeLiftFields,
@@ -14,9 +14,16 @@ import {
 import { getLoggableExercise, autoUpdateBodyWeight } from '@/lib/liftServer';
 import type { LiftFields } from '@/lib/models';
 
+const LIFT_ID = /^[a-zA-Z0-9-]{20,40}$/;
+
 // Logs a lift for the user.
 // - 'weight' & 'oneRepMax' are calculated server-side from the exercise's 'weightCoefficient' (see lib/liftChecks.ts).
 // - 'previousBest' is the user's highest 1RM for the exercise before this lift (null if it's their first), to tell if it's a PR.
+// - 'id' (optional) is chosen by the client, so sending the same lift again (e.g. the response was lost, as the user has weak
+//   signal) returns the one already saved instead of logging it twice.
+// - 'isRestore' (optional) is true when undoing a lift's deletion, which doesn't affect the account body weight.
+// - 'previousBodyWeight' is the account body weight before this lift, to send to '/api/lifts/delete' if it's undone. null if
+//   it isn't known.
 // - Also updates the user's account body weight if they have 'bodyWeightAutoUpdate' on (see 'autoUpdateBodyWeight').
 export async function POST(req: Request) {
     const session = await auth();
@@ -25,10 +32,13 @@ export async function POST(req: Request) {
     }
 
     const body = await readJsonBody(req);
-    const { exerciseId } = body;
+    const { exerciseId, id, isRestore } = body;
 
     if (typeof exerciseId !== 'string' || exerciseId.length === 0) {
         return NextResponse.json({ error: 'Invalid exercise id provided.' }, { status: 400 });
+    }
+    if (id !== undefined && (typeof id !== 'string' || !LIFT_ID.test(id))) {
+        return NextResponse.json({ error: 'Invalid lift id provided.' }, { status: 400 });
     }
 
     const user = await prisma.user.findUnique({
@@ -63,26 +73,48 @@ export async function POST(req: Request) {
     }
 
     const previous = await prisma.lift.aggregate({
-        where: { userId: user.id, exerciseId: exercise.id },
+        where: { userId: user.id, exerciseId: exercise.id, ...(id !== undefined ? { id: { not: id } } : {}) },
         _max: { oneRepMax: true },
     });
 
-    const lift = await prisma.lift.create({
-        data: {
-            userId: user.id,
-            exerciseId: exercise.id,
-            weight: weight!,
-            reps: fields.reps,
-            oneRepMax: calculateLiftOneRepMax(weight!, fields.reps),
-            bodyWeight,
-            addedWeight: fields.addedWeight,
-            time: fields.time,
-            note: fields.note,
-            notePublic: fields.notePublic,
-        },
+    let alreadySaved = false;
+    const lift = await prisma.lift
+        .create({
+            data: {
+                id,
+                userId: user.id,
+                exerciseId: exercise.id,
+                weight: weight!,
+                reps: fields.reps,
+                oneRepMax: calculateLiftOneRepMax(weight!, fields.reps),
+                bodyWeight,
+                addedWeight: fields.addedWeight,
+                time: fields.time,
+                note: fields.note,
+                notePublic: fields.notePublic,
+            },
+        })
+        .catch((error) => {
+            if (id === undefined || !isUniqueError(error)) throw error;
+            alreadySaved = true;
+            return prisma.lift.findFirst({ where: { id, userId: user.id } });
+        });
+
+    if (!lift) {
+        return NextResponse.json({ error: 'Invalid lift id provided.' }, { status: 409 });
+    }
+
+    // Also done for lifts which were already saved, in case that was interrupted before reaching this
+    const bodyWeightUpdated = isRestore !== true && (await autoUpdateBodyWeight(user, fields.bodyWeight, lift.time));
+
+    return NextResponse.json({
+        ok: true,
+        lift,
+        previousBest: previous._max.oneRepMax,
+        bodyWeightUpdated,
+        // If it was already saved, the account body weight may have been updated then
+        previousBodyWeight: alreadySaved
+            ? null
+            : { bodyWeight: user.bodyWeight, bodyWeightUpdatedAt: user.bodyWeightUpdatedAt },
     });
-
-    const bodyWeightUpdated = await autoUpdateBodyWeight(user, fields.bodyWeight, fields.time);
-
-    return NextResponse.json({ ok: true, lift, previousBest: previous._max.oneRepMax, bodyWeightUpdated });
 }

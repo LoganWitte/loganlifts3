@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useState } from 'react';
-import { ArrowDown, Calculator, ChartLine, List, Pencil, Save, Trash2, X } from 'lucide-react';
+import { ArrowDown, Calculator, ChartLine, List, Pencil, Save, Trash2, Undo2, X } from 'lucide-react';
 import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/lib/liftChecks';
 import { fetchJson } from '@/lib/fetchJson';
 import type { Lift } from '@/lib/models';
@@ -60,7 +60,7 @@ interface LiftRowProps {
     accountBodyWeight: number | null;
     onUseInTable: (lift: Lift) => void;
     onUpdated: (lift: Lift, bodyWeightUpdated: boolean) => void;
-    onDeleted: (id: string) => void;
+    onDeleted: (lift: Lift) => void;
 }
 
 // A single previous lift, which can be used in the rep table, edited, or deleted
@@ -162,12 +162,8 @@ const LiftRow = ({
         }
     }
 
+    // Not confirmed first, as it can be undone
     async function handleDelete() {
-        const confirmed = window.confirm(
-            `Are you sure you would like to delete this lift (${formatWeight(lift.weight, useKgs)} × ${lift.reps}, ${formatLiftTime(lift.time)})? This action is permanent.`,
-        );
-        if (!confirmed) return;
-
         document.body.style.cursor = 'wait';
         setFormLoading(true);
         clearOutput();
@@ -183,13 +179,14 @@ const LiftRow = ({
         document.body.style.cursor = 'default';
         setFormLoading(false);
 
-        if (!result.ok) {
+        // 404 if it was already deleted, e.g. the last response was lost
+        if (!result.ok && result.status !== 404) {
             setOutput([data.error ?? 'Something went wrong. Try again later.']);
             setOutputColor('red');
             return;
         }
 
-        onDeleted(lift.id);
+        onDeleted(lift);
     }
 
     return (
@@ -364,6 +361,43 @@ const LiftHistory = memo(function LiftHistory({
     const [shownCount, setShownCount] = useState(LIFTS_SHOWN);
     const [view, setView] = useState<'list' | 'chart'>('list');
     const [heldDay, setHeldDay] = useState<number | null>(null); // Day selected in the chart, kept while viewing the list
+    // The last lift deleted, which can be put back until the user leaves the page
+    const [deletedLift, setDeletedLift] = useState<Lift | null>(null);
+    const [restoring, setRestoring] = useState(false);
+    const [restoreError, setRestoreError] = useState('');
+
+    function handleDeleted(lift: Lift) {
+        setDeletedLift(lift);
+        setRestoreError('');
+        onDeleted(lift.id);
+    }
+
+    async function handleRestore() {
+        if (deletedLift === null || restoring) return;
+        setRestoring(true);
+        setRestoreError('');
+
+        // Logs the lift again with the same id, using '/api/lifts/create' endpoint
+        const { ok, data } = await fetchJson('/api/lifts/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                id: deletedLift.id,
+                isRestore: true,
+                exerciseId: deletedLift.exerciseId,
+                ...toLiftFields(fromLift(deletedLift, weightCoefficient), weightCoefficient),
+            }),
+        });
+        setRestoring(false);
+
+        if (!ok) {
+            setRestoreError(data.error ?? 'Something went wrong. Try again later.');
+            return;
+        }
+        setDeletedLift(null);
+        onUpdated(data.lift, false);
+    }
+
     const hasLifts = lifts !== null && lifts.length > 0;
     const showChart = hasLifts && view === 'chart';
 
@@ -405,6 +439,27 @@ const LiftHistory = memo(function LiftHistory({
                             : 'Newest first. Use a lift in the table above, or edit / delete it.'}
                     </div>
 
+                    {deletedLift !== null && (
+                        <div
+                            role="status"
+                            className="mb-2 flex w-full flex-row flex-wrap items-center justify-between gap-2 rounded-md border-2 border-black bg-orange-100 px-3 py-1 text-left text-sm"
+                        >
+                            <span>
+                                Deleted {formatWeight(deletedLift.weight, useKgs)} × {deletedLift.reps},{' '}
+                                {formatLiftTime(deletedLift.time)}.
+                                {restoreError !== '' && <span className="block text-red-700">{restoreError}</span>}
+                            </span>
+                            <button
+                                type="button"
+                                className={`flex flex-row items-center gap-1 rounded-md px-2 py-1 font-medium underline hover:bg-orange-200 ${restoring ? 'hover:cursor-wait' : 'hover:cursor-pointer'}`}
+                                onClick={handleRestore}
+                            >
+                                <Undo2 size={16} />
+                                Undo
+                            </button>
+                        </div>
+                    )}
+
                     {showChart && (
                         <LiftChart
                             lifts={lifts}
@@ -442,7 +497,7 @@ const LiftHistory = memo(function LiftHistory({
                                         accountBodyWeight={accountBodyWeight}
                                         onUseInTable={onUseInTable}
                                         onUpdated={onUpdated}
-                                        onDeleted={onDeleted}
+                                        onDeleted={handleDeleted}
                                     />
                                 ))
                         )}

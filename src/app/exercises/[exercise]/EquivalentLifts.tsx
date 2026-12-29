@@ -173,7 +173,7 @@ const EquivalentLifts = ({
                                         ? `From your ${formatWeight(overrideLift.weight, useKgs)} × ${overrideLift.reps} lift.`
                                         : overrideOneRepMax !== null
                                           ? 'Custom 1RM.'
-                                          : `From ${autoSourceLabel}.`}
+                                          : oneRepMax !== undefined && `From ${autoSourceLabel}.`}
                                 </div>
                             </div>
 

@@ -4,6 +4,8 @@
 
 type FetchJsonResult = {
     ok: boolean;
+    // undefined if there was no usable response, so the request may or may not have worked
+    status?: number;
     data: Awaited<ReturnType<Response['json']>>; // Response body, as returned by the route
 };
 
@@ -19,7 +21,7 @@ export async function fetchJson(url: string, options?: RequestInit): Promise<Fet
     }
 
     try {
-        return { ok: response.ok, data: await response.json() };
+        return { ok: response.ok, data: await response.json(), status: response.status };
     } catch {
         return { ok: false, data: { error: 'Something went wrong. Try again later.' } };
     }

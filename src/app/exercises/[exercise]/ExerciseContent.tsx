@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { readDraft, removeDraft, saveDraft } from '@/lib/drafts';
 import { getOneRepMax } from '@/lib/formulas';
 import type { Exercise, Lift } from '@/lib/models';
 import { useExerciseContext } from '@/app/components/contextProviders/ExerciseProvider';
@@ -29,6 +30,9 @@ import {
 
 const PANEL_CLASS =
     'flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black w-full sm:min-w-144 md:min-w-160 sm:w-[60vw]';
+
+// What the user has typed in the log form, kept on their device until it's logged
+type LogDraft = Partial<Pick<LiftFormValues, 'weight' | 'addedWeight' | 'bodyWeight' | 'reps' | 'note' | 'notePublic'>>;
 
 interface ExerciseDetailProps {
     exercise: Exercise;
@@ -72,21 +76,42 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
         return { weight: parseInitial('weight', parseFloat), reps: parseInitial('reps', parseInt) };
     });
 
+    // Restores what the user typed before leaving the page or reloading it. Values in the URL take priority, as they were just
+    // chosen. This component is only displayed once the session & exercises have loaded, so it's never rendered on the server.
+    const userId = data?.user?.id;
+    const draftName = `log:${exercise.id}`;
+    const [draft] = useState<LogDraft>(() => {
+        if (userId === undefined || urlValues.weight !== undefined || urlValues.reps !== undefined) return {};
+        return readDraft<LogDraft>(userId, draftName) ?? {};
+    });
+
     // Log form state (pounds). Time defaults to now, and is only sent if edited.
     function makeLogValues(bodyWeight: number | null): LiftFormValues {
         return {
-            weight: traditional ? urlValues.weight : undefined,
-            addedWeight: traditional ? undefined : urlValues.weight,
-            bodyWeight: bodyWeight ?? undefined,
-            reps: urlValues.reps,
+            weight: traditional ? (urlValues.weight ?? draft.weight) : undefined,
+            addedWeight: traditional ? undefined : (urlValues.weight ?? draft.addedWeight),
+            bodyWeight: draft.bodyWeight ?? bodyWeight ?? undefined,
+            reps: urlValues.reps ?? draft.reps,
             time: toDateTimeInputValue(new Date()),
             timeEdited: false,
-            note: '',
-            notePublic: false,
+            note: draft.note ?? '',
+            notePublic: draft.notePublic ?? false,
         };
     }
 
     const [logValues, setLogValues] = useState<LiftFormValues>(() => makeLogValues(accountBodyWeight));
+
+    // Called when the user changes the form, unlike when it's filled in for them
+    function handleLogValuesChange(values: LiftFormValues) {
+        setLogValues(values);
+        if (userId === undefined) return;
+        const { weight, addedWeight, bodyWeight, reps, note, notePublic } = values;
+        // The account's body weight isn't kept, as it may be changed elsewhere
+        const enteredBodyWeight = bodyWeight !== accountBodyWeight ? bodyWeight : undefined;
+        const newDraft: LogDraft = { weight, addedWeight, bodyWeight: enteredBodyWeight, reps, note, notePublic };
+        saveDraft(userId, draftName, newDraft);
+    }
+
     // Changing this re-mounts the log form's (uncontrolled) inputs with the current values
     const [logResetKey, setLogResetKey] = useState(0);
 
@@ -156,17 +181,22 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
 
     // Rep table 1RM set by the user (pounds). null uses the previous best, or the current set if there is none.
     const [tableOneRepMax, setTableOneRepMax] = useState<number | null>(null);
-    const [tableLift, setTableLift] = useState<Lift | null>(null); // The lift it was chosen from, or null if typed
+    const [chosenLift, setChosenLift] = useState<Lift | null>(null); // The lift it was chosen from, or null if typed
+    // Follows changes to the lift. If it was deleted, the table goes back to its default (unless the deletion is undone).
+    const tableLift = (chosenLift !== null && lifts?.find((lift) => lift.id === chosenLift.id)) || null;
+    const tableOverride = chosenLift === null ? tableOneRepMax : (tableLift?.oneRepMax ?? null);
     const [tableExpanded, setTableExpanded] = useState(true);
     const tableRef = useRef<HTMLDivElement>(null);
 
     function handleTableOneRepMaxChange(oneRepMax: number | null) {
         setTableOneRepMax(oneRepMax);
-        setTableLift(null);
+        setChosenLift(null);
     }
 
-    async function handleLogged(lift: Lift, bodyWeightUpdated: boolean) {
+    async function handleLogged(lift: Lift, bodyWeightUpdated: boolean, refresh: boolean) {
         upsertLift(exercise.id, lift);
+        if (refresh) refreshLifts(exercise.id);
+        if (userId !== undefined) removeDraft(userId, draftName);
 
         // Keeps the form's values, as the next set is usually similar. The time goes back to now, & the note is
         // cleared, as it was about the last one.
@@ -178,7 +208,13 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
             notePublic: false,
         }));
 
-        if (bodyWeightUpdated) await update(); // Updates { data, status } ('useSession')
+        // Also after 'refresh', as the earlier lift may have updated it
+        if (bodyWeightUpdated || refresh) await update(); // Updates { data, status } ('useSession')
+    }
+
+    async function handleLogUndone(id: string, bodyWeightRestored: boolean) {
+        removeLift(exercise.id, id);
+        if (bodyWeightRestored) await update();
     }
 
     // Props of 'LiftHistory', which must stay the same between renders so it only re-renders when needed
@@ -192,12 +228,10 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     const handleLiftDeleted = useCallback((id: string) => removeLift(exercise.id, id), [exercise.id, removeLift]);
     const handleLiftsRetry = useCallback(() => refreshLifts(exercise.id), [exercise.id, refreshLifts]);
     const handleSelectInChart = useCallback((lift: Lift) => {
-        setTableOneRepMax(lift.oneRepMax);
-        setTableLift(lift);
+        setChosenLift(lift);
     }, []);
     const handleUseInTable = useCallback((lift: Lift) => {
-        setTableOneRepMax(lift.oneRepMax);
-        setTableLift(lift);
+        setChosenLift(lift);
         setTableExpanded(true);
         // The table is above the lifts, so it's often off the screen. Focused so keyboard users continue from there too.
         tableRef.current?.focus({ preventScroll: true });
@@ -271,10 +305,11 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
             )}
 
             <LogLiftForm
+                userId={userId}
                 exerciseId={exercise.id}
                 weightCoefficient={weightCoefficient}
                 values={logValues}
-                setValues={setLogValues}
+                setValues={handleLogValuesChange}
                 resetKey={logResetKey}
                 useKgs={useKgs}
                 sessionStatus={status}
@@ -282,13 +317,16 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                 oneRepMax={currentOneRepMax}
                 usingAccountBodyWeight={usesAccountBodyWeight(logValues, weightCoefficient, accountBodyWeight)}
                 accountBodyWeight={accountBodyWeight}
+                lifts={lifts}
+                onUnconfirmed={handleLiftsRetry}
                 onLogged={handleLogged}
+                onUndone={handleLogUndone}
             />
 
             <EquivalentLifts
                 autoOneRepMax={bestLift?.oneRepMax ?? currentOneRepMax}
                 autoSourceLabel={bestLift !== undefined ? 'your previous best' : 'the set above'}
-                overrideOneRepMax={tableOneRepMax}
+                overrideOneRepMax={tableOverride}
                 setOverrideOneRepMax={handleTableOneRepMaxChange}
                 overrideLift={tableLift}
                 expanded={tableExpanded}

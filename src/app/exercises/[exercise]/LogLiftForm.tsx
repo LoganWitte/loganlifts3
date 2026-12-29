@@ -1,14 +1,15 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BicepsFlexed, LogIn, Trophy } from 'lucide-react';
+import { BicepsFlexed, LogIn, Trophy, Undo2 } from 'lucide-react';
 import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/lib/liftChecks';
 import { throwConfetti } from '@/lib/confetti';
+import { readDraft, removeDraft, saveDraft } from '@/lib/drafts';
 import { fetchJson } from '@/lib/fetchJson';
 import { withSignInRedirect } from '@/lib/signInRedirect';
-import type { Lift } from '@/lib/models';
+import type { DeleteLiftRequest, Lift } from '@/lib/models';
 import LiftFieldInputs, { EMPTY_LIFT_FIELD_ERRORS, toLiftFields, type LiftFormValues } from './LiftFieldInputs';
 import { formatWeight } from './liftDisplay';
 
@@ -17,7 +18,13 @@ export const LOG_FORM_ID_PREFIX = 'log'; // Prefix of its input ids
 // Smallest 1RM increase (pounds) that counts as a new PR. Retyping the same weight in the other unit can differ slightly.
 const MIN_PR_INCREASE = 0.1;
 
+// A lift which was sent to be logged, but may not have been. Sending it again with the same id can't log it twice.
+type Attempt = { id: string | undefined; fields: string };
+
+const RETRY_DELAY_MS = 1000;
+
 interface LogLiftFormProps {
+    userId: string | undefined; // undefined if signed out
     exerciseId: string;
     weightCoefficient: number | null;
     values: LiftFormValues;
@@ -31,12 +38,19 @@ interface LogLiftFormProps {
     // Whether 'effectiveWeight' uses the account body weight, as no body weight was entered
     usingAccountBodyWeight: boolean;
     accountBodyWeight: number | null;
+    lifts: Lift[] | null; // The user's lifts for this exercise, or null while loading
+    // Called if a lift was sent without a response, to load the user's lifts & find out whether it was saved
+    onUnconfirmed: () => void;
     // Called after a lift is logged. The parent adds it to the lift list and resets the form's time.
-    onLogged: (lift: Lift, bodyWeightUpdated: boolean) => void;
+    // 'refresh' is true if an earlier lift may have been saved without a response, so the list should be loaded again.
+    onLogged: (lift: Lift, bodyWeightUpdated: boolean, refresh: boolean) => void;
+    // Called after the lift which was just logged is undone
+    onUndone: (id: string, bodyWeightRestored: boolean) => void;
 }
 
 // Form for logging a new lift, with the set's estimated 1RM (and equivalent lift, for bodyweight exercises)
 const LogLiftForm = ({
+    userId,
     exerciseId,
     weightCoefficient,
     values,
@@ -48,7 +62,10 @@ const LogLiftForm = ({
     oneRepMax,
     usingAccountBodyWeight,
     accountBodyWeight,
+    lifts,
+    onUnconfirmed,
     onLogged,
+    onUndone,
 }: LogLiftFormProps) => {
     const traditional = weightCoefficient === null;
 
@@ -71,11 +88,60 @@ const LogLiftForm = ({
     // Set after logging a new PR (1RMs in pounds)
     const [newPr, setNewPr] = useState<{ from: number; to: number } | null>(null);
     const submitRef = useRef<HTMLButtonElement>(null);
+    // The lift which was just logged, while it can be undone
+    const [undoable, setUndoable] = useState<Pick<DeleteLiftRequest, 'id' | 'previousBodyWeight'> | null>(null);
+
+    // Saved on the device too, in case the page is reloaded before trying again
+    const unconfirmed = useRef<Attempt | null>(null);
+    const attemptDraft = `log-attempt:${exerciseId}`;
+    function setUnconfirmed(attempt: Attempt | null) {
+        unconfirmed.current = attempt;
+        if (userId === undefined) return;
+        if (attempt !== null) saveDraft(userId, attemptDraft, attempt);
+        else removeDraft(userId, attemptDraft);
+    }
+
+    // 'previousBest' is the highest 1RM of the user's other lifts for this exercise, or null if there are none
+    function celebrateIfPr(lift: Lift, previousBest: number | null) {
+        if (previousBest === null || lift.oneRepMax - previousBest < MIN_PR_INCREASE) return;
+        setNewPr({ from: previousBest, to: lift.oneRepMax });
+        throwConfetti(submitRef.current);
+    }
+
+    // Once the user's lifts load, an unconfirmed lift which is one of them was saved. Its id must then not be used again, as
+    // their next set could be the same & would be ignored.
+    const confirmAttempt = useEffectEvent((lifts: Lift[]) => {
+        if (userId === undefined) return;
+        const attempt = unconfirmed.current ?? readDraft<Attempt>(userId, attemptDraft);
+        const lift = attempt !== null ? lifts.find(({ id }) => id === attempt.id) : undefined;
+        if (lift === undefined) return;
+
+        setUnconfirmed(null);
+        setLogOutput([`Your ${formatWeight(lift.weight, useKgs)} × ${lift.reps} lift was saved.`]);
+        setLogOutputColor('green');
+        setUndoable({ id: lift.id, previousBodyWeight: null });
+        const others = lifts.filter(({ id }) => id !== lift.id).map(({ oneRepMax }) => oneRepMax);
+        celebrateIfPr(lift, others.length > 0 ? Math.max(...others) : null);
+        onLogged(lift, true, false); // It may have updated the account body weight
+    });
+    useEffect(() => {
+        if (lifts !== null) confirmAttempt(lifts);
+    }, [lifts]);
+
+    // Checks again when the internet connection returns
+    useEffect(() => {
+        function handleOnline() {
+            if (unconfirmed.current !== null) onUnconfirmed();
+        }
+        window.addEventListener('online', handleOnline);
+        return () => window.removeEventListener('online', handleOnline);
+    }, [onUnconfirmed]);
 
     function clearOutput() {
         setLogOutput([]);
         setLogOutputColor('black');
         setNewPr(null);
+        setUndoable(null);
     }
 
     // Form submit handler
@@ -103,14 +169,29 @@ const LogLiftForm = ({
         }
 
         // Logs lift using '/api/lifts/create' endpoint
-        const result = await fetchJson('/api/lifts/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                exerciseId: exerciseId,
-                ...fields,
-            }),
-        });
+        // If the same lift was sent before without a response, its id is used again
+        const previousAttempt =
+            unconfirmed.current ?? (userId !== undefined ? readDraft<Attempt>(userId, attemptDraft) : null);
+        const fieldsKey = JSON.stringify(fields);
+        const attempt: Attempt =
+            previousAttempt?.fields === fieldsKey ? previousAttempt : { id: crypto.randomUUID?.(), fields: fieldsKey }; // undefined on 'http' sites, e.g. testing on a phone
+        const send = () =>
+            fetchJson('/api/lifts/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    id: attempt.id,
+                    exerciseId: exerciseId,
+                    ...fields,
+                }),
+            });
+
+        let result = await send();
+        if (result.status === undefined && attempt.id !== undefined) {
+            // Often works the second time with weak signal
+            await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+            result = await send();
+        }
 
         // Displays error / success from above endpoint
         const data = result.data;
@@ -118,7 +199,15 @@ const LogLiftForm = ({
             if (data.details) {
                 setFieldErrors({ ...EMPTY_LIFT_FIELD_ERRORS, ...data.details });
             }
-            setLogOutput([data.error ?? 'Something went wrong. Try again later.']);
+            if (result.status === undefined && attempt.id !== undefined) {
+                setUnconfirmed(attempt);
+                onUnconfirmed();
+                setLogOutput([
+                    "Couldn't confirm that this lift was saved. Check your internet connection, then log it again. It won't be logged twice.",
+                ]);
+            } else {
+                setLogOutput([data.error ?? 'Something went wrong. Try again later.']);
+            }
             setLogOutputColor('red');
             document.body.style.cursor = 'default';
             setFormLoading(false);
@@ -134,13 +223,40 @@ const LogLiftForm = ({
             setLogOutputColor('green');
             document.body.style.cursor = 'default';
             setFormLoading(false);
-            if (previousBest !== null && lift.oneRepMax - previousBest >= MIN_PR_INCREASE) {
-                setNewPr({ from: previousBest, to: lift.oneRepMax });
-                throwConfetti(submitRef.current);
-            }
-            onLogged(lift, data.bodyWeightUpdated === true);
+            celebrateIfPr(lift, previousBest);
+            setUndoable({ id: lift.id, previousBodyWeight: data.previousBodyWeight });
+            setUnconfirmed(null);
+            onLogged(lift, data.bodyWeightUpdated === true, previousAttempt !== null);
             return;
         }
+    }
+
+    async function handleUndo() {
+        if (undoable === null || formLoading) return;
+        document.body.style.cursor = 'wait';
+        setFormLoading(true);
+
+        // Deletes lift using '/api/lifts/delete' endpoint
+        const { ok, status, data } = await fetchJson('/api/lifts/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...undoable, isUndo: true }),
+        });
+        document.body.style.cursor = 'default';
+        setFormLoading(false);
+
+        // 404 if it was already deleted, e.g. the last response was lost
+        if (!ok && status !== 404) {
+            setLogOutput([data.error ?? 'Something went wrong. Try again later.']);
+            setLogOutputColor('red');
+            return;
+        }
+
+        clearOutput();
+        setLogOutput([
+            'Lift removed.' + (data.bodyWeightRestored ? ' Your account body weight was changed back.' : ''),
+        ]);
+        onUndone(undoable.id, data.bodyWeightRestored === true);
     }
 
     return (
@@ -246,6 +362,18 @@ const LogLiftForm = ({
                                     );
                                 })}
                             </ul>
+                            {undoable !== null && (
+                                <div className="mt-1 flex justify-center">
+                                    <button
+                                        type="button"
+                                        className="flex flex-row items-center gap-1 rounded-md px-2 py-1 font-medium underline hover:cursor-pointer hover:bg-stone-200"
+                                        onClick={handleUndo}
+                                    >
+                                        <Undo2 size={16} />
+                                        Undo
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

@@ -1,8 +1,10 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { useSession } from 'next-auth/react';
 import { NotebookPen, Pencil, Save, X } from 'lucide-react';
 import { MAX_NOTE_LENGTH } from '@/lib/constants';
+import { readDraft, removeDraft, saveDraft } from '@/lib/drafts';
 import { fetchJson } from '@/lib/fetchJson';
 import { checkNote, normalizeNote } from '@/lib/noteChecks';
 import ActionButton from '@/app/components/ActionButton';
@@ -15,12 +17,18 @@ const ExerciseNote = ({ exerciseId }: { exerciseId: string }) => {
     const { userData, updateUserData } = useExerciseContext();
     const note = userData[exerciseId]?.note ?? null;
 
-    const [draft, setDraft] = useState<string | null>(null); // null while not editing
+    // null while not editing. Kept on the user's device until it's saved, so it isn't lost if they leave the page.
+    const userId = useSession().data?.user?.id;
+    const draftName = `exercise-note:${exerciseId}`;
+    const [draft, setDraft] = useState<string | null>(() =>
+        userId !== undefined ? readDraft<string>(userId, draftName) : null,
+    );
     const [errors, setErrors] = useState<string[]>([]);
     const [saving, setSaving] = useState(false);
 
     function stopEditing() {
         setDraft(null);
+        if (userId !== undefined) removeDraft(userId, draftName);
         setErrors([]);
     }
 
@@ -98,6 +106,7 @@ const ExerciseNote = ({ exerciseId }: { exerciseId: string }) => {
                             value={draft}
                             onChange={(e) => {
                                 setDraft(e.target.value);
+                                if (userId !== undefined) saveDraft(userId, draftName, e.target.value);
                                 setErrors([]);
                             }}
                         />

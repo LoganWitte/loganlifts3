@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { FaBars } from 'react-icons/fa';
 import { FaX } from 'react-icons/fa6';
+import { clearDrafts } from '@/lib/drafts';
 import { withSignInRedirect } from '@/lib/signInRedirect';
 
 const Navbar = () => {
@@ -23,6 +24,7 @@ const Navbar = () => {
         setSignOutFailed(false);
         try {
             await signOut(); // Reloads the page
+            clearDrafts();
         } catch {
             setSignOutFailed(true);
         }

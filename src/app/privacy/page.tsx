@@ -131,8 +131,13 @@ const Page = () => {
                     <p>They may store data in the United States or other countries.</p>
                 </Section>
 
-                <Section title="Cookies">
+                <Section title="Cookies and your device">
                     <p>We only use cookies that are needed to sign you in and keep you signed in securely.</p>
+                    <p>
+                        If you start logging a lift or writing a note without saving it, it&apos;s kept on your own
+                        device so you don&apos;t lose it. It isn&apos;t used after 12 hours, and it&apos;s removed when
+                        you save it or sign out.
+                    </p>
                 </Section>
 
                 <Section title="Your choices">

@@ -175,6 +175,8 @@ export type LiftFields = {
 // Request body for '/api/lifts/create'
 export type CreateLiftRequest = LiftFields & {
     exerciseId: string;
+    id?: string; // Chosen by the client, so sending a lift again doesn't log it twice
+    isRestore?: boolean; // Whether this undoes the lift's deletion
 };
 
 // Request body for '/api/lifts/update'
@@ -186,6 +188,8 @@ export type UpdateLiftRequest = LiftFields & {
 // Request body for '/api/lifts/delete'
 export type DeleteLiftRequest = {
     id: string;
+    isUndo?: boolean; // Whether this undoes logging the lift
+    previousBodyWeight?: { bodyWeight: number | null; bodyWeightUpdatedAt: string | null } | null; // From '/api/lifts/create'
 };
 
 // Response from '/api/lifts/create' and '/api/lifts/update'
