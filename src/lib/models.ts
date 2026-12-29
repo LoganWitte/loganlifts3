@@ -195,6 +195,13 @@ export type MyLiftsResponse = {
     total?: number;
 };
 
+// Response from '/api/account/bodyweight/history'. All weights are in pounds.
+export type BodyWeightHistoryResponse = {
+    ok: true;
+    entries: { id: string; weight: number; time: string }[]; // Set from '/account', which can be deleted
+    liftWeights: { weight: number; time: string }[]; // Saved with lifts
+};
+
 // A user's privacy settings, as stored on the 'User' model & sent to / returned by '/api/account/privacy'.
 // A private profile (profilePublic = false) hides everything, including the username.
 // The other flags keep their values while the profile is private, and only apply once it is public.
