@@ -75,7 +75,7 @@ const Page = () => {
                 <div className="flex flex-col items-start">
                     <span className="font-semibold">My Lifts</span>
                     <span className="text-sm font-normal">
-                        See every lift you&apos;ve logged by day, and your PR&apos;s.
+                        See every lift you&apos;ve logged, your PR&apos;s, and your weekly sets.
                     </span>
                 </div>
             </Link>

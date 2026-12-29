@@ -4,7 +4,7 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { CalendarDays, Dumbbell, List, Trophy } from 'lucide-react';
+import { BicepsFlexed, CalendarDays, Dumbbell, List, Trophy } from 'lucide-react';
 import type { MyLift } from '@/lib/models';
 import { replaceUrl } from '@/lib/replaceUrl';
 import { withSignInRedirect } from '@/lib/signInRedirect';
@@ -16,8 +16,10 @@ import { useMyLiftsContext } from '@/app/components/contextProviders/MyLiftsProv
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
 import { formatDay, formatLiftTime, formatSet, formatWeight } from '@/app/exercises/[exercise]/liftDisplay';
 import LiftCalendar from './LiftCalendar';
+import MuscleSets from './MuscleSets';
 
-type View = 'days' | 'calendar' | 'prs';
+type View = 'days' | 'calendar' | 'prs' | 'muscles';
+const VIEWS: View[] = ['days', 'calendar', 'prs', 'muscles'];
 
 const VIEW_PARAM = 'view';
 
@@ -133,7 +135,7 @@ const MyLiftsContent = () => {
 
     // Saved in the URL, so it's kept after returning from an exercise
     const viewParam = searchParams.get(VIEW_PARAM);
-    const view: View = viewParam === 'prs' || viewParam === 'calendar' ? viewParam : 'days';
+    const view = VIEWS.find((option) => option === viewParam) ?? 'days';
     function setView(newView: View) {
         replaceUrl(newView === 'days' ? pathname : `${pathname}?${VIEW_PARAM}=${newView}`);
     }
@@ -189,6 +191,7 @@ const MyLiftsContent = () => {
                             { value: 'days', label: 'By day', icon: <List size={18} /> },
                             { value: 'calendar', label: 'Calendar', icon: <CalendarDays size={18} /> },
                             { value: 'prs', label: 'PRs', icon: <Trophy size={18} /> },
+                            { value: 'muscles', label: 'Muscles', icon: <BicepsFlexed size={18} /> },
                         ]}
                         value={view}
                         setValue={setView}
@@ -202,6 +205,8 @@ const MyLiftsContent = () => {
                                 firstTime={myLifts.firstTime}
                                 renderLifts={(lifts) => <DayList lifts={lifts} prs={myLifts.prs} useKgs={useKgs} />}
                             />
+                        ) : view === 'muscles' ? (
+                            <MuscleSets firstTime={myLifts.firstTime} />
                         ) : (
                             <PrList prs={myLifts.prs} useKgs={useKgs} />
                         )}

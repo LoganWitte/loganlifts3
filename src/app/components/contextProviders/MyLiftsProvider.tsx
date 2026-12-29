@@ -5,7 +5,8 @@ import { useSession } from 'next-auth/react';
 import type { MyLift, MyLiftsResponse, RecentLiftsResponse } from '@/lib/models';
 
 // Stores the signed-in user's lifts for every exercise (from '/api/lifts/all'), so returning to '/lifts' shows them
-// immediately while they refresh. Also stores those for its calendar (a month at a time) & the home page. Lifts for a single exercise are stored in 'LiftProvider' instead.
+// immediately while they refresh. Also stores those for its calendar (a month at a time) & the home page. Lifts for a single
+// exercise are stored in 'LiftProvider' instead.
 // - Nothing is fetched until a page asks for it when visited (e.g. '/lifts' calls 'refreshMyLifts').
 // - Lifts are stored with their user, and ignored if someone else signs in (or while signed out).
 // Must be placed inside <SessionProvider>, as it uses 'useSession'.

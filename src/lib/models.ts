@@ -229,6 +229,12 @@ export type RecentLiftsResponse = {
     lifts: MyLift[]; // The last lift for each exercise, newest first
 };
 
+// Response from '/api/lifts/muscles'
+export type MuscleLiftsResponse = {
+    ok: true;
+    lifts: { time: string; bodyParts: bodyPart[] }[]; // One for each lift, in no particular order
+};
+
 // Response from '/api/account/bodyweight/history'. All weights are in pounds.
 export type BodyWeightHistoryResponse = {
     ok: true;

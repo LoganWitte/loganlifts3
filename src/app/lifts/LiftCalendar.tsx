@@ -5,9 +5,11 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { MyLift } from '@/lib/models';
+import { getFirstWeekday } from '@/lib/firstWeekday';
 import { replaceUrl } from '@/lib/replaceUrl';
 import LoadError from '@/app/components/LoadError';
 import { useMyLiftsContext } from '@/app/components/contextProviders/MyLiftsProvider';
+import { ARROW_CLASS } from './arrowClass';
 
 interface LiftCalendarProps {
     firstTime: string | null; // Time of the user's oldest lift, which is the first month available
@@ -36,22 +38,6 @@ function formatDate({ year, month, day }: MonthDay): string {
 function toMonthIndex(date: Date): number {
     return date.getFullYear() * 12 + date.getMonth();
 }
-
-// The first day of the week where the user is (0 is Sunday), or Sunday if the browser can't tell
-function getFirstWeekday(): number {
-    try {
-        const locale = new Intl.Locale(navigator.language) as Intl.Locale & {
-            getWeekInfo?: () => { firstDay: number };
-            weekInfo?: { firstDay: number };
-        };
-        return ((locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay ?? 0) % 7; // 7 is Sunday
-    } catch {
-        return 0;
-    }
-}
-
-const ARROW_CLASS =
-    'rounded-md border-2 border-black bg-white p-1 hover:cursor-pointer hover:bg-orange-100 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white';
 
 // A month at a time, marking the days the user lifted. Choosing a day only displays its lifts.
 const LiftCalendar = ({ firstTime, renderLifts }: LiftCalendarProps) => {
