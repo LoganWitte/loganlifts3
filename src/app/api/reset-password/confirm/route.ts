@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     // Prisma ignores undefined filters, so a missing token would match any user with a pending reset
     if (typeof token !== 'string' || token.length === 0) {
         return NextResponse.json(
-            { error: 'Invalid or expired token. Try again by requesting a new reset link.' },
+            { error: 'This reset link has expired or was already used.', linkInvalid: true },
             { status: 400 },
         );
     }
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
 
     if (!user) {
         return NextResponse.json(
-            { error: 'Invalid or expired token. Try again by requesting a new reset link.' },
+            { error: 'This reset link has expired or was already used.', linkInvalid: true },
             { status: 400 },
         );
     }

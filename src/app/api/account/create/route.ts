@@ -6,8 +6,9 @@ import { NextResponse } from 'next/server';
 import { readJsonBody, toStringValue } from '@/lib/requestBody';
 import { checkUsername, checkEmail, checkPassword, normalizeEmail } from '@/lib/credentialChecks';
 import { isUniqueError } from '@/lib/accountServer';
-import { TOO_MANY_EMAILS_ERROR } from '@/lib/constants';
+import { TOO_MANY_EMAILS_ERROR, VERIFICATION_LINK_EXPIRY_MS } from '@/lib/constants';
 import { countEmail } from '@/lib/emailLimitServer';
+import { buildEmail } from '@/lib/emailTemplate';
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY);
 
@@ -111,7 +112,7 @@ export async function POST(req: Request) {
         where: { id: user.id },
         data: {
             emailVerificationToken: token,
-            emailVerificationExpiry: new Date(Date.now() + 1000 * 60 * 60 * 24), // 24h
+            emailVerificationExpiry: new Date(Date.now() + VERIFICATION_LINK_EXPIRY_MS),
             lastVerificationEmailSentAt: new Date(),
         },
     });
@@ -122,7 +123,12 @@ export async function POST(req: Request) {
         from: process.env.NEXT_PUBLIC_EMAIL_FROM!,
         to: email,
         subject: 'LoganLifts - Verify your email',
-        html: `<p>Click <a href="${verifyUrl}">here</a> to verify your email. This link expires in 24 hours.</p>`,
+        ...buildEmail({
+            heading: 'Verify your email for LoganLifts',
+            button: 'Verify email',
+            url: verifyUrl,
+            note: 'This link expires in 24 hours.',
+        }),
     });
 
     // The account still exists if the email fails, so the user is told to request another one

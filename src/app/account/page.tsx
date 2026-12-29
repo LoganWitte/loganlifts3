@@ -14,7 +14,8 @@ import UsernameForm from './UsernameForm';
 // Each section is its own component, which loads & saves its own part of the user's account.
 // Their ids (e.g. 'body-weight') are used by the links at the top of the page.
 const Page = () => {
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
+    const placeholder = status === 'loading' ? 'Loading...' : status === 'authenticated' ? 'Not set' : 'Not available';
 
     return (
         <div className="flex w-full flex-col items-center justify-center border-b border-black bg-slate-200 p-4 text-center text-black sm:m-4 sm:w-auto sm:min-w-144 sm:border-t sm:border-r sm:border-l md:min-w-160">
@@ -37,16 +38,20 @@ const Page = () => {
 
             <div className="mx-4 flex flex-row justify-center sm:text-lg">
                 <span className="mr-1">Username:</span>
-                &quot;
-                <span className="font-bold">{session?.user?.name || 'user'}</span>
-                &quot;
+                {session?.user?.name ? (
+                    <span className="font-bold">{session.user.name}</span>
+                ) : (
+                    <span className="text-stone-600">{placeholder}</span>
+                )}
             </div>
 
-            <div className="mx-4 mb-2 flex flex-row justify-center sm:text-lg">
-                <span className="mr-1">
-                    Email address: &quot;
-                    <span className="font-bold">{session?.user?.email || 'email@address.com'}&quot;</span>
-                </span>
+            <div className="mx-4 mb-2 flex flex-row flex-wrap justify-center sm:text-lg">
+                <span className="mr-1">Email address:</span>
+                {session?.user?.email ? (
+                    <span className="min-w-0 font-bold break-all">{session.user.email}</span>
+                ) : (
+                    <span className="text-stone-600">{placeholder}</span>
+                )}
             </div>
 
             <ProfilePhoto />

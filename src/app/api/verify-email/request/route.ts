@@ -3,8 +3,9 @@ import { Resend } from 'resend';
 import { NextResponse } from 'next/server';
 import { readJsonBody, toStringValue } from '@/lib/requestBody';
 import crypto from 'crypto';
-import { RESEND_COOLDOWN_MS, TOO_MANY_EMAILS_ERROR } from '@/lib/constants';
+import { RESEND_COOLDOWN_MS, TOO_MANY_EMAILS_ERROR, VERIFICATION_LINK_EXPIRY_MS } from '@/lib/constants';
 import { countEmail } from '@/lib/emailLimitServer';
+import { buildEmail } from '@/lib/emailTemplate';
 import { findUserByEmail } from '@/lib/accountServer';
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY);
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
     }
 
     const token = crypto.randomBytes(32).toString('hex');
-    const expiry = new Date(Date.now() + 1000 * 60 * 30); // 30m
+    const expiry = new Date(Date.now() + VERIFICATION_LINK_EXPIRY_MS);
 
     await prisma.user.update({
         where: { id: user.id },
@@ -58,7 +59,12 @@ export async function POST(req: Request) {
         from: process.env.NEXT_PUBLIC_EMAIL_FROM!,
         to: user.email!,
         subject: 'LoganLifts - Verify your email',
-        html: `<p>Click <a href="${verifyUrl}">here</a> to verify your email. This link expires in 30 minutes.</p>`,
+        ...buildEmail({
+            heading: 'Verify your email for LoganLifts',
+            button: 'Verify email',
+            url: verifyUrl,
+            note: 'This link expires in 24 hours.',
+        }),
     });
 
     if (emailError) {

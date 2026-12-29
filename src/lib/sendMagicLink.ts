@@ -4,12 +4,11 @@
 import type { EmailProviderSendVerificationRequestParams } from 'next-auth/providers/email';
 import { RESEND_COOLDOWN_MS, TOO_MANY_EMAILS_ERROR } from '@/lib/constants';
 import { countEmail } from '@/lib/emailLimitServer';
+import { buildEmail } from '@/lib/emailTemplate';
 import { prisma } from '@/lib/prisma';
 
-type AuthTheme = EmailProviderSendVerificationRequestParams['theme'];
-
 export async function sendVerificationRequestCustom(params: EmailProviderSendVerificationRequestParams) {
-    const { identifier, provider, url, theme, request } = params;
+    const { identifier, provider, url, request } = params;
     const to = identifier.trim().toLowerCase();
     const now = new Date();
     const cooldownCutoff = new Date(now.getTime() - RESEND_COOLDOWN_MS);
@@ -50,69 +49,14 @@ export async function sendVerificationRequestCustom(params: EmailProviderSendVer
             from: provider.from,
             to,
             subject: `Sign in to LoganLifts`,
-            html: html({ url, theme }),
-            text: text({ url }),
+            ...buildEmail({
+                heading: 'Sign in to LoganLifts',
+                button: 'Sign in',
+                url,
+                note: 'This link expires in 24 hours, and only works once.',
+            }),
         }),
     });
 
     if (!res.ok) throw new Error('Resend error: ' + JSON.stringify(await res.json()));
-}
-
-function html(params: { url: string; theme: AuthTheme }) {
-    const { url, theme } = params;
-    const brandColor = theme.brandColor;
-    const logo = theme.logo ? `<img src="${theme.logo}" alt="LoganLifts" width="180" />` : '';
-
-    const color = {
-        background: '#ffffff', // white
-        text: '#000000', // black
-        mainBackground: '#a6a09b', // stone-400 (tailwinds color palette)
-        buttonBackground: brandColor, // orange-500 (tailwinds color palette)
-        buttonBorder: brandColor, // orange-500 (tailwinds color palette)
-        buttonText: theme.buttonText, // black
-    };
-
-    return `
-<body style="background: ${color.background};">
-  <table width="100%" border="0" cellspacing="20" cellpadding="0"
-    style="background: ${color.mainBackground}; max-width: 600px; margin: auto; border-radius: 10px;">
-    <tr>
-
-    <tr>
-      <td align="center" style="padding: 20px 0;">
-        ${logo}
-      </td>
-    </tr>
-
-      <td align="center"
-        style="padding: 10px 0px; font-size: 22px; font-family: Helvetica, Arial, sans-serif; color: ${color.text};">
-        Sign in to <strong>LoganLifts</strong>
-      </td>
-    </tr>
-    <tr>
-      <td align="center" style="padding: 20px 0;">
-        <table border="0" cellspacing="0" cellpadding="0">
-          <tr>
-            <td align="center" style="border-radius: 5px;" bgcolor="${color.buttonBackground}"><a href="${url}"
-                target="_blank"
-                style="font-size: 18px; font-family: Helvetica, Arial, sans-serif; color: ${color.buttonText}; text-decoration: none; border-radius: 5px; padding: 10px 20px; border: 1px solid ${color.buttonBorder}; display: inline-block; font-weight: bold;">Sign
-                in</a></td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-    <tr>
-      <td align="center"
-        style="padding: 0px 0px 10px 0px; font-size: 16px; line-height: 22px; font-family: Helvetica, Arial, sans-serif; color: ${color.text};">
-        If you did not request this email you can safely ignore it.
-      </td>
-    </tr>
-  </table>
-</body>
-`;
-}
-
-// Email Text body (fallback for email clients that don't render HTML, e.g. feature phones)
-function text({ url }: { url: string }) {
-    return `Sign in to LoganLifts\n${url}\n\n`;
 }

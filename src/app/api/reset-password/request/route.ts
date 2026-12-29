@@ -5,6 +5,7 @@ import { readJsonBody, toStringValue } from '@/lib/requestBody';
 import crypto from 'crypto';
 import { RESEND_COOLDOWN_MS, TOO_MANY_EMAILS_ERROR } from '@/lib/constants';
 import { countEmail } from '@/lib/emailLimitServer';
+import { buildEmail } from '@/lib/emailTemplate';
 import { findUserByEmail } from '@/lib/accountServer';
 import { checkEmail } from '@/lib/credentialChecks';
 
@@ -62,7 +63,12 @@ export async function POST(req: Request) {
         from: process.env.NEXT_PUBLIC_EMAIL_FROM!,
         to: user.email!,
         subject: 'LoganLifts - Reset your password',
-        html: `<p>Click <a href="${resetUrl}">here</a> to reset your password. This link expires in 30 minutes.</p>`,
+        ...buildEmail({
+            heading: 'Reset your LoganLifts password',
+            button: 'Reset password',
+            url: resetUrl,
+            note: 'This link expires in 30 minutes, and only works once.',
+        }),
     });
 
     if (emailError) {

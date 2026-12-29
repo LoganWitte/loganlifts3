@@ -74,6 +74,8 @@ const Page = ({ tokenFromStorage }: ConfirmFormProps) => {
     const [passwordHighlighted, setPasswordHighlighted] = useState(false);
     const [submitResponse, setSubmitResponse] = useState<string[]>([]);
     const [responseIsError, setResponseIsError] = useState(false);
+    const [linkInvalid, setLinkInvalid] = useState(false); // Whether to offer another email link
+    const [completed, setCompleted] = useState(false); // Hides the form, as the link only works once
     const [formLoading, setFormLoading] = useState(false);
 
     // Handles form submission
@@ -85,6 +87,7 @@ const Page = ({ tokenFromStorage }: ConfirmFormProps) => {
         // Clears output fields
         setPasswordHighlighted(false);
         setSubmitResponse([]);
+        setLinkInvalid(false);
 
         // Checks validity of password field
         const passwordCheck = checkPassword(password);
@@ -92,6 +95,7 @@ const Page = ({ tokenFromStorage }: ConfirmFormProps) => {
         // Returns & populates 'submitResponse' with errors from password field if necessary
         if (!passwordCheck.status) {
             setSubmitResponse(passwordCheck.errors);
+            setPasswordHighlighted(true);
             setResponseIsError(true);
             document.body.style.cursor = 'default';
 
@@ -114,6 +118,7 @@ const Page = ({ tokenFromStorage }: ConfirmFormProps) => {
         if (!result.ok) {
             const errorMsg = data.error ?? 'Something went wrong. Try again later.';
             setSubmitResponse([errorMsg]);
+            setLinkInvalid(data.linkInvalid === true);
             setResponseIsError(true);
             document.body.style.cursor = 'default';
             setFormLoading(false);
@@ -129,6 +134,7 @@ const Page = ({ tokenFromStorage }: ConfirmFormProps) => {
         sessionStorage.removeItem('resetToken');
 
         // Sets success message
+        setCompleted(true);
         setSubmitResponse(['Success! Password has been reset, and all devices signed out. Sign in to continue.']);
         setResponseIsError(false);
         document.body.style.cursor = 'default';
@@ -165,9 +171,11 @@ const Page = ({ tokenFromStorage }: ConfirmFormProps) => {
                 </div>
             )}
 
-            <div className="mx-4 mb-2 flex flex-row justify-center text-lg">
-                Enter your new password below and we&apos;ll reset it for you.
-            </div>
+            {!completed && (
+                <div className="mx-4 mb-2 flex flex-row justify-center text-lg">
+                    Enter your new password below and we&apos;ll reset it for you.
+                </div>
+            )}
 
             <form
                 className="flex flex-col"
@@ -177,31 +185,34 @@ const Page = ({ tokenFromStorage }: ConfirmFormProps) => {
                     handleSubmit();
                 }}
             >
-                <div className="relative mx-4 mb-1 flex flex-row">
-                    <input
-                        ref={passwordInputRef}
-                        type={passwordVisible ? 'text' : 'password'}
-                        aria-label="New password"
-                        autoComplete="new-password"
-                        className={`flex w-full justify-center rounded-md border-2 p-2 ${passwordHighlighted ? 'border-red-600 text-red-700' : 'border-black text-black'}`}
-                        placeholder="Password"
-                        value={password}
-                        onChange={(e) => {
-                            setPassword(e.target.value);
-                            setPasswordHighlighted(false);
-                            setSubmitResponse([]);
-                            setResponseIsError(false);
-                        }}
-                    />
-                    <button
-                        type="button"
-                        className="absolute top-1/2 right-2 -translate-y-1/2 scale-125 transform rounded-full p-1 opacity-75 hover:cursor-pointer hover:bg-stone-400"
-                        aria-label={passwordVisible ? 'Hide password' : 'Show password'}
-                        onClick={() => setPasswordVisible(!passwordVisible)}
-                    >
-                        {passwordVisible ? <FaEyeSlash /> : <FaEye />}
-                    </button>
-                </div>
+                {!completed && (
+                    <div className="relative mx-4 mb-1 flex flex-row">
+                        <input
+                            ref={passwordInputRef}
+                            type={passwordVisible ? 'text' : 'password'}
+                            aria-label="New password"
+                            autoComplete="new-password"
+                            className={`flex w-full justify-center rounded-md border-2 p-2 ${passwordHighlighted ? 'border-red-600 text-red-700' : 'border-black text-black'}`}
+                            placeholder="Password"
+                            value={password}
+                            onChange={(e) => {
+                                setPassword(e.target.value);
+                                setPasswordHighlighted(false);
+                                setSubmitResponse([]);
+                                setLinkInvalid(false);
+                                setResponseIsError(false);
+                            }}
+                        />
+                        <button
+                            type="button"
+                            className="absolute top-1/2 right-2 -translate-y-1/2 scale-125 transform rounded-full p-1 opacity-75 hover:cursor-pointer hover:bg-stone-400"
+                            aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+                            onClick={() => setPasswordVisible(!passwordVisible)}
+                        >
+                            {passwordVisible ? <FaEyeSlash /> : <FaEye />}
+                        </button>
+                    </div>
+                )}
                 {submitResponse.length > 0 && (
                     <div role="alert" className="w-full">
                         <ul
@@ -214,6 +225,16 @@ const Page = ({ tokenFromStorage }: ConfirmFormProps) => {
                                     </li>
                                 );
                             })}
+                            {linkInvalid && (
+                                <li className="mx-7 text-black">
+                                    <Link
+                                        className="text-blue-700 underline hover:underline sm:no-underline"
+                                        href={`/reset-password/request${sanitizedEmail ? '?email=' + encodeURIComponent(sanitizedEmail) : ''}`}
+                                    >
+                                        Request another email link
+                                    </Link>
+                                </li>
+                            )}
                             {!responseIsError && (
                                 <li className="mx-7 text-black">
                                     Click
@@ -229,13 +250,15 @@ const Page = ({ tokenFromStorage }: ConfirmFormProps) => {
                         </ul>
                     </div>
                 )}
-                <button
-                    type="submit"
-                    className={`mx-4 mb-1 flex flex-row items-center justify-center rounded-md border-2 border-black p-2 text-lg font-medium text-black ${formLoading ? 'bg-[oklch(63.5%_0.213_47.604)] hover:cursor-wait' : 'bg-orange-500 hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)]'}`}
-                >
-                    <FaKey className="mr-4 ml-2 scale-160" />
-                    Reset Password
-                </button>
+                {!completed && (
+                    <button
+                        type="submit"
+                        className={`mx-4 mb-1 flex flex-row items-center justify-center rounded-md border-2 border-black p-2 text-lg font-medium text-black ${formLoading ? 'bg-[oklch(63.5%_0.213_47.604)] hover:cursor-wait' : 'bg-orange-500 hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)]'}`}
+                    >
+                        <FaKey className="mr-4 ml-2 scale-160" />
+                        Reset Password
+                    </button>
+                )}
             </form>
         </div>
     ) : (

@@ -60,7 +60,8 @@ const DeleteAccountForm = () => {
 
         succeed('Account deleted. Signing out...');
         // Signs out & returns to the home page, as the account no longer exists
-        await signOut({ redirectTo: '/' });
+        // If that fails, the session still ends by itself, as the account can't be found
+        await signOut({ redirectTo: '/' }).catch(() => succeed('Account deleted.'));
     }
 
     return (

@@ -16,6 +16,18 @@ const Navbar = () => {
     // The navbar stays mounted between pages, so the mobile menu must be closed when a link is clicked
     const closeMenu = () => setMenuOpen(false);
 
+    // Whether the last attempt to sign out failed. Cleared by trying again, or closing the message.
+    const [signOutFailed, setSignOutFailed] = useState(false);
+
+    async function handleSignOut() {
+        setSignOutFailed(false);
+        try {
+            await signOut(); // Reloads the page
+        } catch {
+            setSignOutFailed(true);
+        }
+    }
+
     // Sized by the navbar's own space ('@3xl') rather than the screen's, as the notch takes up some of it in landscape
     return (
         <nav className="@container sticky top-0 z-10 max-h-dvh w-full overflow-y-auto border-b border-black bg-orange-500 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
@@ -45,7 +57,7 @@ const Navbar = () => {
                             </Link>
                             <button
                                 className="min-w-22 rounded-lg bg-[#00000080] p-2 hover:cursor-pointer hover:bg-[#000000a0]"
-                                onClick={() => signOut()}
+                                onClick={handleSignOut}
                             >
                                 Sign out
                             </button>
@@ -119,7 +131,7 @@ const Navbar = () => {
                             </Link>
                             <button
                                 className="rounded-lg bg-[#00000080] p-2 text-left text-white hover:cursor-pointer hover:bg-[#000000a0]"
-                                onClick={() => signOut()}
+                                onClick={handleSignOut}
                             >
                                 Sign out
                             </button>
@@ -147,6 +159,24 @@ const Navbar = () => {
                             <div className="rounded-lg bg-[#00000080] p-2 text-white select-none">Loading...</div>
                         </>
                     )}
+                </div>
+            )}
+
+            {signOutFailed && (
+                <div
+                    role="alert"
+                    className="flex flex-row items-center justify-center gap-2 border-t border-black bg-white px-4 py-2 text-sm text-red-700"
+                >
+                    You&apos;re still signed in, as the server failed to respond. Confirm internet connection or try
+                    again later.
+                    <button
+                        type="button"
+                        aria-label="Close message"
+                        className="rounded-full p-1 text-black hover:cursor-pointer hover:bg-stone-300"
+                        onClick={() => setSignOutFailed(false)}
+                    >
+                        <FaX />
+                    </button>
                 </div>
             )}
         </nav>
