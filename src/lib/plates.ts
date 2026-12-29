@@ -68,3 +68,32 @@ export function getPlateLoads(
     while (above <= max && count[above] === Infinity) above++;
     return { below: toLoad(below), above: above <= max ? toLoad(above) : null };
 }
+
+export type WarmUpSet = PlateLoad & { reps: number };
+
+// Lighter sets before the user's main one: a common way to warm up, starting with the empty bar
+const WARM_UPS = [
+    { percent: 0, reps: 10 },
+    { percent: 40, reps: 5 },
+    { percent: 60, reps: 3 },
+    { percent: 80, reps: 2 },
+];
+// Smaller plates aren't worth changing between warm-ups
+const MIN_WARM_UP_PLATE = { lb: 5, kg: 2.5 };
+
+// Returns the sets to do before 'target', lightest first, using the closest weights which can be loaded. Sets are left out if
+// they'd repeat another, so there are fewer for light weights, & none if 'target' is no more than the bar.
+export function getWarmUpSets(target: number, bar: number, plates: number[], unit: PlateUnit): WarmUpSet[] {
+    const bigPlates = plates.filter((plate) => plate >= MIN_WARM_UP_PLATE[unit]);
+    const sets: WarmUpSet[] = [];
+    for (const { percent, reps } of WARM_UPS) {
+        const weight = Math.max((target * percent) / 100, bar);
+        const { below, above } = getPlateLoads(weight, bar, bigPlates);
+        // If they're equally close, the one with fewer plates
+        const getDistance = (load: PlateLoad) => Math.abs(load.total - weight) + load.side.length / 1000;
+        const load = below === null || (above !== null && getDistance(above) < getDistance(below)) ? above : below;
+        if (load === null || load.total >= target || load.total <= (sets.at(-1)?.total ?? 0)) continue;
+        sets.push({ ...load, reps });
+    }
+    return sets;
+}

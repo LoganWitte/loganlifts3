@@ -4,7 +4,15 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { MAX_LIFT_WEIGHT } from '@/lib/constants';
 import { kgsToPounds, poundsToKgs } from '@/lib/formulas';
-import { BARS, COMMON_PLATES, PLATES, getPlateLoads, type PlateLoad, type PlateUnit } from '@/lib/plates';
+import {
+    BARS,
+    COMMON_PLATES,
+    PLATES,
+    getPlateLoads,
+    getWarmUpSets,
+    type PlateLoad,
+    type PlateUnit,
+} from '@/lib/plates';
 import { replaceUrl } from '@/lib/replaceUrl';
 import UnitToggle from '@/app/components/UnitToggle';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
@@ -132,6 +140,7 @@ const PlateCalculator = () => {
         const aboveIsCloser = above !== null && (below === null || above.total - weight < weight - below.total);
         [closest, other] = aboveIsCloser ? [above, below] : [below, above];
     }
+    const warmUps = closest !== null ? getWarmUpSets(closest.total, bar, plates, unit) : [];
     const exact = closest !== null && closest.total === weight;
 
     const inputClass = 'w-full rounded-md border-2 border-black bg-white p-2 text-black';
@@ -281,6 +290,41 @@ const PlateCalculator = () => {
                     )}
                 </div>
             </div>
+
+            {warmUps.length > 0 && (
+                <section aria-labelledby="warm-up" className="mt-3 w-full px-4">
+                    <div className="flex w-full flex-col items-center rounded-md border-2 border-black bg-white p-3">
+                        <h2 id="warm-up" className="text-lg font-semibold sm:text-xl">
+                            Warm-up Sets
+                        </h2>
+                        <p className="mb-2 text-sm text-stone-600">
+                            A common way to build up to {closest?.total} {unit}. Change it to suit you.
+                        </p>
+                        <table className="w-full max-w-md text-left">
+                            <thead>
+                                <tr className="border-b border-black text-sm">
+                                    <th scope="col" className="py-1 pr-2">
+                                        Set
+                                    </th>
+                                    <th scope="col" className="py-1">
+                                        Each side
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {warmUps.map(({ total, side, reps }) => (
+                                    <tr key={total} className="border-b border-stone-300 last:border-b-0">
+                                        <td className="py-1 pr-2 font-semibold whitespace-nowrap">
+                                            {total} {unit} × {reps}
+                                        </td>
+                                        <td className="py-1">{side.length === 0 ? 'No plates' : formatSide(side)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            )}
         </div>
     );
 };

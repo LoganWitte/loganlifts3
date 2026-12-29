@@ -10,6 +10,7 @@ import { readDraft, removeDraft, saveDraft } from '@/lib/drafts';
 import { fetchJson } from '@/lib/fetchJson';
 import { withSignInRedirect } from '@/lib/signInRedirect';
 import type { DeleteLiftRequest, Lift } from '@/lib/models';
+import LastSession from './LastSession';
 import LiftFieldInputs, { EMPTY_LIFT_FIELD_ERRORS, toLiftFields, type LiftFormValues } from './LiftFieldInputs';
 import { formatWeight } from './liftDisplay';
 
@@ -27,6 +28,7 @@ interface LogLiftFormProps {
     userId: string | undefined; // undefined if signed out
     exerciseId: string;
     weightCoefficient: number | null;
+    usesBarbell: boolean;
     values: LiftFormValues;
     setValues: (values: LiftFormValues) => void;
     resetKey: number;
@@ -53,6 +55,7 @@ const LogLiftForm = ({
     userId,
     exerciseId,
     weightCoefficient,
+    usesBarbell,
     values,
     setValues,
     resetKey,
@@ -271,6 +274,8 @@ const LogLiftForm = ({
             <div className="flex w-full flex-col items-center rounded-md border-2 border-black bg-white p-3">
                 <h2 className="mb-2 text-lg font-semibold sm:text-xl">Log a lift</h2>
 
+                {lifts !== null && <LastSession lifts={lifts} weightCoefficient={weightCoefficient} useKgs={useKgs} />}
+
                 <LiftFieldInputs
                     values={values}
                     setValues={setValues}
@@ -281,6 +286,7 @@ const LogLiftForm = ({
                     accountBodyWeight={accountBodyWeight}
                     resetKey={resetKey}
                     showNote={sessionStatus === 'authenticated'}
+                    showPlates={usesBarbell}
                     idPrefix={LOG_FORM_ID_PREFIX}
                     onChange={clearOutput}
                 />

@@ -335,6 +335,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                 userId={userId}
                 exerciseId={exercise.id}
                 weightCoefficient={weightCoefficient}
+                usesBarbell={exercise.category === 'Barbell'}
                 values={logValues}
                 setValues={handleLogValuesChange}
                 resetKey={logResetKey}

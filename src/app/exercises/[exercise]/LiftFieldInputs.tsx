@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { NotebookPen } from 'lucide-react';
+import Link from 'next/link';
+import { NotebookPen, Weight } from 'lucide-react';
 import { MAX_NOTE_LENGTH, MIN_LIFT_YEAR } from '@/lib/constants';
 import { kgsToPounds } from '@/lib/formulas';
 import { calculateLiftWeight, getLiftBodyWeight, type LiftFieldErrors } from '@/lib/liftChecks';
@@ -129,6 +130,7 @@ interface LiftFieldInputsProps {
     // Changing this re-mounts the (uncontrolled) number inputs with the current values, e.g. after clearing the form
     resetKey: number;
     showNote: boolean; // Notes can only be saved while signed in
+    showPlates?: boolean; // Whether to link to '/plates' for the weight, for exercises which use a barbell
     // Prefix for input ids, so multiple forms can be on the page at once
     idPrefix: string;
     // Called whenever any field changes, e.g. so the parent can clear its output message
@@ -145,6 +147,7 @@ const LiftFieldInputs = ({
     accountBodyWeight,
     resetKey,
     showNote,
+    showPlates = false,
     idPrefix,
     onChange,
 }: LiftFieldInputsProps) => {
@@ -229,6 +232,15 @@ const LiftFieldInputs = ({
                         onBlur={handleNumberBlur}
                     />
                     <FieldErrors compact id={`${idPrefix}-weight-errors`} errors={errors.weight} />
+                    {showPlates && values.weight !== undefined && values.weight > 0 && (
+                        <Link
+                            href={`/plates?weight=${values.weight}`}
+                            className="flex w-fit flex-row items-center gap-1 text-sm font-medium underline hover:text-orange-700"
+                        >
+                            <Weight size={16} />
+                            Plates for this weight
+                        </Link>
+                    )}
                 </div>
             ) : (
                 <div className="flex flex-col gap-1">
