@@ -124,7 +124,12 @@ const Page = () => {
                 </Card>
 
                 <div className="my-3">Our &quot;Recommended&quot; formula uses the following method:</div>
-                <div className="flex max-w-full flex-col overflow-x-auto">
+                <div
+                    role="region"
+                    aria-label="Recommended formula"
+                    tabIndex={0} // So it can be scrolled by keyboard on small screens
+                    className="flex max-w-full flex-col overflow-x-auto"
+                >
                     <div className="mx-auto grid w-fit grid-cols-[1fr_2fr_3fr] p-2 font-sans">
                         {/* Header */}
                         <div className="flex items-center justify-center border-b border-black px-2 pb-1 text-center font-semibold sm:px-4">
@@ -166,7 +171,12 @@ const Page = () => {
                 </div>
 
                 <div className="my-3">Each formula can also be selected on its own:</div>
-                <div className="flex max-w-full flex-col overflow-x-auto">
+                <div
+                    role="region"
+                    aria-label="All formulas"
+                    tabIndex={0} // So it can be scrolled by keyboard on small screens
+                    className="flex max-w-full flex-col overflow-x-auto"
+                >
                     <div className="mx-auto grid w-fit grid-cols-[1fr_1fr] p-2 font-sans">
                         {/*Header*/}
                         <div className="flex items-center justify-center border-b border-black px-4 pb-1 text-center font-semibold">
@@ -307,7 +317,12 @@ const Page = () => {
                 </Card>
 
                 <div className="my-3">Examples for a 180 lb lifter adding 45 lb:</div>
-                <div className="flex max-w-full flex-col overflow-x-auto">
+                <div
+                    role="region"
+                    aria-label="Bodyweight examples"
+                    tabIndex={0} // So it can be scrolled by keyboard on small screens
+                    className="flex max-w-full flex-col overflow-x-auto"
+                >
                     <div className="mx-auto grid w-fit grid-cols-[auto_auto_auto] p-2 font-sans">
                         <div className="border-b border-black px-2 pb-1 text-center font-semibold sm:px-4">
                             Exercise

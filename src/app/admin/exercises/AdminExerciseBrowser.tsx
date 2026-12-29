@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect, useMemo } from 'react';
 import { ListPlus } from 'lucide-react';
 import { BODY_PART_OPTIONS, CATEGORY_OPTIONS, type Exercise, type SuggestedExercise } from '@/lib/models';
+import { searchExercises } from '@/lib/exerciseSearch';
 import { replaceUrl } from '@/lib/replaceUrl';
 import AdminExerciseCard, { getAdminExerciseTab, type AdminExerciseTab } from './AdminExerciseCard';
 
@@ -151,20 +152,12 @@ const Page = () => {
         return counts;
     }, [exercises]);
 
-    // Filters exercises by tab, search query (name, description, tags, suggesting user), category, and body part
+    // Filters exercises by tab, search query (name, description, tags, category, body parts, suggesting user), category, and body part
     const filteredExercises = useMemo(() => {
-        const query = searchQuery.trim().toLowerCase();
-        return exercises.filter(
-            (ex) =>
-                getAdminExerciseTab(ex) === tab &&
-                (bodyPart === BODY_PART_OPTIONS[0] ||
-                    ex.bodyParts.includes(bodyPart as Exercise['bodyParts'][number])) &&
-                (category === CATEGORY_OPTIONS[0] || ex.category === category) &&
-                (ex.name.toLowerCase().includes(query) ||
-                    (ex.description?.toLowerCase().includes(query) ?? false) ||
-                    ex.tags.some((tag) => tag.toLowerCase().includes(query)) ||
-                    (ex.suggestedBy?.name?.toLowerCase().includes(query) ?? false) ||
-                    (ex.suggestedBy?.email?.toLowerCase().includes(query) ?? false)),
+        return searchExercises(
+            exercises.filter((ex) => getAdminExerciseTab(ex) === tab),
+            { query: searchQuery, category, bodyPart },
+            (ex) => [ex.suggestedBy?.name ?? '', ex.suggestedBy?.email ?? ''],
         );
     }, [exercises, tab, searchQuery, category, bodyPart]);
 

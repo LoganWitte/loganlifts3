@@ -1,9 +1,9 @@
 'use client';
 
 import { useSession } from 'next-auth/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { FaUser } from 'react-icons/fa6';
-import FieldErrors from '@/app/components/FieldErrors';
+import FieldErrors, { getErrorProps } from '@/app/components/FieldErrors';
 import { checkUsername } from '@/lib/credentialChecks';
 import { fetchJson } from '@/lib/fetchJson';
 import { useFormStatus } from '@/lib/useFormStatus';
@@ -12,6 +12,7 @@ import FormOutput from './FormOutput';
 
 // 'Update username' section of '/account'
 const UsernameForm = () => {
+    const errorId = useId();
     const { update } = useSession();
 
     const [newUsername, setNewUsername] = useState('');
@@ -60,6 +61,7 @@ const UsernameForm = () => {
 
             <input
                 type="text"
+                {...getErrorProps(errorId, errors)}
                 className={`mx-4 mt-1 flex flex-row justify-center rounded-md border-2 p-2 ${errors.length > 0 ? 'border-red-600 text-red-700' : 'border-black text-black'} `}
                 aria-label="New username"
                 placeholder="New username"
@@ -71,7 +73,7 @@ const UsernameForm = () => {
                 }}
             />
 
-            <FieldErrors errors={errors} />
+            <FieldErrors id={errorId} errors={errors} />
 
             <AccountButton loading={loading}>
                 <FaUser className="mr-4 ml-2 scale-160" />

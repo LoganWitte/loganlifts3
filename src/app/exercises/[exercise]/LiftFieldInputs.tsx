@@ -5,7 +5,7 @@ import { MIN_LIFT_YEAR } from '@/lib/constants';
 import { kgsToPounds } from '@/lib/formulas';
 import { calculateLiftWeight, getLiftBodyWeight, type LiftFieldErrors } from '@/lib/liftChecks';
 import type { Lift, LiftFields } from '@/lib/models';
-import FieldErrors from '@/app/components/FieldErrors';
+import FieldErrors, { getErrorProps } from '@/app/components/FieldErrors';
 import { formatWeight, toDisplayWeight } from './liftDisplay';
 
 // Shared lift inputs (weight or added weight, body weight, reps, date / time), used to log new lifts
@@ -197,6 +197,7 @@ const LiftFieldInputs = ({
                         key={inputKey}
                         type="number"
                         id={`${idPrefix}-weight`}
+                        {...getErrorProps(`${idPrefix}-weight-errors`, errors.weight)}
                         min="0"
                         step="any"
                         defaultValue={displayed(values.weight)}
@@ -204,7 +205,7 @@ const LiftFieldInputs = ({
                         onChange={(e) => handleWeightChange('weight', e.target.value)}
                         onBlur={handleNumberBlur}
                     />
-                    <FieldErrors compact errors={errors.weight} />
+                    <FieldErrors compact id={`${idPrefix}-weight-errors`} errors={errors.weight} />
                 </div>
             ) : (
                 <div className="flex flex-col gap-1">
@@ -215,6 +216,7 @@ const LiftFieldInputs = ({
                         key={inputKey}
                         type="number"
                         id={`${idPrefix}-added-weight`}
+                        {...getErrorProps(`${idPrefix}-added-weight-errors`, errors.addedWeight)}
                         min="0"
                         step="any"
                         defaultValue={displayed(values.addedWeight)}
@@ -227,7 +229,7 @@ const LiftFieldInputs = ({
                             Recorded only. Added weight isn&apos;t counted toward this exercise&apos;s 1RM.
                         </div>
                     )}
-                    <FieldErrors compact errors={errors.addedWeight} />
+                    <FieldErrors compact id={`${idPrefix}-added-weight-errors`} errors={errors.addedWeight} />
                 </div>
             )}
 
@@ -239,6 +241,7 @@ const LiftFieldInputs = ({
                     key={inputKey}
                     type="number"
                     id={`${idPrefix}-body-weight`}
+                    {...getErrorProps(`${idPrefix}-body-weight-errors`, errors.bodyWeight)}
                     min="0"
                     step="any"
                     defaultValue={displayed(values.bodyWeight)}
@@ -247,7 +250,7 @@ const LiftFieldInputs = ({
                     onChange={(e) => handleWeightChange('bodyWeight', e.target.value)}
                     onBlur={handleNumberBlur}
                 />
-                <FieldErrors compact errors={errors.bodyWeight} />
+                <FieldErrors compact id={`${idPrefix}-body-weight-errors`} errors={errors.bodyWeight} />
             </div>
 
             <div className="flex flex-col gap-1">
@@ -258,6 +261,7 @@ const LiftFieldInputs = ({
                     key={inputKey}
                     type="number"
                     id={`${idPrefix}-reps`}
+                    {...getErrorProps(`${idPrefix}-reps-errors`, errors.reps)}
                     min="1"
                     step="1"
                     defaultValue={values.reps ?? ''}
@@ -265,7 +269,7 @@ const LiftFieldInputs = ({
                     onChange={(e) => handleRepsChange(e.target.value)}
                     onBlur={handleNumberBlur}
                 />
-                <FieldErrors compact errors={errors.reps} />
+                <FieldErrors compact id={`${idPrefix}-reps-errors`} errors={errors.reps} />
             </div>
 
             <div className="flex flex-col gap-1">
@@ -275,6 +279,7 @@ const LiftFieldInputs = ({
                 <input
                     type="datetime-local"
                     id={`${idPrefix}-time`}
+                    {...getErrorProps(`${idPrefix}-time-errors`, errors.time)}
                     min={`${MIN_LIFT_YEAR}-01-01T00:00`}
                     max={maxTime}
                     value={values.time}
@@ -282,7 +287,7 @@ const LiftFieldInputs = ({
                     className={inputClass(errors.time.length > 0)}
                     onChange={(e) => updateField('time', e.target.value, { timeEdited: true })}
                 />
-                <FieldErrors compact errors={errors.time} />
+                <FieldErrors compact id={`${idPrefix}-time-errors`} errors={errors.time} />
             </div>
         </div>
     );

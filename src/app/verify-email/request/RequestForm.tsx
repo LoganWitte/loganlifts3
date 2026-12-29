@@ -112,6 +112,7 @@ const Page = () => {
                     type="email"
                     aria-label="Email"
                     autoComplete="email"
+                    aria-invalid={emailHighlighted}
                     className={`mx-4 mt-2 flex flex-row justify-center rounded-md border-2 p-2 ${emailHighlighted ? 'border-red-600 text-red-700' : 'border-black text-black'}`}
                     placeholder="Email"
                     value={email}

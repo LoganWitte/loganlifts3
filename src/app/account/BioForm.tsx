@@ -1,9 +1,9 @@
 'use client';
 
 import { useSession } from 'next-auth/react';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { FaAddressCard, FaTrash } from 'react-icons/fa6';
-import FieldErrors from '@/app/components/FieldErrors';
+import FieldErrors, { getErrorProps } from '@/app/components/FieldErrors';
 import { MAX_BIO_LENGTH } from '@/lib/constants';
 import { checkBio, normalizeBio } from '@/lib/credentialChecks';
 import { fetchJson } from '@/lib/fetchJson';
@@ -13,6 +13,7 @@ import FormOutput from './FormOutput';
 
 // 'Update bio' section of '/account'
 const BioForm = () => {
+    const errorId = useId();
     const { data: session, update } = useSession();
 
     // null until the user edits the bio field, which shows the current bio until then
@@ -90,6 +91,7 @@ const BioForm = () => {
 
             <textarea
                 rows={4}
+                {...getErrorProps(errorId, errors)}
                 className={`mx-4 mt-1 resize-y rounded-md border-2 p-2 ${errors.length > 0 ? 'border-red-600 text-red-700' : 'border-black text-black'} `}
                 aria-label="Bio"
                 placeholder="Tell others about yourself"
@@ -105,7 +107,7 @@ const BioForm = () => {
                 {length}/{MAX_BIO_LENGTH}
             </div>
 
-            <FieldErrors errors={errors} />
+            <FieldErrors id={errorId} errors={errors} />
 
             <AccountButton loading={loading}>
                 <FaAddressCard className="mr-4 ml-2 scale-160" />

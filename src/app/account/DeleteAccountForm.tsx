@@ -1,9 +1,9 @@
 'use client';
 
 import { signOut, useSession } from 'next-auth/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { FaUserXmark } from 'react-icons/fa6';
-import FieldErrors from '@/app/components/FieldErrors';
+import FieldErrors, { getErrorProps } from '@/app/components/FieldErrors';
 import { fetchJson } from '@/lib/fetchJson';
 import { useFormStatus } from '@/lib/useFormStatus';
 import AccountButton from './AccountButton';
@@ -11,6 +11,7 @@ import FormOutput from './FormOutput';
 
 // 'Delete account' section of '/account'
 const DeleteAccountForm = () => {
+    const errorId = useId();
     const { data: session } = useSession();
     const hasUsername: boolean = !!session?.user?.name;
 
@@ -91,6 +92,7 @@ const DeleteAccountForm = () => {
             <input
                 type="text"
                 autoComplete="off"
+                {...getErrorProps(errorId, errors)}
                 className={`mx-4 mt-1 flex flex-row justify-center rounded-md border-2 p-2 ${errors.length > 0 ? 'border-red-600 text-red-700' : 'border-black text-black'} `}
                 aria-label={hasUsername ? 'Username' : 'Email address'}
                 placeholder={hasUsername ? 'Username' : 'Email address'}
@@ -102,7 +104,7 @@ const DeleteAccountForm = () => {
                 }}
             />
 
-            <FieldErrors errors={errors} />
+            <FieldErrors id={errorId} errors={errors} />
 
             <AccountButton loading={loading}>
                 <FaUserXmark className="mr-4 ml-2 scale-160" />

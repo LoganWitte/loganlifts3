@@ -192,6 +192,7 @@ const Page = ({ tokenFromStorage }: ConfirmFormProps) => {
                             type={passwordVisible ? 'text' : 'password'}
                             aria-label="New password"
                             autoComplete="new-password"
+                            aria-invalid={passwordHighlighted}
                             className={`flex w-full justify-center rounded-md border-2 p-2 ${passwordHighlighted ? 'border-red-600 text-red-700' : 'border-black text-black'}`}
                             placeholder="Password"
                             value={password}

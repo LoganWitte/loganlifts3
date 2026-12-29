@@ -1,7 +1,7 @@
 'use client';
 
 import { useSession } from 'next-auth/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import Link from 'next/link';
 import { FaKey } from 'react-icons/fa6';
 import FieldErrors from '@/app/components/FieldErrors';
@@ -15,6 +15,7 @@ import PasswordInput from './PasswordInput';
 // 'Update password' section of '/account'
 // Users without a password (e.g. who sign in with Google) can set one, without entering an old password
 const PasswordForm = () => {
+    const errorId = useId();
     const { data: session, update } = useSession();
     const email: string | null = session?.user?.email || null;
     const hasPassword: boolean = session?.user?.hasPassword ?? false;
@@ -83,7 +84,8 @@ const PasswordForm = () => {
                     autoComplete="current-password"
                     className="mx-4"
                     value={oldPassword}
-                    highlighted={oldPasswordErrors.length > 0}
+                    errors={oldPasswordErrors}
+                    errorId={`${errorId}-old`}
                     onChange={(value) => {
                         setOldPassword(value);
                         setOldPasswordErrors([]);
@@ -92,14 +94,15 @@ const PasswordForm = () => {
                 />
             )}
 
-            <FieldErrors errors={oldPasswordErrors} />
+            <FieldErrors id={`${errorId}-old`} errors={oldPasswordErrors} />
 
             <PasswordInput
                 label="New password"
                 autoComplete="new-password"
                 className="mx-4 mt-2"
                 value={newPassword}
-                highlighted={newPasswordErrors.length > 0}
+                errors={newPasswordErrors}
+                errorId={`${errorId}-new`}
                 onChange={(value) => {
                     setNewPassword(value);
                     setNewPasswordErrors([]);
@@ -107,7 +110,7 @@ const PasswordForm = () => {
                 }}
             />
 
-            <FieldErrors errors={newPasswordErrors} />
+            <FieldErrors id={`${errorId}-new`} errors={newPasswordErrors} />
 
             <AccountButton loading={loading}>
                 <FaKey className="mr-4 ml-2 scale-160" />

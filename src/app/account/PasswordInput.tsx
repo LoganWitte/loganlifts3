@@ -2,19 +2,21 @@
 
 import { useState } from 'react';
 import { FaEye, FaEyeSlash } from 'react-icons/fa6';
+import { getErrorProps } from '@/app/components/FieldErrors';
 
 interface PasswordInputProps {
     label: string;
     autoComplete: 'current-password' | 'new-password';
     value: string;
     onChange: (value: string) => void;
-    highlighted: boolean;
+    errors: string[];
+    errorId: string; // The id of the 'FieldErrors' displaying them
     // Spacing
     className: string;
 }
 
 // Password field with a button to show / hide what's typed
-const PasswordInput = ({ label, autoComplete, value, onChange, highlighted, className }: PasswordInputProps) => {
+const PasswordInput = ({ label, autoComplete, value, onChange, errors, errorId, className }: PasswordInputProps) => {
     const [visible, setVisible] = useState(false);
 
     return (
@@ -22,8 +24,9 @@ const PasswordInput = ({ label, autoComplete, value, onChange, highlighted, clas
             <input
                 type={visible ? 'text' : 'password'}
                 aria-label={label}
+                {...getErrorProps(errorId, errors)}
                 autoComplete={autoComplete}
-                className={`flex w-full justify-center rounded-md border-2 p-2 ${highlighted ? 'border-red-600 text-red-700' : 'border-black text-black'} `}
+                className={`flex w-full justify-center rounded-md border-2 p-2 ${errors.length > 0 ? 'border-red-600 text-red-700' : 'border-black text-black'} `}
                 placeholder={label}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}

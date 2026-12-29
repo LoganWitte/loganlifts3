@@ -30,7 +30,10 @@ const Navbar = () => {
 
     // Sized by the navbar's own space ('@3xl') rather than the screen's, as the notch takes up some of it in landscape
     return (
-        <nav className="@container sticky top-0 z-10 max-h-dvh w-full overflow-y-auto border-b border-black bg-orange-500 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+        <nav
+            aria-label="Main"
+            className="@container sticky top-0 z-10 max-h-dvh w-full overflow-y-auto border-b border-black bg-orange-500 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+        >
             <div className="flex items-center justify-between p-4">
                 <Link className="text-4xl text-black select-none" href="/" onClick={closeMenu}>
                     LoganLifts™

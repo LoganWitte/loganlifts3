@@ -242,6 +242,9 @@ const EquivalentLifts = ({
                         </div>
 
                         <div
+                            role="region"
+                            aria-label="Equivalent lifts table"
+                            tabIndex={0} // So it can be scrolled by keyboard
                             className={`w-full ${showAddedWeight ? 'sm:w-[32rem]' : 'sm:w-96'} max-h-80 overflow-y-auto border-2 border-black sm:text-lg`}
                         >
                             <div className="sticky top-0 flex flex-row border-b-2 border-black bg-slate-200 font-semibold">

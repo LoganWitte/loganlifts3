@@ -316,6 +316,7 @@ const Page = () => {
                     ref={credentialEmailInputRef}
                     type="email"
                     autoComplete="username" // Password managers save the email address as the username
+                    aria-invalid={credentialsEmailHighlighted}
                     className={`mx-4 mt-1 flex flex-row justify-center rounded-md border-2 p-2 ${credentialsEmailHighlighted ? 'border-red-600 text-red-700' : 'border-black text-black'}`}
                     placeholder="Email"
                     value={credentialsEmail}
@@ -335,6 +336,7 @@ const Page = () => {
                         autoComplete="current-password"
                         ref={credentialPasswordInputRef}
                         type={passwordVisible ? 'text' : 'password'}
+                        aria-invalid={passwordHighlighted}
                         className={`flex w-full justify-center rounded-md border-2 p-2 ${passwordHighlighted ? 'border-red-600 text-red-700' : 'border-black text-black'}`}
                         placeholder="Password"
                         value={password}
@@ -418,6 +420,7 @@ const Page = () => {
                     id="login-link-email"
                     type="email"
                     autoComplete="email"
+                    aria-invalid={linkEmailHighlighted}
                     className={`mx-4 mt-1 flex flex-row items-center justify-center rounded-md border-2 p-2 ${linkEmailHighlighted ? 'border-red-600 text-red-700' : 'border-black text-black'}`}
                     placeholder="Email"
                     value={linkEmail}

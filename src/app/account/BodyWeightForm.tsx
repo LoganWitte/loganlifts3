@@ -1,9 +1,9 @@
 'use client';
 
 import { useSession } from 'next-auth/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { FaTrash, FaWeightScale } from 'react-icons/fa6';
-import FieldErrors from '@/app/components/FieldErrors';
+import FieldErrors, { getErrorProps } from '@/app/components/FieldErrors';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
 import { MAX_BODY_WEIGHT } from '@/lib/constants';
 import { fetchJson } from '@/lib/fetchJson';
@@ -14,6 +14,7 @@ import FormOutput from './FormOutput';
 
 // 'Update body weight' section of '/account'
 const BodyWeightForm = () => {
+    const errorId = useId();
     const { data: session, update } = useSession();
 
     // Unit for entering & displaying body weight, shared with the rest of the site ('UnitProvider')
@@ -133,6 +134,7 @@ const BodyWeightForm = () => {
                     type="number"
                     min={0}
                     step="any"
+                    {...getErrorProps(errorId, errors)}
                     className={`min-w-0 grow rounded-md border-2 p-2 ${errors.length > 0 ? 'border-red-600 text-red-700' : 'border-black text-black'} `}
                     aria-label={`New body weight (${unit})`}
                     placeholder={`New body weight (${unit})`}
@@ -155,7 +157,7 @@ const BodyWeightForm = () => {
                 </select>
             </div>
 
-            <FieldErrors errors={errors} />
+            <FieldErrors id={errorId} errors={errors} />
 
             <AccountButton loading={loading}>
                 <FaWeightScale className="mr-4 ml-2 scale-160" />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { X } from 'lucide-react';
 import {
     MAX_EXERCISE_NAME_LENGTH,
@@ -15,7 +15,7 @@ import {
     type ExerciseFieldErrors,
 } from '@/lib/exerciseChecks';
 import type { bodyPart, Category, Exercise, ExerciseFields } from '@/lib/models';
-import FieldErrors from '@/app/components/FieldErrors';
+import FieldErrors, { getErrorProps } from '@/app/components/FieldErrors';
 
 // Shared exercise form fields, used by '/exercises/create' and later by exercise edit / admin review forms.
 // This component only renders the editable fields. The parent page owns the state, the <form> element,
@@ -91,6 +91,7 @@ interface ExerciseFormProps {
 }
 
 const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: ExerciseFormProps) => {
+    const errorId = useId();
     // Text currently being typed into the tag input, before it becomes a tag
     const [pendingTag, setPendingTag] = useState('');
 
@@ -169,6 +170,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
             </label>
 
             <input
+                {...getErrorProps(`${errorId}-name`, errors.name)}
                 id="exercise-name"
                 type="text"
                 maxLength={MAX_EXERCISE_NAME_LENGTH}
@@ -178,7 +180,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
                 onChange={(e) => updateField('name', e.target.value)}
             />
 
-            <FieldErrors errors={errors.name} />
+            <FieldErrors id={`${errorId}-name`} errors={errors.name} />
 
             {/* Category */}
             <label htmlFor="exercise-category" className="mx-4 mt-3 flex flex-row justify-center font-bold sm:text-lg">
@@ -186,6 +188,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
             </label>
 
             <select
+                {...getErrorProps(`${errorId}-category`, errors.category)}
                 id="exercise-category"
                 className={`mx-4 mt-1 flex flex-row justify-center rounded-md border-2 bg-white p-2 hover:cursor-pointer ${errors.category.length > 0 ? 'border-red-600 text-red-700' : 'border-black text-black'} `}
                 value={values.category}
@@ -203,12 +206,15 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
                 })}
             </select>
 
-            <FieldErrors errors={errors.category} />
+            <FieldErrors id={`${errorId}-category`} errors={errors.category} />
 
             {/* Body parts */}
             <div className="mx-4 mt-3 flex flex-row justify-center font-bold sm:text-lg">Body parts:</div>
 
             <div
+                role="group"
+                aria-label="Body parts"
+                {...(errors.bodyParts.length > 0 && { 'aria-describedby': `${errorId}-body-parts` })}
                 className={`mx-4 mt-1 grid grid-cols-2 gap-1 rounded-md border-2 bg-white p-2 sm:grid-cols-3 ${errors.bodyParts.length > 0 ? 'border-red-600' : 'border-black'} `}
             >
                 {VALID_BODY_PARTS.map((part) => {
@@ -226,7 +232,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
                 })}
             </div>
 
-            <FieldErrors errors={errors.bodyParts} />
+            <FieldErrors id={`${errorId}-body-parts`} errors={errors.bodyParts} />
 
             {/* Tags */}
             <label htmlFor="exercise-tags" className="mx-4 mt-3 flex flex-row justify-center font-bold sm:text-lg">
@@ -256,6 +262,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
                 })}
 
                 <input
+                    {...getErrorProps(`${errorId}-tags`, errors.tags)}
                     id="exercise-tags"
                     type="text"
                     className="min-w-24 grow text-black outline-none"
@@ -300,7 +307,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
                 {values.tags.length}/{MAX_EXERCISE_TAG_COUNT} tags
             </div>
 
-            <FieldErrors errors={errors.tags} />
+            <FieldErrors id={`${errorId}-tags`} errors={errors.tags} />
 
             {/* Weight coefficient (bodyweight exercises only) */}
             <label
@@ -311,6 +318,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
             </label>
 
             <input
+                {...getErrorProps(`${errorId}-weight-coefficient`, errors.weightCoefficient)}
                 id="exercise-weight-coefficient"
                 type="number"
                 min={0}
@@ -336,7 +344,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
                 </div>
             )}
 
-            <FieldErrors errors={errors.weightCoefficient} />
+            <FieldErrors id={`${errorId}-weight-coefficient`} errors={errors.weightCoefficient} />
 
             {/* Description */}
             <label
@@ -347,6 +355,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
             </label>
 
             <textarea
+                {...getErrorProps(`${errorId}-description`, errors.description)}
                 id="exercise-description"
                 rows={4}
                 maxLength={MAX_EXERCISE_DESCRIPTION_LENGTH}
@@ -360,7 +369,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
                 {values.description.length}/{MAX_EXERCISE_DESCRIPTION_LENGTH}
             </div>
 
-            <FieldErrors errors={errors.description} />
+            <FieldErrors id={`${errorId}-description`} errors={errors.description} />
         </div>
     );
 };

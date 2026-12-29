@@ -5,7 +5,8 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
-import { BODY_PART_OPTIONS, CATEGORY_OPTIONS, type Exercise } from '@/lib/models';
+import { BODY_PART_OPTIONS, CATEGORY_OPTIONS } from '@/lib/models';
+import { searchExercises } from '@/lib/exerciseSearch';
 import { replaceUrl } from '@/lib/replaceUrl';
 import ExerciseCard, { type CalculatorParams } from './ExerciseCard';
 import { useExerciseContext } from '@/app/components/contextProviders/ExerciseProvider';
@@ -112,19 +113,12 @@ const Page = () => {
         refreshExercises();
     }, [status, refreshExercises]);
 
-    // Filters exercises by search query (name, description, tags), category, body part, and ownership
+    // Filters exercises by search query (name, description, tags, category, body parts), category, body part, and ownership
     const filteredExercises = useMemo(() => {
-        const query = searchQuery.trim().toLowerCase();
         const ownOnly = mineOnly && status === 'authenticated';
-        return exercises.filter(
-            (ex) =>
-                (!ownOnly || ex.userId !== null) &&
-                (bodyPart === BODY_PART_OPTIONS[0] ||
-                    ex.bodyParts.includes(bodyPart as Exercise['bodyParts'][number])) &&
-                (category === CATEGORY_OPTIONS[0] || ex.category === category) &&
-                (ex.name.toLowerCase().includes(query) ||
-                    (ex.description?.toLowerCase().includes(query) ?? false) ||
-                    ex.tags.some((tag) => tag.toLowerCase().includes(query))),
+        return searchExercises(
+            exercises.filter((ex) => !ownOnly || ex.userId !== null),
+            { query: searchQuery, category, bodyPart },
         );
     }, [exercises, searchQuery, category, bodyPart, mineOnly, status]);
 
@@ -157,7 +151,7 @@ const Page = () => {
                     type="text"
                     aria-label="Search exercises"
                     className="mx-4 flex flex-row justify-center rounded-md border-2 border-black bg-white p-2 text-black"
-                    placeholder="Search by name, description, or tag"
+                    placeholder="Search by name, body part, or tag"
                     value={searchQuery}
                     onChange={(e) => {
                         setSearchQuery(e.target.value);

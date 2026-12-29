@@ -74,8 +74,9 @@ const CollapsibleList = ({ title, children }: { title: string; children: ReactNo
                 </button>
             </h2>
 
-            {/* Scrolls open / closed like 'Previous Lifts' */}
+            {/* Scrolls open / closed like 'Previous Lifts'. 'inert' stops its hidden links being reached by keyboard. */}
             <div
+                inert={!expanded}
                 className={`w-full overflow-hidden px-4 transition-all duration-300 ease-in-out ${expanded ? 'max-h-128' : 'max-h-0'}`}
             >
                 <div

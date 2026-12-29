@@ -2,17 +2,18 @@
 
 import { useSession, signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState, useCallback, useEffect } from 'react';
+import { Suspense, useId, useState, useCallback, useEffect } from 'react';
 import { FaGithub, FaGoogle, FaEye, FaEyeSlash, FaUser } from 'react-icons/fa';
 import { checkUsername, checkEmail, checkPassword } from '@/lib/credentialChecks';
 import { fetchJson } from '@/lib/fetchJson';
 import { safeSignIn } from '@/lib/safeSignIn';
 import { getSignInRedirect, withSignInRedirect } from '@/lib/signInRedirect';
 import Link from 'next/link';
-import FieldErrors from '@/app/components/FieldErrors';
+import FieldErrors, { getErrorProps } from '@/app/components/FieldErrors';
 
 // Reads the URL via useSearchParams, so it's wrapped in Suspense below
 const SignupForm = () => {
+    const errorId = useId();
     const { status } = useSession();
     const router = useRouter();
 
@@ -229,6 +230,7 @@ const SignupForm = () => {
                     Username
                 </label>
                 <input
+                    {...getErrorProps(`${errorId}-username`, usernameErrors)}
                     id="signup-username"
                     ref={usernameInputRef}
                     type="text"
@@ -245,12 +247,13 @@ const SignupForm = () => {
                     }}
                 />
 
-                <FieldErrors errors={usernameErrors} />
+                <FieldErrors id={`${errorId}-username`} errors={usernameErrors} />
 
                 <label htmlFor="signup-email" className="mx-4 mt-2 font-medium">
                     Email
                 </label>
                 <input
+                    {...getErrorProps(`${errorId}-email`, emailErrors)}
                     id="signup-email"
                     ref={emailInputRef}
                     type="email"
@@ -267,13 +270,14 @@ const SignupForm = () => {
                     }}
                 />
 
-                <FieldErrors errors={emailErrors} />
+                <FieldErrors id={`${errorId}-email`} errors={emailErrors} />
 
                 <label htmlFor="signup-password" className="mx-4 mt-2 font-medium">
                     Password
                 </label>
                 <div className="relative mx-4 mt-1 flex flex-row">
                     <input
+                        {...getErrorProps(`${errorId}-password`, passwordErrors)}
                         id="signup-password"
                         autoComplete="new-password"
                         ref={passwordInputRef}
@@ -300,7 +304,7 @@ const SignupForm = () => {
                     </button>
                 </div>
 
-                <FieldErrors errors={passwordErrors} />
+                <FieldErrors id={`${errorId}-password`} errors={passwordErrors} />
 
                 <button
                     type="submit"
