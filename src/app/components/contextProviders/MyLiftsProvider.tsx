@@ -2,11 +2,11 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSession } from 'next-auth/react';
-import type { MyLift, MyLiftsResponse } from '@/lib/models';
+import type { MyLift, MyLiftsResponse, RecentLiftsResponse } from '@/lib/models';
 
 // Stores the signed-in user's lifts for every exercise (from '/api/lifts/all'), so returning to '/lifts' shows them
-// immediately while they refresh. Lifts for a single exercise are stored in 'LiftProvider' instead.
-// - Nothing is fetched until '/lifts' calls 'refreshMyLifts' when visited.
+// immediately while they refresh. Also stores those for its calendar (a month at a time) & the home page. Lifts for a single exercise are stored in 'LiftProvider' instead.
+// - Nothing is fetched until a page asks for it when visited (e.g. '/lifts' calls 'refreshMyLifts').
 // - Lifts are stored with their user, and ignored if someone else signs in (or while signed out).
 // Must be placed inside <SessionProvider>, as it uses 'useSession'.
 
@@ -16,7 +16,17 @@ type MyLifts = {
     hasMore: boolean; // Whether there are older lifts to load
     prs: MyLift[]; // Best lift for each exercise, sorted by exercise name
     total: number;
+    firstTime: string | null; // Time of the oldest lift
 };
+
+// A month's lifts, or the last lift for each recent exercise
+type LiftList = {
+    lifts: MyLift[] | null; // Newest first. null until the first fetch completes.
+    error: string; // Error from the most recent fetch, or ""
+};
+
+const EMPTY_LIFT_LIST: LiftList = { lifts: null, error: '' };
+const RECENT_KEY = 'recent';
 
 type MyLiftsContextValue = {
     myLifts: MyLifts | null; // null until the first fetch completes
@@ -24,6 +34,11 @@ type MyLiftsContextValue = {
     error: string; // Error from the most recent fetch, or ""
     refreshMyLifts: () => void;
     loadOlderLifts: () => void;
+    // Months are in the user's time zone, starting from 0 like 'Date'
+    getMonthLifts: (year: number, month: number) => LiftList;
+    refreshMonthLifts: (year: number, month: number) => void;
+    recentLifts: MyLift[] | null; // Last lift for each recent exercise, newest first
+    refreshRecentLifts: () => void;
 };
 
 const MAX_REFRESHED = 500; // Matches '/api/lifts/all'
@@ -75,12 +90,13 @@ export const MyLiftsProvider = ({ children }: { children: ReactNode }) => {
         if (viewer === null) return;
         const loaded = latest.current?.viewer === viewer ? latest.current.lifts.length : 0;
         const query = loaded > 50 ? `limit=${Math.min(loaded, MAX_REFRESHED)}` : '';
-        load(query, ({ lifts, hasMore, prs, total }) => ({
+        load(query, ({ lifts, hasMore, prs, total, firstTime }) => ({
             viewer,
             lifts,
             hasMore,
             prs: prs ?? [],
             total: total ?? lifts.length,
+            firstTime: firstTime ?? null,
         }));
     }, [viewer, load]);
 
@@ -92,9 +108,87 @@ export const MyLiftsProvider = ({ children }: { children: ReactNode }) => {
         load(query.toString(), ({ lifts, hasMore }) => ({ ...current, lifts: [...current.lifts, ...lifts], hasMore }));
     }, [viewer, load]);
 
+    // Keyed by 'RECENT_KEY' or month, & ignored once someone else signs in
+    const [lists, setLists] = useState<{ viewer: string | null; entries: Record<string, LiftList> }>({
+        viewer: null,
+        entries: {},
+    });
+    const latestListIds = useRef<Record<string, number>>({}); // Like 'latestRequestId', but for each list
+
+    // Fetches a list, keeping its previous lifts if it fails
+    const refreshList = useCallback(
+        async (key: string, url: string) => {
+            if (viewer === null) return;
+            const requestId = (latestListIds.current[key] ?? 0) + 1;
+            latestListIds.current[key] = requestId;
+
+            const update = (change: Partial<LiftList>) =>
+                setLists((current) => {
+                    const entries = current.viewer === viewer ? current.entries : {};
+                    return {
+                        viewer,
+                        entries: { ...entries, [key]: { ...(entries[key] ?? EMPTY_LIFT_LIST), ...change } },
+                    };
+                });
+            update({ error: '' });
+
+            let change: Partial<LiftList>;
+            try {
+                const result = await fetch(url);
+                const data = await result.json();
+                change = result.ok
+                    ? { lifts: (data as MyLiftsResponse | RecentLiftsResponse).lifts }
+                    : { error: data.error ?? 'Something went wrong. Try again later.' };
+            } catch {
+                change = { error: 'Server failed to respond. Confirm internet connection or try again later.' };
+            }
+            if (requestId === latestListIds.current[key]) update(change);
+        },
+        [viewer],
+    );
+
+    const entries = lists.viewer === viewer ? lists.entries : null;
+    const recentLifts = entries?.[RECENT_KEY]?.lifts ?? null;
+    const refreshRecentLifts = useCallback(() => refreshList(RECENT_KEY, '/api/lifts/recent'), [refreshList]);
+
+    const getMonthLifts = useCallback(
+        (year: number, month: number) => entries?.[`${year}-${month}`] ?? EMPTY_LIFT_LIST,
+        [entries],
+    );
+    const refreshMonthLifts = useCallback(
+        (year: number, month: number) => {
+            const query = new URLSearchParams({
+                from: new Date(year, month, 1).toISOString(),
+                to: new Date(year, month + 1, 1).toISOString(),
+            });
+            refreshList(`${year}-${month}`, `/api/lifts/all?${query}`);
+        },
+        [refreshList],
+    );
+
     const value = useMemo(
-        () => ({ myLifts, isLoading, error, refreshMyLifts, loadOlderLifts }),
-        [myLifts, isLoading, error, refreshMyLifts, loadOlderLifts],
+        () => ({
+            myLifts,
+            isLoading,
+            error,
+            refreshMyLifts,
+            loadOlderLifts,
+            getMonthLifts,
+            refreshMonthLifts,
+            recentLifts,
+            refreshRecentLifts,
+        }),
+        [
+            myLifts,
+            isLoading,
+            error,
+            refreshMyLifts,
+            loadOlderLifts,
+            getMonthLifts,
+            refreshMonthLifts,
+            recentLifts,
+            refreshRecentLifts,
+        ],
     );
 
     return <MyLiftsContext.Provider value={value}>{children}</MyLiftsContext.Provider>;

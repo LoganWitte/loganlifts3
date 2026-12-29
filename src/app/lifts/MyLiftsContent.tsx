@@ -4,7 +4,7 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { CalendarDays, Dumbbell, Trophy } from 'lucide-react';
+import { CalendarDays, Dumbbell, List, Trophy } from 'lucide-react';
 import type { MyLift } from '@/lib/models';
 import { replaceUrl } from '@/lib/replaceUrl';
 import { withSignInRedirect } from '@/lib/signInRedirect';
@@ -14,9 +14,10 @@ import UnitToggle from '@/app/components/UnitToggle';
 import ViewToggle from '@/app/components/ViewToggle';
 import { useMyLiftsContext } from '@/app/components/contextProviders/MyLiftsProvider';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
-import { formatLiftTime, formatWeight } from '@/app/exercises/[exercise]/liftDisplay';
+import { formatDay, formatLiftTime, formatSet, formatWeight } from '@/app/exercises/[exercise]/liftDisplay';
+import LiftCalendar from './LiftCalendar';
 
-type View = 'days' | 'prs';
+type View = 'days' | 'calendar' | 'prs';
 
 const VIEW_PARAM = 'view';
 
@@ -43,21 +44,6 @@ function groupByDay(lifts: MyLift[]): Day[] {
         day.exercises.unshift(group);
     }
     return days;
-}
-
-// e.g. "Today", "Yesterday", or "Tue, Dec 29, 2026"
-function formatDay(date: Date): string {
-    const today = new Date();
-    const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-    if (date.toDateString() === today.toDateString()) return 'Today';
-    if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
-    return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-// e.g. "135.00lb × 5", or for bodyweight exercises, "Body weight + 25.00lb × 5"
-function formatSet(lift: MyLift, useKgs: boolean): string {
-    if (lift.exercise.weightCoefficient === null) return `${formatWeight(lift.weight, useKgs)} × ${lift.reps}`;
-    return `Body weight${lift.addedWeight !== null ? ` + ${formatWeight(lift.addedWeight, useKgs)}` : ''} × ${lift.reps}`;
 }
 
 // An exercise's name, linking to its page if it's available
@@ -146,9 +132,10 @@ const MyLiftsContent = () => {
     const searchParams = useSearchParams();
 
     // Saved in the URL, so it's kept after returning from an exercise
-    const view: View = searchParams.get(VIEW_PARAM) === 'prs' ? 'prs' : 'days';
+    const viewParam = searchParams.get(VIEW_PARAM);
+    const view: View = viewParam === 'prs' || viewParam === 'calendar' ? viewParam : 'days';
     function setView(newView: View) {
-        replaceUrl(newView === 'prs' ? `${pathname}?${VIEW_PARAM}=prs` : pathname);
+        replaceUrl(newView === 'days' ? pathname : `${pathname}?${VIEW_PARAM}=${newView}`);
     }
 
     // Unit toggle, shared across pages & initialized from the user's preference ('UnitProvider')
@@ -199,7 +186,8 @@ const MyLiftsContent = () => {
                     <ViewToggle
                         label="View"
                         options={[
-                            { value: 'days', label: 'By day', icon: <CalendarDays size={18} /> },
+                            { value: 'days', label: 'By day', icon: <List size={18} /> },
+                            { value: 'calendar', label: 'Calendar', icon: <CalendarDays size={18} /> },
                             { value: 'prs', label: 'PRs', icon: <Trophy size={18} /> },
                         ]}
                         value={view}
@@ -209,6 +197,11 @@ const MyLiftsContent = () => {
                     <div className="mt-3 flex w-full flex-col items-center gap-3 sm:px-4">
                         {view === 'days' ? (
                             <DayList lifts={myLifts.lifts} prs={myLifts.prs} useKgs={useKgs} />
+                        ) : view === 'calendar' ? (
+                            <LiftCalendar
+                                firstTime={myLifts.firstTime}
+                                renderLifts={(lifts) => <DayList lifts={lifts} prs={myLifts.prs} useKgs={useKgs} />}
+                            />
                         ) : (
                             <PrList prs={myLifts.prs} useKgs={useKgs} />
                         )}

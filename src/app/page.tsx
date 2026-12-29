@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Calculator, Dumbbell, History, Smartphone, Users, Weight } from 'lucide-react';
+import RecentExercises from './RecentExercises';
 
 const Page = () => {
     return (
@@ -11,6 +12,8 @@ const Page = () => {
             <div className="mx-4 mb-2 sm:text-lg">
                 All-in-one lifting platform. Track lifts, view PR&apos;s, and estimate your one-rep max all in one spot!
             </div>
+
+            <RecentExercises />
 
             <h2 className="mb-2 flex flex-row justify-center text-lg font-semibold sm:text-xl">Available Tools</h2>
 
@@ -52,19 +55,6 @@ const Page = () => {
             </Link>
 
             <Link
-                href="/lifts"
-                className="mx-4 mb-2 flex w-fit flex-row items-center rounded-md border border-black bg-orange-500 p-2 text-left font-medium text-black hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] sm:w-[80%] sm:border-2 sm:text-lg"
-            >
-                <History className="mr-2" />
-                <div className="flex flex-col items-start">
-                    <span className="font-semibold">My Lifts</span>
-                    <span className="text-sm font-normal">
-                        See every lift you&apos;ve logged by day, and your PR&apos;s.
-                    </span>
-                </div>
-            </Link>
-
-            <Link
                 href="/profiles"
                 className="mx-4 mb-2 flex w-fit flex-row items-center rounded-md border border-black bg-orange-500 p-2 text-left font-medium text-black hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] sm:w-[80%] sm:border-2 sm:text-lg"
             >
@@ -73,6 +63,19 @@ const Page = () => {
                     <span className="font-semibold">Profiles</span>
                     <span className="text-sm font-normal">
                         Browse public profiles and see other lifters&apos; PR&apos;s.
+                    </span>
+                </div>
+            </Link>
+
+            <Link
+                href="/lifts"
+                className="mx-4 mb-2 flex w-fit flex-row items-center rounded-md border border-black bg-orange-500 p-2 text-left font-medium text-black hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] sm:w-[80%] sm:border-2 sm:text-lg"
+            >
+                <History className="mr-2" />
+                <div className="flex flex-col items-start">
+                    <span className="font-semibold">My Lifts</span>
+                    <span className="text-sm font-normal">
+                        See every lift you&apos;ve logged by day, and your PR&apos;s.
                     </span>
                 </div>
             </Link>

@@ -1,29 +1,17 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
-import type { Prisma } from '@/generated/prisma/client';
 import { getNoUserResponse } from '@/lib/accountServer';
+import { MY_LIFT_SELECT, toMyLift } from '@/lib/liftServer';
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 500;
-
-const LIFT_SELECT = {
-    id: true,
-    weight: true,
-    reps: true,
-    oneRepMax: true,
-    bodyWeight: true,
-    addedWeight: true,
-    time: true,
-    note: true,
-    exercise: {
-        select: { id: true, name: true, URLSlug: true, weightCoefficient: true, userId: true, isApproved: true },
-    },
-} satisfies Prisma.LiftSelect;
+const MAX_RANGE_MS = 32 * 24 * 60 * 60 * 1000; // The longest month, plus a day for time zones & clock changes
 
 // Fetches the user's lifts for every exercise, newest first, a page at a time. Used by '/lifts'.
 // Usage: GET '/api/lifts/all?limit=<1-500>', then '/api/lifts/all?beforeTime=<ISO date>&beforeId=<id>' with the last
 // lift received, for those older than it. The first also includes the user's best lift for each exercise ('prs').
+// Or '/api/lifts/all?from=<ISO date>&to=<ISO date>' for all of those within a month, used by its calendar.
 export async function GET(req: Request) {
     const session = await auth();
     if (!session?.user?.id) {
@@ -32,6 +20,25 @@ export async function GET(req: Request) {
     const userId = session.user.id;
 
     const params = new URL(req.url).searchParams;
+
+    // The user's time zone decides when a month starts & ends, so both are sent
+    const fromParam = params.get('from');
+    if (fromParam !== null) {
+        const from = new Date(fromParam);
+        const to = new Date(params.get('to') ?? '');
+        const range = to.getTime() - from.getTime();
+        if (!(range > 0 && range <= MAX_RANGE_MS)) {
+            return NextResponse.json({ error: 'Invalid date provided.' }, { status: 400 });
+        }
+
+        const lifts = await prisma.lift.findMany({
+            where: { userId, time: { gte: from, lt: to } },
+            orderBy: [{ time: 'desc' }, { id: 'desc' }],
+            select: MY_LIFT_SELECT,
+        });
+        return NextResponse.json({ ok: true, lifts: lifts.map((lift) => toMyLift(lift, userId)), hasMore: false });
+    }
+
     const limitParam = parseInt(params.get('limit') ?? '');
     const limit = Number.isNaN(limitParam) ? DEFAULT_LIMIT : Math.min(Math.max(limitParam, 1), MAX_LIMIT);
 
@@ -50,7 +57,7 @@ export async function GET(req: Request) {
         },
         orderBy: [{ time: 'desc' }, { id: 'desc' }],
         take: limit + 1,
-        select: LIFT_SELECT,
+        select: MY_LIFT_SELECT,
     });
     const page = {
         ok: true,
@@ -60,23 +67,21 @@ export async function GET(req: Request) {
     if (before !== null) return NextResponse.json(page);
 
     // The first of each exercise is kept ('distinct'): the highest 1RM, or the earliest if tied, matching '/exercises/[exercise]'
-    const [prs, total] = await Promise.all([
+    const [prs, all] = await Promise.all([
         prisma.lift.findMany({
             where: { userId },
             distinct: ['exerciseId'],
             orderBy: [{ exerciseId: 'asc' }, { oneRepMax: 'desc' }, { time: 'asc' }],
-            select: LIFT_SELECT,
+            select: MY_LIFT_SELECT,
         }),
-        prisma.lift.count({ where: { userId } }),
+        prisma.lift.aggregate({ where: { userId }, _count: true, _min: { time: true } }),
     ]);
     prs.sort((a, b) => a.exercise.name.localeCompare(b.exercise.name, undefined, { sensitivity: 'base' }));
 
-    return NextResponse.json({ ...page, prs: prs.map((lift) => toMyLift(lift, userId)), total });
-}
-
-// Only links to exercises whose page is available to the user
-function toMyLift(lift: Prisma.LiftGetPayload<{ select: typeof LIFT_SELECT }>, viewerId: string) {
-    const { userId, isApproved, URLSlug, ...exercise } = lift.exercise;
-    const available = userId === viewerId || (userId === null && isApproved);
-    return { ...lift, exercise: { ...exercise, URLSlug: available ? URLSlug : null } };
+    return NextResponse.json({
+        ...page,
+        prs: prs.map((lift) => toMyLift(lift, userId)),
+        total: all._count,
+        firstTime: all._min.time,
+    });
 }

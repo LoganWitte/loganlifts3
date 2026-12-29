@@ -116,3 +116,25 @@ export async function recalculateExerciseLifts(
         WHERE lift."id" = updated."id"
     `;
 }
+
+// Everything shown about a lift outside of its exercise's page ('MyLift')
+export const MY_LIFT_SELECT = {
+    id: true,
+    weight: true,
+    reps: true,
+    oneRepMax: true,
+    bodyWeight: true,
+    addedWeight: true,
+    time: true,
+    note: true,
+    exercise: {
+        select: { id: true, name: true, URLSlug: true, weightCoefficient: true, userId: true, isApproved: true },
+    },
+} satisfies Prisma.LiftSelect;
+
+// Only links to exercises whose page is available to the user
+export function toMyLift(lift: Prisma.LiftGetPayload<{ select: typeof MY_LIFT_SELECT }>, viewerId: string) {
+    const { userId, isApproved, URLSlug, ...exercise } = lift.exercise;
+    const available = userId === viewerId || (userId === null && isApproved);
+    return { ...lift, exercise: { ...exercise, URLSlug: available ? URLSlug : null } };
+}

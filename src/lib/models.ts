@@ -213,13 +213,20 @@ export type MyLift = Pick<
     };
 };
 
-// Response from '/api/lifts/all'. 'prs' & 'total' are only included when loading from the newest lift.
+// Response from '/api/lifts/all'. 'prs', 'total' & 'firstTime' are only included when loading from the newest lift.
 export type MyLiftsResponse = {
     ok: true;
     lifts: MyLift[]; // Newest first
     hasMore: boolean; // Whether there are older lifts
     prs?: MyLift[]; // Best lift for each exercise, sorted by exercise name
     total?: number;
+    firstTime?: string | null; // Time of the oldest lift
+};
+
+// Response from '/api/lifts/recent'
+export type RecentLiftsResponse = {
+    ok: true;
+    lifts: MyLift[]; // The last lift for each exercise, newest first
 };
 
 // Response from '/api/account/bodyweight/history'. All weights are in pounds.
