@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { prisma } from '@/lib/prisma';
 import ProfileContent from './ProfileContent';
 
+// Search engines are asked not to list profiles, as making one public is meant for sharing it here.
 // Uses the username as the title. Only public profiles are named, so a private profile's existence isn't revealed.
 export async function generateMetadata({ params }: PageProps<'/profiles/[id]'>): Promise<Metadata> {
     const { id } = await params;
@@ -11,10 +12,10 @@ export async function generateMetadata({ params }: PageProps<'/profiles/[id]'>):
             where: { id, profilePublic: true },
             select: { name: true },
         });
-        return { title: user?.name ?? 'Profile' };
+        return { title: user?.name ?? 'Profile', robots: { index: false } };
     } catch {
         // The page itself displays an error if the server has a problem
-        return { title: 'Profile' };
+        return { title: 'Profile', robots: { index: false } };
     }
 }
 

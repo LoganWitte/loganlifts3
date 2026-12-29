@@ -5,6 +5,7 @@ import ContentsLinks from '@/app/components/ContentsLinks';
 import BioForm from './BioForm';
 import BodyWeightForm from './BodyWeightForm';
 import DeleteAccountForm from './DeleteAccountForm';
+import DownloadData from './DownloadData';
 import EmailForm from './EmailForm';
 import GeneralSettings from './GeneralSettings';
 import PasswordForm from './PasswordForm';
@@ -33,6 +34,7 @@ const Page = () => {
                         { id: 'password', label: 'Password' },
                         { id: 'general-settings', label: 'General settings' },
                         { id: 'privacy', label: 'Privacy' },
+                        { id: 'download-data', label: 'Download my data' },
                         { id: 'delete-account', label: 'Delete account' },
                     ]}
                 />
@@ -64,6 +66,7 @@ const Page = () => {
             <PasswordForm />
             <GeneralSettings />
             <PrivacySettingsForm />
+            <DownloadData />
             <DeleteAccountForm />
         </div>
     );

@@ -225,6 +225,32 @@ export type BodyWeightHistoryResponse = {
     liftWeights: { weight: number; time: string }[]; // Saved with lifts
 };
 
+// Response from '/api/account/export': everything the site stores about the user, except for passwords & sign-in tokens.
+// All weights are in pounds.
+export type AccountExport = {
+    exportedAt: string;
+    account: {
+        username: string | null;
+        email: string | null;
+        createdAt: string;
+        profilePhoto: string | null; // URL
+        bio: string | null;
+        bodyWeight: number | null;
+        bodyWeightAutoUpdate: boolean;
+        prefersKgs: boolean;
+        privacy: PrivacySettings;
+        linkedSignIns: string[]; // e.g. ['google']
+    };
+    // Newest first
+    lifts: (Pick<
+        Lift,
+        'time' | 'weight' | 'reps' | 'oneRepMax' | 'bodyWeight' | 'addedWeight' | 'note' | 'notePublic'
+    > & { exercise: string })[];
+    bodyWeights: { weight: number; time: string }[]; // Those set from '/account'
+    exercises: { exercise: string; isFavorite: boolean; note: string | null }[]; // Favorites & notes
+    customExercises: ExerciseFields[];
+};
+
 // A user's privacy settings, as stored on the 'User' model & sent to / returned by '/api/account/privacy'.
 // A private profile (profilePublic = false) hides everything, including the username.
 // The other flags keep their values while the profile is private, and only apply once it is public.

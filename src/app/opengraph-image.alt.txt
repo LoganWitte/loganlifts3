@@ -1,0 +1,1 @@
+LoganLifts: track lifts, view PRs, and estimate your one-rep max

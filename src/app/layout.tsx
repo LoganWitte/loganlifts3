@@ -3,6 +3,8 @@ import { Funnel_Display } from 'next/font/google';
 import './globals.css';
 import { Providers } from './providers';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import { SITE_URL } from '@/lib/constants';
 
 const font = Funnel_Display({
     weight: ['300', '400', '500', '600', '700', '800'],
@@ -10,12 +12,17 @@ const font = Funnel_Display({
 });
 
 export const metadata: Metadata = {
+    metadataBase: new URL(SITE_URL), // Used for the links below, & for the preview image ('opengraph-image.png')
     // Pages set their own title, e.g. "Exercises | LoganLifts"
     title: {
         default: 'LoganLifts',
         template: '%s | LoganLifts',
     },
     description: 'Track lifts, view PRs, and estimate your one-rep max.',
+    alternates: { canonical: './' }, // Each page's address without search params, so search engines don't list it twice
+    // Previews of links shared in messages & on social media. Each page's own title & description are used.
+    openGraph: { type: 'website', siteName: 'LoganLifts', url: './' },
+    twitter: { card: 'summary_large_image' },
     appleWebApp: {
         title: 'LoganLifts',
         statusBarStyle: 'black-translucent', // Shows the navbar behind the status bar, which has white text
@@ -23,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-    viewportFit: 'cover', // Uses the whole screen. The navbar & <main> are padded to stay clear of the notch & home bar.
+    viewportFit: 'cover', // Uses the whole screen. The navbar, <main> & footer are padded to stay clear of the notch & home bar.
     themeColor: '#f97316', // Matches 'theme_color' in manifest.ts
 };
 
@@ -36,9 +43,10 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
             <body className="flex min-h-dvh flex-col bg-stone-400">
                 <Providers>
                     <Navbar />
-                    <main className="flex flex-1 flex-col items-center bg-stone-400 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-black">
+                    <main className="flex flex-1 flex-col items-center bg-stone-400 pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-black">
                         {children}
                     </main>
+                    <Footer />
                 </Providers>
             </body>
         </html>
