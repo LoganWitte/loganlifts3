@@ -1,15 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BicepsFlexed, LogIn } from 'lucide-react';
+import { BicepsFlexed, LogIn, Trophy } from 'lucide-react';
 import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/lib/liftChecks';
+import { throwConfetti } from '@/lib/confetti';
 import { fetchJson } from '@/lib/fetchJson';
 import { withSignInRedirect } from '@/lib/signInRedirect';
 import type { Lift } from '@/lib/models';
 import LiftFieldInputs, { EMPTY_LIFT_FIELD_ERRORS, toLiftFields, type LiftFormValues } from './LiftFieldInputs';
 import { formatWeight } from './liftDisplay';
+
+export const LOG_FORM_ID_PREFIX = 'log'; // Prefix of its input ids
+
+// Smallest 1RM increase (pounds) that counts as a new PR. Retyping the same weight in the other unit can differ slightly.
+const MIN_PR_INCREASE = 0.1;
 
 interface LogLiftFormProps {
     exerciseId: string;
@@ -48,9 +54,13 @@ const LogLiftForm = ({
 
     // Returns to this page after signing in, keeping the entered weight & reps (read by 'ExerciseContent')
     const pathname = usePathname();
+    // Left out if both are empty, so the user's last lift is used instead.
+    const loginWeight = traditional ? values.weight : values.addedWeight;
     const loginHref = withSignInRedirect(
         '/login',
-        `${pathname}?weight=${(traditional ? values.weight : values.addedWeight) ?? ''}&reps=${values.reps ?? ''}`,
+        loginWeight === undefined && values.reps === undefined
+            ? pathname
+            : `${pathname}?weight=${loginWeight ?? ''}&reps=${values.reps ?? ''}`,
     );
 
     // Form outputs
@@ -58,10 +68,14 @@ const LogLiftForm = ({
     const [logOutput, setLogOutput] = useState<string[]>([]);
     const [logOutputColor, setLogOutputColor] = useState<'black' | 'red' | 'green'>('black');
     const [formLoading, setFormLoading] = useState(false);
+    // Set after logging a new PR (1RMs in pounds)
+    const [newPr, setNewPr] = useState<{ from: number; to: number } | null>(null);
+    const submitRef = useRef<HTMLButtonElement>(null);
 
     function clearOutput() {
         setLogOutput([]);
         setLogOutputColor('black');
+        setNewPr(null);
     }
 
     // Form submit handler
@@ -111,13 +125,19 @@ const LogLiftForm = ({
             return;
         } else {
             const lift: Lift = data.lift;
+            const previousBest: number | null = data.previousBest;
             setLogOutput([
                 `Logged ${formatWeight(lift.weight, useKgs)} × ${lift.reps}.` +
+                    (previousBest === null ? ' This is your first lift for this exercise!' : '') +
                     (data.bodyWeightUpdated ? ' Your account body weight was updated.' : ''),
             ]);
             setLogOutputColor('green');
             document.body.style.cursor = 'default';
             setFormLoading(false);
+            if (previousBest !== null && lift.oneRepMax - previousBest >= MIN_PR_INCREASE) {
+                setNewPr({ from: previousBest, to: lift.oneRepMax });
+                throwConfetti(submitRef.current);
+            }
             onLogged(lift, data.bodyWeightUpdated === true);
             return;
         }
@@ -144,7 +164,7 @@ const LogLiftForm = ({
                     useKgs={useKgs}
                     accountBodyWeight={accountBodyWeight}
                     resetKey={resetKey}
-                    idPrefix="log"
+                    idPrefix={LOG_FORM_ID_PREFIX}
                     onChange={clearOutput}
                 />
 
@@ -161,7 +181,7 @@ const LogLiftForm = ({
                             Equivalent lift:{' '}
                             {effectiveWeight !== undefined && values.reps !== undefined
                                 ? `${formatWeight(effectiveWeight, useKgs)} × ${values.reps}`
-                                : 'N/A (enter your body weight)'}
+                                : `N/A (enter your ${effectiveWeight === undefined ? 'body weight' : 'reps'})`}
                         </div>
                     )}
 
@@ -179,6 +199,7 @@ const LogLiftForm = ({
                             </div>
                         ) : sessionStatus === 'authenticated' ? (
                             <button
+                                ref={submitRef}
                                 type="submit"
                                 className={`flex flex-row items-center justify-center rounded-md border-2 border-black p-2 px-6 font-medium text-black sm:text-lg ${formLoading ? 'bg-[oklch(63.5%_0.213_47.604)] hover:cursor-wait' : 'bg-orange-500 hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)]'}`}
                             >
@@ -198,6 +219,21 @@ const LogLiftForm = ({
 
                     {logOutput.length > 0 && (
                         <div role="alert" className="w-full">
+                            {newPr !== null && (
+                                <div className="mt-3 flex w-full flex-col items-center rounded-md border-2 border-black bg-orange-200 p-2">
+                                    <div className="flex flex-row items-center gap-2 text-xl font-bold sm:text-2xl">
+                                        <Trophy />
+                                        New PR!
+                                    </div>
+                                    <div className="text-sm sm:text-base">
+                                        Your estimated 1RM went up by{' '}
+                                        <span className="font-semibold">
+                                            {formatWeight(newPr.to - newPr.from, useKgs)}
+                                        </span>{' '}
+                                        ({formatWeight(newPr.from, useKgs)} → {formatWeight(newPr.to, useKgs)}).
+                                    </div>
+                                </div>
+                            )}
                             <ul
                                 className={`mt-1 flex w-0 min-w-full flex-col items-center text-sm ${logOutputColor === 'red' ? 'text-red-700' : logOutputColor === 'green' ? 'text-green-800' : 'text-black'}`}
                             >

@@ -207,6 +207,7 @@ const CalculatorContent = () => {
                     <input
                         key={useKgs ? 'kg' : 'lb'}
                         type="number"
+                        inputMode="decimal"
                         id="weight"
                         name="weight"
                         min="1"
@@ -224,6 +225,7 @@ const CalculatorContent = () => {
                     </label>
                     <input
                         type="number"
+                        inputMode="numeric"
                         id="reps"
                         name="reps"
                         min="1"
@@ -340,6 +342,7 @@ const CalculatorContent = () => {
                                 <span className="font-semibold">Rep range:</span>
                                 <input
                                     type="number"
+                                    inputMode="numeric"
                                     id="lowerLimit"
                                     name="lowerLimit"
                                     aria-label="Lowest rep count"
@@ -355,6 +358,7 @@ const CalculatorContent = () => {
                                 <MoveHorizontal />
                                 <input
                                     type="number"
+                                    inputMode="numeric"
                                     id="upperLimit"
                                     name="upperLimit"
                                     aria-label="Highest rep count"

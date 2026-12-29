@@ -132,6 +132,7 @@ const BodyWeightForm = () => {
             <div className="mx-4 mt-1 flex flex-row gap-2">
                 <input
                     type="number"
+                    inputMode="decimal"
                     min={0}
                     step="any"
                     {...getErrorProps(errorId, errors)}

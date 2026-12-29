@@ -8,6 +8,7 @@ import type { Lift } from '@/lib/models';
 import ActionButton from '@/app/components/ActionButton';
 import LoadError from '@/app/components/LoadError';
 import LiftStat from '@/app/components/LiftStat';
+import StatusLabel from '@/app/components/StatusLabel';
 import LiftFieldInputs, {
     EMPTY_LIFT_FIELD_ERRORS,
     fromLift,
@@ -50,6 +51,7 @@ const LiftStats = ({
 
 interface LiftRowProps {
     lift: Lift;
+    isBest: boolean; // Whether this is the user's best lift for this exercise, labelled 'PR'
     weightCoefficient: number | null;
     useKgs: boolean;
     accountBodyWeight: number | null;
@@ -61,6 +63,7 @@ interface LiftRowProps {
 // A single previous lift, which can be used in the rep table, edited, or deleted
 const LiftRow = ({
     lift,
+    isBest,
     weightCoefficient,
     useKgs,
     accountBodyWeight,
@@ -188,6 +191,11 @@ const LiftRow = ({
 
     return (
         <div className="flex flex-col rounded-md border-2 border-black bg-slate-100 p-3">
+            {isBest && !editing && (
+                <div className="mb-1 flex flex-row">
+                    <StatusLabel label="PR" color="orange" />
+                </div>
+            )}
             {editing ? (
                 <div className="w-full">
                     <LiftFieldInputs
@@ -316,6 +324,7 @@ const LIFTS_SHOWN = 30;
 
 interface LiftHistoryProps {
     lifts: Lift[] | null; // Oldest first, as returned by '/api/lifts/get'. null while loading.
+    bestLiftId: string | undefined;
     error: string;
     onRetry: () => void; // Loads the lifts again after an error
     weightCoefficient: number | null;
@@ -330,6 +339,7 @@ interface LiftHistoryProps {
 // Only re-renders when its props change ('memo'), so a long list doesn't slow down typing in the log form.
 const LiftHistory = memo(function LiftHistory({
     lifts,
+    bestLiftId,
     error,
     onRetry,
     weightCoefficient,
@@ -381,6 +391,7 @@ const LiftHistory = memo(function LiftHistory({
                                     <LiftRow
                                         key={lift.id}
                                         lift={lift}
+                                        isBest={lift.id === bestLiftId}
                                         weightCoefficient={weightCoefficient}
                                         useKgs={useKgs}
                                         accountBodyWeight={accountBodyWeight}

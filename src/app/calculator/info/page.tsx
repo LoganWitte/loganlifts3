@@ -402,6 +402,7 @@ const Page = () => {
                                 {exampleName === CUSTOM_EXERCISE && (
                                     <input
                                         type="number"
+                                        inputMode="decimal"
                                         aria-label="Custom coefficient"
                                         min="0"
                                         step="0.01"
@@ -418,6 +419,7 @@ const Page = () => {
                             </label>
                             <input
                                 type="number"
+                                inputMode="decimal"
                                 id="explorer-body-weight"
                                 min="0"
                                 step="any"
@@ -432,6 +434,7 @@ const Page = () => {
                             </label>
                             <input
                                 type="number"
+                                inputMode="decimal"
                                 id="explorer-added-weight"
                                 min="0"
                                 step="any"
@@ -446,6 +449,7 @@ const Page = () => {
                             </label>
                             <input
                                 type="number"
+                                inputMode="numeric"
                                 id="explorer-reps"
                                 min="1"
                                 step="1"

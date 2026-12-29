@@ -137,6 +137,7 @@ const EquivalentLifts = ({
                                     </label>
                                     <input
                                         type="number"
+                                        inputMode="decimal"
                                         id="table-one-rep-max"
                                         min="0"
                                         step="any"
@@ -213,6 +214,7 @@ const EquivalentLifts = ({
                                 <span className="font-semibold">Rep range:</span>
                                 <input
                                     type="number"
+                                    inputMode="numeric"
                                     id="lowerLimit"
                                     name="lowerLimit"
                                     aria-label="Lowest rep count"
@@ -228,6 +230,7 @@ const EquivalentLifts = ({
                                 <MoveHorizontal />
                                 <input
                                     type="number"
+                                    inputMode="numeric"
                                     id="upperLimit"
                                     name="upperLimit"
                                     aria-label="Highest rep count"

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { getOneRepMax, kgsToPounds } from '@/lib/formulas';
+import { getOneRepMax } from '@/lib/formulas';
 import type { Exercise, Lift } from '@/lib/models';
 import { useExerciseContext } from '@/app/components/contextProviders/ExerciseProvider';
 import { useLiftContext } from '@/app/components/contextProviders/LiftProvider';
@@ -14,7 +14,7 @@ import UnitToggle from '@/app/components/UnitToggle';
 import StatusLabel from '@/app/components/StatusLabel';
 import Tag from '@/app/components/Tag';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
-import LogLiftForm from './LogLiftForm';
+import LogLiftForm, { LOG_FORM_ID_PREFIX } from './LogLiftForm';
 import EquivalentLifts from './EquivalentLifts';
 import LiftHistory, { PreviousBest } from './LiftHistory';
 import EditExercisePanel from './EditExercisePanel';
@@ -24,12 +24,6 @@ import {
     usesAccountBodyWeight,
     type LiftFormValues,
 } from './LiftFieldInputs';
-
-// Defaults when the URL has no 'weight' / 'reps' params, matching '/calculator'
-const DEFAULT_WEIGHT_LBS = 100;
-const DEFAULT_WEIGHT_KGS = 50; // Used instead when kilograms are displayed
-const DEFAULT_ADDED_WEIGHT_LBS = 0;
-const DEFAULT_REPS = 5;
 
 const PANEL_CLASS =
     'flex flex-col items-center justify-center text-center p-4 sm:m-4 bg-slate-200 sm:border-t border-b sm:border-l sm:border-r border-black text-black w-full sm:min-w-144 md:min-w-160 sm:w-[60vw]';
@@ -64,31 +58,23 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
         setUseKgs(newUseKgs);
     }
 
-    // Initial values from the URL ('weight' & 'reps', e.g. from '/calculator'), falling back to defaults.
+    // Initial values from the URL ('weight' & 'reps', e.g. from '/calculator'). undefined if missing or invalid.
     // For bodyweight exercises, 'weight' fills added weight instead.
-    // Like '/calculator', an absent param uses the default, while a present but empty param stays empty.
-    const [urlDefaults] = useState(() => {
-        const defaultWeight = useKgs ? kgsToPounds(DEFAULT_WEIGHT_KGS) : DEFAULT_WEIGHT_LBS;
-        function parseInitial(paramName: string, parse: (raw: string) => number, fallback: number): number | undefined {
-            if (!searchParams.has(paramName)) return fallback;
-            const raw = searchParams.get(paramName) ?? '';
-            if (raw === '') return undefined;
-            const value = parse(raw);
-            return !isNaN(value) && value >= 0 ? value : fallback;
+    const [urlValues] = useState(() => {
+        function parseInitial(paramName: string, parse: (raw: string) => number): number | undefined {
+            const value = parse(searchParams.get(paramName) ?? '');
+            return !isNaN(value) && value >= 0 ? value : undefined;
         }
-        return {
-            weight: parseInitial('weight', parseFloat, traditional ? defaultWeight : DEFAULT_ADDED_WEIGHT_LBS),
-            reps: parseInitial('reps', parseInt, DEFAULT_REPS),
-        };
+        return { weight: parseInitial('weight', parseFloat), reps: parseInitial('reps', parseInt) };
     });
 
     // Log form state (pounds). Time defaults to now, and is only sent if edited.
     function makeLogValues(bodyWeight: number | null): LiftFormValues {
         return {
-            weight: traditional ? urlDefaults.weight : undefined,
-            addedWeight: traditional ? undefined : urlDefaults.weight,
+            weight: traditional ? urlValues.weight : undefined,
+            addedWeight: traditional ? undefined : urlValues.weight,
             bodyWeight: bodyWeight ?? undefined,
-            reps: urlDefaults.reps,
+            reps: urlValues.reps,
             time: toDateTimeInputValue(new Date()),
             timeEdited: false,
         };
@@ -131,6 +117,30 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
         if (status !== 'authenticated') return;
         refreshLifts(exercise.id);
     }, [status, exercise.id, refreshLifts]);
+
+    // Fills weight & reps from the user's last lift once their lifts load, as the next set is usually similar.
+    // Skipped if the URL has either, or the user has started filling in the form. Without a last lift, they stay empty.
+    const lastLiftPrefilled = useRef(urlValues.weight !== undefined || urlValues.reps !== undefined);
+    useEffect(() => {
+        if (lastLiftPrefilled.current || lifts === null) return;
+        lastLiftPrefilled.current = true;
+        const lastLift = lifts[lifts.length - 1];
+        const started =
+            logValues.weight !== undefined ||
+            logValues.addedWeight !== undefined ||
+            logValues.reps !== undefined ||
+            document.activeElement?.id.startsWith(`${LOG_FORM_ID_PREFIX}-`);
+        if (lastLift === undefined || started) return;
+
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setLogValues((current) => ({
+            ...current,
+            weight: traditional ? lastLift.weight : undefined,
+            addedWeight: traditional ? undefined : (lastLift.addedWeight ?? undefined),
+            reps: lastLift.reps,
+        }));
+        setLogResetKey((current) => current + 1);
+    }, [lifts, logValues, traditional]);
 
     // Best lift (highest estimated 1RM)
     const bestLift: Lift | undefined = useMemo(() => {
@@ -267,6 +277,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
             {status === 'authenticated' && (
                 <LiftHistory
                     lifts={lifts}
+                    bestLiftId={bestLift?.id}
                     error={liftsError}
                     onRetry={handleLiftsRetry}
                     weightCoefficient={weightCoefficient}

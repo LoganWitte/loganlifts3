@@ -16,6 +16,7 @@ import type { LiftFields } from '@/lib/models';
 
 // Logs a lift for the user.
 // - 'weight' & 'oneRepMax' are calculated server-side from the exercise's 'weightCoefficient' (see lib/liftChecks.ts).
+// - 'previousBest' is the user's highest 1RM for the exercise before this lift (null if it's their first), to tell if it's a PR.
 // - Also updates the user's account body weight if they have 'bodyWeightAutoUpdate' on (see 'autoUpdateBodyWeight').
 export async function POST(req: Request) {
     const session = await auth();
@@ -61,6 +62,11 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Invalid lift provided.', details: weightCheck.errors }, { status: 400 });
     }
 
+    const previous = await prisma.lift.aggregate({
+        where: { userId: user.id, exerciseId: exercise.id },
+        _max: { oneRepMax: true },
+    });
+
     const lift = await prisma.lift.create({
         data: {
             userId: user.id,
@@ -76,5 +82,5 @@ export async function POST(req: Request) {
 
     const bodyWeightUpdated = await autoUpdateBodyWeight(user, fields.bodyWeight, fields.time);
 
-    return NextResponse.json({ ok: true, lift, bodyWeightUpdated });
+    return NextResponse.json({ ok: true, lift, previousBest: previous._max.oneRepMax, bodyWeightUpdated });
 }

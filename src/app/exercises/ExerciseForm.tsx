@@ -321,6 +321,7 @@ const ExerciseForm = ({ values, setValues, errors, setErrors, onChange }: Exerci
                 {...getErrorProps(`${errorId}-weight-coefficient`, errors.weightCoefficient)}
                 id="exercise-weight-coefficient"
                 type="number"
+                inputMode="decimal"
                 min={0}
                 step="any"
                 disabled={!coefficientEnabled}

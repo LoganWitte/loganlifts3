@@ -196,6 +196,7 @@ const LiftFieldInputs = ({
                     <input
                         key={inputKey}
                         type="number"
+                        inputMode="decimal"
                         id={`${idPrefix}-weight`}
                         {...getErrorProps(`${idPrefix}-weight-errors`, errors.weight)}
                         min="0"
@@ -215,6 +216,7 @@ const LiftFieldInputs = ({
                     <input
                         key={inputKey}
                         type="number"
+                        inputMode="decimal"
                         id={`${idPrefix}-added-weight`}
                         {...getErrorProps(`${idPrefix}-added-weight-errors`, errors.addedWeight)}
                         min="0"
@@ -240,6 +242,7 @@ const LiftFieldInputs = ({
                 <input
                     key={inputKey}
                     type="number"
+                    inputMode="decimal"
                     id={`${idPrefix}-body-weight`}
                     {...getErrorProps(`${idPrefix}-body-weight-errors`, errors.bodyWeight)}
                     min="0"
@@ -260,6 +263,7 @@ const LiftFieldInputs = ({
                 <input
                     key={inputKey}
                     type="number"
+                    inputMode="numeric"
                     id={`${idPrefix}-reps`}
                     {...getErrorProps(`${idPrefix}-reps-errors`, errors.reps)}
                     min="1"

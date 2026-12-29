@@ -18,7 +18,10 @@ const Page = () => {
     const searchParams = useSearchParams();
     const { status } = useSession();
     const router = useRouter();
+    // Installed apps on Apple devices have their own sign-in, so email links (which open in the browser) don't reach them.
+    // Other browsers share theirs with the app. 'navigator' is only read in the browser, as 'isStandalone' is false on the server.
     const isStandalone = useIsStandalone();
+    const hasSeparateSignIn = isStandalone && navigator.vendor.startsWith('Apple');
 
     // Page to return to after signing in, or the home page.
     // Google, GitHub & email links return to this page first, keeping its URL, so they're also redirected here.
@@ -441,7 +444,7 @@ const Page = () => {
                     Sign in with email link
                 </button>
 
-                {isStandalone && (
+                {hasSeparateSignIn && (
                     <div className="mx-4 mt-1 text-center text-sm">
                         Email links open in your browser, so they won&apos;t sign you in to this app. Use another option
                         instead.

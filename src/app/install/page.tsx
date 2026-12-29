@@ -191,12 +191,11 @@ const Page = () => {
                 <SectionHeading id="good-to-know">Good to know</SectionHeading>
                 <ul className="flex w-full list-disc flex-col gap-2 rounded-md border-2 border-black bg-white p-3 pl-8 text-left sm:text-lg">
                     <li>
-                        <span className="font-semibold">You may need to sign in again.</span> On iPhone and iPad, the
-                        app doesn&apos;t share Safari&apos;s sign-in.
-                    </li>
-                    <li>
-                        <span className="font-semibold">Email sign-in links open in your browser</span>, not the app. If
-                        that&apos;s how you usually sign in, add a password on your{' '}
+                        <span className="font-semibold">
+                            On iPhone, iPad, and Safari on Mac, the app has its own sign-in.
+                        </span>{' '}
+                        You may need to sign in again. Email sign-in links open in your browser, so they won&apos;t sign
+                        you in to the app. If that&apos;s how you usually sign in, add a password on your{' '}
                         <Link
                             href="/account#password"
                             className="text-blue-700 underline hover:underline sm:no-underline"
