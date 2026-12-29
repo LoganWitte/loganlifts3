@@ -340,6 +340,7 @@ interface LiftHistoryProps {
     useKgs: boolean;
     accountBodyWeight: number | null;
     onUseInTable: (lift: Lift) => void;
+    onSelectInChart: (lift: Lift) => void; // Also uses the lift in the table, without scrolling to it
     onUpdated: (lift: Lift, bodyWeightUpdated: boolean) => void;
     onDeleted: (id: string) => void;
 }
@@ -355,12 +356,14 @@ const LiftHistory = memo(function LiftHistory({
     useKgs,
     accountBodyWeight,
     onUseInTable,
+    onSelectInChart,
     onUpdated,
     onDeleted,
 }: LiftHistoryProps) {
     const [expanded, setExpanded] = useState(true);
     const [shownCount, setShownCount] = useState(LIFTS_SHOWN);
     const [view, setView] = useState<'list' | 'chart'>('list');
+    const [heldDay, setHeldDay] = useState<number | null>(null); // Day selected in the chart, kept while viewing the list
     const hasLifts = lifts !== null && lifts.length > 0;
     const showChart = hasLifts && view === 'chart';
 
@@ -398,11 +401,22 @@ const LiftHistory = memo(function LiftHistory({
 
                     <div className="my-2 text-sm text-stone-600">
                         {showChart
-                            ? `Your best estimated 1RM each day${weightCoefficient === null ? '' : ', including body weight'}. Tap or hover to see a day.`
+                            ? `Your best estimated 1RM each day${weightCoefficient === null ? '' : ', including body weight'}. Select a day to keep it shown, and use it in the table above.`
                             : 'Newest first. Use a lift in the table above, or edit / delete it.'}
                     </div>
 
-                    {showChart && <LiftChart lifts={lifts} weightCoefficient={weightCoefficient} useKgs={useKgs} />}
+                    {showChart && (
+                        <LiftChart
+                            lifts={lifts}
+                            weightCoefficient={weightCoefficient}
+                            useKgs={useKgs}
+                            heldDay={heldDay}
+                            onHold={(day, lift) => {
+                                setHeldDay(day);
+                                onSelectInChart(lift);
+                            }}
+                        />
+                    )}
 
                     {/* Also hidden rather than unmounted, for the same reason */}
                     <div

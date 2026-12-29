@@ -50,6 +50,7 @@ interface BodyWeightHistoryProps {
 const BodyWeightHistory = ({ useKgs, refreshKey }: BodyWeightHistoryProps) => {
     const [expanded, setExpanded] = useState(false);
     const [view, setView] = useState<'list' | 'chart'>('list');
+    const [heldDay, setHeldDay] = useState<number | null>(null); // Day selected in the chart
     const [shownCount, setShownCount] = useState(DAYS_SHOWN);
 
     const [history, setHistory] = useState<BodyWeightHistoryResponse | null>(null); // null until loaded
@@ -151,6 +152,8 @@ const BodyWeightHistory = ({ useKgs, refreshKey }: BodyWeightHistoryProps) => {
                                     }))}
                                     unit={useKgs ? 'kg' : 'lb'}
                                     name="Body weight each day"
+                                    heldTime={heldDay}
+                                    onHold={({ time }) => setHeldDay(time)}
                                 />
                             ) : (
                                 <ul className="max-h-80 w-full overflow-y-auto" tabIndex={0} aria-label="Body weights">

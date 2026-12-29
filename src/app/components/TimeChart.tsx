@@ -1,18 +1,23 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export type TimeChartPoint = {
     time: number; // Milliseconds, as returned by 'Date.getTime()'
     value: number; // In the displayed unit
     label: string; // Displayed when the point is selected, e.g. "123.75lb"
     detail?: string; // Extra text beside the label, e.g. "110.00lb × 5"
+    note?: ReactNode; // Displayed below the chart when the point is selected
 };
 
 interface TimeChartProps {
     points: TimeChartPoint[]; // Oldest first, with at least one point & no two at the same time
     unit: string; // e.g. "lb"
     name: string; // What the chart shows, for screen readers
+    // The point last clicked, tapped, or reached with the arrow keys. It stays selected until another is, except while
+    // hovering over another point. null (or a time without a point) uses the latest point.
+    heldTime: number | null;
+    onHold: (point: TimeChartPoint) => void;
 }
 
 const HEIGHT = 240;
@@ -42,9 +47,9 @@ function getTimeTicks(min: number, max: number, count: number): number[] {
     return Array.from({ length: intervals + 1 }, (_, i) => min + ((max - min) * i) / intervals);
 }
 
-// Line chart of a value over time. The point nearest to the mouse or finger is selected, or it can be moved through with the
-// arrow keys. Its value is displayed above the chart, where a finger doesn't cover it.
-const TimeChart = ({ points, unit, name }: TimeChartProps) => {
+// Line chart of a value over time. The point nearest to the mouse or finger is displayed, & stays selected after a click or tap.
+// The arrow keys also move through the points. Its value is displayed above the chart, where a finger doesn't cover it.
+const TimeChart = ({ points, unit, name, heldTime, onHold }: TimeChartProps) => {
     // The chart is drawn at its actual size, so its text stays readable on phones
     const containerRef = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(0);
@@ -56,11 +61,13 @@ const TimeChart = ({ points, unit, name }: TimeChartProps) => {
         return () => observer.disconnect();
     }, []);
 
-    // null selects the latest point
-    const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
     const lastIndex = points.length - 1;
-    const index = selectedIndex === null ? lastIndex : Math.min(selectedIndex, lastIndex);
+    const foundIndex = points.findIndex((point) => point.time === heldTime);
+    const heldIndex = foundIndex === -1 ? lastIndex : foundIndex;
+    const [hoveredIndex, setHoveredIndex] = useState<number | null>(null); // Temporarily replaces the held point
+    const index = hoveredIndex === null ? heldIndex : Math.min(hoveredIndex, lastIndex);
     const selected = points[index];
+    const hasNotes = points.some((point) => point.note !== undefined);
 
     const values = points.map((point) => point.value);
     const valueTicks = getValueTicks(Math.min(...values), Math.max(...values));
@@ -86,13 +93,13 @@ const TimeChart = ({ points, unit, name }: TimeChartProps) => {
         );
     const formatDate = (time: number) => new Date(time).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
-    function selectNearest(e: React.PointerEvent<HTMLDivElement>) {
+    function getNearest(e: React.PointerEvent<HTMLDivElement>): number {
         const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
         let nearest = 0;
         points.forEach((point, i) => {
             if (Math.abs(getX(point.time) - x) < Math.abs(getX(points[nearest].time) - x)) nearest = i;
         });
-        setSelectedIndex(nearest);
+        return nearest;
     }
 
     function handleKeyDown(e: React.KeyboardEvent) {
@@ -106,7 +113,8 @@ const TimeChart = ({ points, unit, name }: TimeChartProps) => {
         }[e.key];
         if (newIndex === undefined) return;
         e.preventDefault(); // Stops the page from scrolling
-        setSelectedIndex(Math.min(Math.max(newIndex, 0), lastIndex));
+        setHoveredIndex(null);
+        onHold(points[Math.min(Math.max(newIndex, 0), lastIndex)]);
     }
 
     const x = getX(selected.time);
@@ -130,14 +138,15 @@ const TimeChart = ({ points, unit, name }: TimeChartProps) => {
                 aria-valuenow={index + 1}
                 aria-valuetext={`${formatDate(selected.time)}: ${selected.label}`}
                 tabIndex={0}
-                className="w-full touch-pan-y select-none"
+                className="w-full touch-pan-y select-none hover:cursor-pointer"
                 style={{ height: HEIGHT }}
-                onPointerDown={selectNearest}
-                onPointerMove={selectNearest}
-                onPointerLeave={(e) => {
-                    // Lifting a finger keeps the point selected
-                    if (e.pointerType === 'mouse') setSelectedIndex(null);
+                onPointerDown={(e) => setHoveredIndex(getNearest(e))}
+                onPointerMove={(e) => setHoveredIndex(getNearest(e))}
+                onPointerUp={(e) => {
+                    if (e.button === 0) onHold(points[getNearest(e)]);
                 }}
+                onPointerLeave={() => setHoveredIndex(null)}
+                onPointerCancel={() => setHoveredIndex(null)} // e.g. the page started scrolling
                 onKeyDown={handleKeyDown}
             >
                 {width > 0 && (
@@ -207,6 +216,17 @@ const TimeChart = ({ points, unit, name }: TimeChartProps) => {
                                     strokeWidth={2}
                                 />
                             ))}
+                        {/* Marks the held point while another is hovered over */}
+                        {index !== heldIndex && (
+                            <circle
+                                cx={getX(points[heldIndex].time)}
+                                cy={getY(points[heldIndex].value)}
+                                r={6}
+                                fill="white"
+                                stroke={LINE_COLOR}
+                                strokeWidth={2}
+                            />
+                        )}
                         <circle
                             cx={x}
                             cy={getY(selected.value)}
@@ -218,6 +238,18 @@ const TimeChart = ({ points, unit, name }: TimeChartProps) => {
                     </svg>
                 )}
             </div>
+
+            {/* Always the same height, so the page doesn't move while hovering between points with & without a note */}
+            {hasNotes && (
+                <div
+                    role="region"
+                    aria-label="Note"
+                    tabIndex={0} // So a long note can be scrolled by keyboard
+                    className="mt-1 h-20 overflow-y-auto border-t border-stone-300"
+                >
+                    {selected.note ?? <p className="mt-1 text-center text-sm text-stone-600">No note.</p>}
+                </div>
+            )}
         </div>
     );
 };

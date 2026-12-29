@@ -191,6 +191,10 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     );
     const handleLiftDeleted = useCallback((id: string) => removeLift(exercise.id, id), [exercise.id, removeLift]);
     const handleLiftsRetry = useCallback(() => refreshLifts(exercise.id), [exercise.id, refreshLifts]);
+    const handleSelectInChart = useCallback((lift: Lift) => {
+        setTableOneRepMax(lift.oneRepMax);
+        setTableLift(lift);
+    }, []);
     const handleUseInTable = useCallback((lift: Lift) => {
         setTableOneRepMax(lift.oneRepMax);
         setTableLift(lift);
@@ -305,6 +309,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                     useKgs={useKgs}
                     accountBodyWeight={accountBodyWeight}
                     onUseInTable={handleUseInTable}
+                    onSelectInChart={handleSelectInChart}
                     onUpdated={handleLiftUpdated}
                     onDeleted={handleLiftDeleted}
                 />
