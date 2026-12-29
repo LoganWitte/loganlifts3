@@ -85,6 +85,19 @@ export type ExerciseFields = Pick<
     'name' | 'description' | 'bodyParts' | 'category' | 'tags' | 'weightCoefficient'
 >;
 
+// The user's own details about an exercise, which only they can see
+export type ExerciseUserData = {
+    isFavorite: boolean; // Boolean @default(false)
+    note: string | null; // String | null
+};
+
+// Request body for '/api/exercises/userdata'. Omitted fields keep their current values.
+export type UpdateExerciseUserDataRequest = {
+    exerciseId: string;
+    isFavorite?: boolean;
+    note?: string | null; // null or empty removes the note
+};
+
 // Request body for '/api/exercises/create'
 // 'isApproved' may only be true for admins, which creates the exercise as global & approved immediately (no owned copy).
 export type CreateExerciseRequest = ExerciseFields & {

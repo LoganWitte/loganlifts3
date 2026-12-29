@@ -14,6 +14,8 @@ import UnitToggle from '@/app/components/UnitToggle';
 import StatusLabel from '@/app/components/StatusLabel';
 import Tag from '@/app/components/Tag';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
+import FavoriteButton from '../FavoriteButton';
+import ExerciseNote from './ExerciseNote';
 import LogLiftForm, { LOG_FORM_ID_PREFIX } from './LogLiftForm';
 import EquivalentLifts from './EquivalentLifts';
 import LiftHistory, { PreviousBest } from './LiftHistory';
@@ -49,6 +51,8 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
 
     // Keeps the filters last used on '/exercises'
     const { browseHref } = useExerciseContext();
+
+    const [favoriteError, setFavoriteError] = useState('');
 
     // Unit toggle, shared across pages & initialized from the user's preference ('UnitProvider').
     // Weights in the URL are always in pounds.
@@ -195,7 +199,13 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                 {isOwned && <StatusLabel label="Custom" color="orange" />}
                 {isOwned && exercise.isSuggested && <StatusLabel label="Suggested" color="green" />}
                 {isOwned && exercise.isRejected && <StatusLabel label="Rejected" color="red" />}
+                {status === 'authenticated' && <FavoriteButton exercise={exercise} setError={setFavoriteError} />}
             </div>
+            {favoriteError !== '' && (
+                <p role="alert" className="mb-2 text-sm text-red-700">
+                    {favoriteError}
+                </p>
+            )}
 
             <div className="mb-1 text-sm text-black">
                 <Tag tag={exercise.category} />
@@ -226,6 +236,8 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                         : `Weighted bodyweight exercise: equivalent weight = body weight + added weight ÷ ${weightCoefficient}.`}
                 </div>
             )}
+
+            {status === 'authenticated' && <ExerciseNote exerciseId={exercise.id} />}
 
             {isOwned && (
                 <EditExercisePanel

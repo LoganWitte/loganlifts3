@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
-import { BODY_PART_OPTIONS, CATEGORY_OPTIONS } from '@/lib/models';
+import { BODY_PART_OPTIONS, CATEGORY_OPTIONS, type Exercise } from '@/lib/models';
 import { searchExercises } from '@/lib/exerciseSearch';
 import { replaceUrl } from '@/lib/replaceUrl';
 import ExerciseCard, { type CalculatorParams } from './ExerciseCard';
@@ -21,6 +21,7 @@ const SEARCH_PARAM = 'search';
 const CATEGORY_PARAM = 'category';
 const BODY_PART_PARAM = 'bodyPart';
 const MINE_PARAM = 'mine';
+const FAVORITES_PARAM = 'favorites';
 const PAGE_PARAM = 'page';
 const PER_PAGE_PARAM = 'perPage';
 
@@ -49,6 +50,7 @@ const Page = () => {
         paramBodyPart !== null && BODY_PART_OPTIONS.includes(paramBodyPart) ? paramBodyPart : BODY_PART_OPTIONS[0],
     );
     const [mineOnly, setMineOnly] = useState(searchParams.get(MINE_PARAM) === 'true');
+    const [favoritesOnly, setFavoritesOnly] = useState(searchParams.get(FAVORITES_PARAM) === 'true');
     // Pagination (1-based page). Reset to the first page whenever a filter changes.
     const [page, setPage] = useState(parsePositiveIntParam(searchParams.get(PAGE_PARAM), 1, Number.MAX_SAFE_INTEGER));
     const [perPage, setPerPage] = useState(
@@ -76,6 +78,7 @@ const Page = () => {
     // otherwise it holds the most recent data (possibly from a previous visit) while refreshing.
     const {
         exercises: storedExercises,
+        userData,
         isLoading,
         error: fetchError,
         refreshExercises,
@@ -96,6 +99,7 @@ const Page = () => {
         setOrDelete(CATEGORY_PARAM, category !== CATEGORY_OPTIONS[0] ? category : null);
         setOrDelete(BODY_PART_PARAM, bodyPart !== BODY_PART_OPTIONS[0] ? bodyPart : null);
         setOrDelete(MINE_PARAM, mineOnly ? 'true' : null);
+        setOrDelete(FAVORITES_PARAM, favoritesOnly ? 'true' : null);
         setOrDelete(PAGE_PARAM, page !== 1 ? String(page) : null);
         setOrDelete(PER_PAGE_PARAM, perPage !== DEFAULT_PER_PAGE ? String(perPage) : null);
 
@@ -104,7 +108,18 @@ const Page = () => {
         setBrowseHref(href); // Used by "Back to exercises"
         if (query === searchParams.toString()) return;
         replaceUrl(href);
-    }, [searchQuery, category, bodyPart, mineOnly, page, perPage, searchParams, pathname, setBrowseHref]);
+    }, [
+        searchQuery,
+        category,
+        bodyPart,
+        mineOnly,
+        favoritesOnly,
+        page,
+        perPage,
+        searchParams,
+        pathname,
+        setBrowseHref,
+    ]);
 
     // Refreshes exercises each visit once session has loaded ('/api/exercises/get')
     // Re-fetches if the user signs in / out, since the result includes the user's own exercises
@@ -113,14 +128,27 @@ const Page = () => {
         refreshExercises();
     }, [status, refreshExercises]);
 
-    // Filters exercises by search query (name, description, tags, category, body parts), category, body part, and ownership
+    // Favorites are listed first. This only updates each visit, so exercises don't move as soon as they're starred.
+    const [listedFirst, setListedFirst] = useState<Set<string> | null>(null);
+    if (listedFirst === null && storedExercises !== null) {
+        setListedFirst(new Set(Object.keys(userData).filter((id) => userData[id].isFavorite)));
+    }
+
+    // Filters exercises by search query (name, description, tags, category, body parts), category, body part, ownership, and favorites
     const filteredExercises = useMemo(() => {
-        const ownOnly = mineOnly && status === 'authenticated';
-        return searchExercises(
-            exercises.filter((ex) => !ownOnly || ex.userId !== null),
-            { query: searchQuery, category, bodyPart },
+        const signedIn = status === 'authenticated';
+        const available = exercises.filter(
+            (ex) =>
+                (!(mineOnly && signedIn) || ex.userId !== null) &&
+                (!(favoritesOnly && signedIn) || userData[ex.id]?.isFavorite),
         );
-    }, [exercises, searchQuery, category, bodyPart, mineOnly, status]);
+        const isFirst = (ex: Exercise) => listedFirst?.has(ex.id) ?? false;
+        return searchExercises([...available.filter(isFirst), ...available.filter((ex) => !isFirst(ex))], {
+            query: searchQuery,
+            category,
+            bodyPart,
+        });
+    }, [exercises, userData, listedFirst, searchQuery, category, bodyPart, mineOnly, favoritesOnly, status]);
 
     // Clamps the page to the available pages (e.g. after results shrink), without changing the saved page
     const pageCount = getPageCount(filteredExercises.length, perPage);
@@ -199,18 +227,32 @@ const Page = () => {
 
                 <div className="mx-4 mt-2 flex flex-row flex-wrap items-center justify-between gap-2">
                     {status === 'authenticated' ? (
-                        <label className="flex flex-row items-center gap-2 text-left font-medium hover:cursor-pointer sm:text-lg">
-                            <input
-                                type="checkbox"
-                                className="scale-125 accent-orange-500 hover:cursor-pointer"
-                                checked={mineOnly}
-                                onChange={(e) => {
-                                    setMineOnly(e.target.checked);
-                                    setPage(1);
-                                }}
-                            />
-                            Show only my exercises
-                        </label>
+                        <div className="flex flex-col gap-1">
+                            <label className="flex flex-row items-center gap-2 text-left font-medium hover:cursor-pointer sm:text-lg">
+                                <input
+                                    type="checkbox"
+                                    className="scale-125 accent-orange-500 hover:cursor-pointer"
+                                    checked={favoritesOnly}
+                                    onChange={(e) => {
+                                        setFavoritesOnly(e.target.checked);
+                                        setPage(1);
+                                    }}
+                                />
+                                Show only favorites
+                            </label>
+                            <label className="flex flex-row items-center gap-2 text-left font-medium hover:cursor-pointer sm:text-lg">
+                                <input
+                                    type="checkbox"
+                                    className="scale-125 accent-orange-500 hover:cursor-pointer"
+                                    checked={mineOnly}
+                                    onChange={(e) => {
+                                        setMineOnly(e.target.checked);
+                                        setPage(1);
+                                    }}
+                                />
+                                Show only my exercises
+                            </label>
+                        </div>
                     ) : (
                         <div />
                     )}
@@ -238,7 +280,11 @@ const Page = () => {
                 ) : filteredExercises.length === 0 && isLoading ? (
                     <p className="col-span-full text-center text-lg font-semibold">Loading exercises...</p>
                 ) : filteredExercises.length === 0 ? (
-                    <p className="col-span-full text-center text-lg font-semibold">No exercises match these filters.</p>
+                    <p className="col-span-full text-center text-lg font-semibold">
+                        {favoritesOnly && status === 'authenticated'
+                            ? 'No favorites match these filters. Use the star on an exercise to add it.'
+                            : 'No exercises match these filters.'}
+                    </p>
                 ) : (
                     pageExercises.map((exercise) => (
                         <ExerciseCard key={exercise.id} exercise={exercise} calculatorParams={calculatorParams} />

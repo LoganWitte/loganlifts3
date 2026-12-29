@@ -38,11 +38,11 @@ datasource db {
 // The 'accounts' field is an array of Account objects, which store the user's linked OAuth accounts and their associated OAuth tokens. 
 // The 'sessions' field is an array of Session objects, which store the user's active sessions (if using the "database" session strategy).
 model User {
-  id                          String     @id @default(cuid())
+  id                          String             @id @default(cuid())
   // Username. Must be unique across all users, ignoring capitalization ('Citext' is PostgreSQL's case-insensitive text type).
-  name                        String?    @unique @db.Citext
+  name                        String?            @unique @db.Citext
   // User's email address, inherited from OAuth provider or entered manually for 'credentials' users. Must be unique across all users.
-  email                       String?    @unique
+  email                       String?            @unique
   // Whether the user's email address has been verified. For OAuth users, this value is inherited from the provider (Google or GitHub). 
   // For 'credentials' users, this value is set to true upon successful email verification via the Resend SDK.
   // For 'resend' users, this value is set to true upon successful magic link login via the Resend SDK.
@@ -64,23 +64,24 @@ model User {
   lifts                       Lift[] // User's logged lifts
   bodyWeight                  Float? // User's body weight, optional.
   // Whether user wants to have their 'bodyWeight' auto-updated when logging a lift. Defaults to true at account creation.
-  bodyWeightAutoUpdate        Boolean    @default(true)
+  bodyWeightAutoUpdate        Boolean            @default(true)
   // When 'bodyWeight' was last set (from '/account' or an auto-updating lift). Lifts logged before this time can't auto-update 'bodyWeight'.
   bodyWeightUpdatedAt         DateTime?
   bodyWeightEntries           BodyWeightEntry[] // Every body weight set from '/account'
-  isAdmin                     Boolean    @default(false)
+  exerciseUserData            ExerciseUserData[] // User's favorite exercises & notes about them
+  isAdmin                     Boolean            @default(false)
   bio                         String? // Optional, max MAX_BIO_LENGTH characters & MAX_BIO_LINES lines. Updated via '/api/account/bio'.
   // Privacy settings. A private profile (profilePublic = false) hides everything, including the username.
   // The other flags keep their values while the profile is private, and only apply once it is public.
   // Updated via '/api/account/privacy'.
-  profilePublic               Boolean    @default(false)
-  profilePhotoPublic          Boolean    @default(true)
-  bioPublic                   Boolean    @default(true)
-  bodyWeightPublic            Boolean    @default(false)
-  liftsPublic                 Boolean    @default(false)
+  profilePublic               Boolean            @default(false)
+  profilePhotoPublic          Boolean            @default(true)
+  bioPublic                   Boolean            @default(true)
+  bodyWeightPublic            Boolean            @default(false)
+  liftsPublic                 Boolean            @default(false)
   // Whether the user prefers kilograms over pounds. Weights are always stored in pounds, this only affects display & input.
   // Loaded into the session, & used as the initial unit by 'UnitProvider'. Updated via '/api/account/preferences/useKgs'.
-  prefersKgs                  Boolean    @default(false)
+  prefersKgs                  Boolean            @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -225,9 +226,26 @@ model Exercise {
   // When an exercise is approved this relation should be cleared.
   user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  Lifts Lift[]
+  Lifts    Lift[]
+  userData ExerciseUserData[]
 
   @@index([userId])
+}
+
+// A user's own details about an exercise, whether it's global or theirs. Always private to them.
+// Only exists for exercises the user has favorited or written a note about.
+model ExerciseUserData {
+  userId     String
+  exerciseId String
+  isFavorite Boolean @default(false)
+  note       String? // Max MAX_NOTE_LENGTH characters
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, exerciseId])
+  // Every user's details about an exercise (deleting exercises)
+  @@index([exerciseId])
 }
 
 model Lift {
