@@ -17,6 +17,11 @@ export const proxy = auth((req) => {
         return NextResponse.redirect(new URL(withSignInRedirect('/login', pathname + search), req.nextUrl.origin));
     }
 
+    // Redirects signed-out users from their lifts to login page
+    if (pathname.startsWith('/lifts') && !session?.user) {
+        return NextResponse.redirect(new URL(withSignInRedirect('/login', pathname + search), req.nextUrl.origin));
+    }
+
     // Redirects signed-out users from exercises/add page to login page
     if (pathname.startsWith('/exercises/add') && !session?.user) {
         return NextResponse.redirect(new URL(withSignInRedirect('/login', pathname + search), req.nextUrl.origin));
@@ -30,7 +35,7 @@ export const proxy = auth((req) => {
     return NextResponse.next();
 });
 
-// Limits proxy to these paths only (includes '/account', '/admin', and '/exercises/add' themselves)
+// Limits proxy to these paths only (includes '/account', '/admin', '/lifts', and '/exercises/add' themselves)
 export const config = {
-    matcher: ['/account/:path*', '/admin/:path*', '/exercises/add/:path*'],
+    matcher: ['/account/:path*', '/admin/:path*', '/lifts/:path*', '/exercises/add/:path*'],
 };

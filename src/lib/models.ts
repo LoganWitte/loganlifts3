@@ -176,6 +176,25 @@ export type LiftResponse = {
     bodyWeightUpdated: boolean;
 };
 
+// A lift on '/lifts', where the user sees all of their own lifts, including those on custom exercises
+export type MyLift = Pick<Lift, 'id' | 'weight' | 'reps' | 'oneRepMax' | 'bodyWeight' | 'addedWeight' | 'time'> & {
+    exercise: {
+        id: string;
+        name: string;
+        URLSlug: string | null; // null if its page is no longer available to the user (e.g. an un-approved global exercise)
+        weightCoefficient: number | null;
+    };
+};
+
+// Response from '/api/lifts/all'. 'prs' & 'total' are only included when loading from the newest lift.
+export type MyLiftsResponse = {
+    ok: true;
+    lifts: MyLift[]; // Newest first
+    hasMore: boolean; // Whether there are older lifts
+    prs?: MyLift[]; // Best lift for each exercise, sorted by exercise name
+    total?: number;
+};
+
 // A user's privacy settings, as stored on the 'User' model & sent to / returned by '/api/account/privacy'.
 // A private profile (profilePublic = false) hides everything, including the username.
 // The other flags keep their values while the profile is private, and only apply once it is public.
@@ -234,10 +253,12 @@ export type PublicProfileLifts = {
 };
 
 // A single profile as returned by '/api/users/[id]'.
-// The owner may view their own profile while it is private. They see exactly what others would see once it is public.
+// The owner may view their own profile while it is private. They see exactly what others would see once it is public,
+// except for their lifts, which they can always see.
 export type PublicProfile = Omit<PublicProfileSummary, 'name'> & {
     name: string | null; // Only null when the owner views their own profile without a username
-    lifts: PublicProfileLifts | null; // null when lifts are private
+    lifts: PublicProfileLifts | null; // null when lifts are private, unless 'isOwnProfile'
+    liftsPublic: boolean; // Whether others can see 'lifts'
     isOwnProfile: boolean;
     profilePublic: boolean; // Always true unless 'isOwnProfile'
 };

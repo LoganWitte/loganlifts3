@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Calculator, Dumbbell, Smartphone, Users } from 'lucide-react';
+import { Calculator, Dumbbell, History, Smartphone, Users } from 'lucide-react';
 
 const Page = () => {
     return (
@@ -36,6 +36,19 @@ const Page = () => {
                     <span className="font-semibold">Exercises</span>
                     <span className="text-sm font-normal">
                         Browse exercises, log your lifts, and track your previous bests.
+                    </span>
+                </div>
+            </Link>
+
+            <Link
+                href="/lifts"
+                className="mx-4 mb-2 flex w-fit flex-row items-center rounded-md border border-black bg-orange-500 p-2 text-left font-medium text-black hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] sm:w-[80%] sm:border-2 sm:text-lg"
+            >
+                <History className="mr-2" />
+                <div className="flex flex-col items-start">
+                    <span className="font-semibold">My Lifts</span>
+                    <span className="text-sm font-normal">
+                        See every lift you&apos;ve logged by day, and your PR&apos;s.
                     </span>
                 </div>
             </Link>

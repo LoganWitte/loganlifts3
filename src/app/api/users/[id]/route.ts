@@ -13,7 +13,8 @@ import {
 // Fetches a single public profile, including its PRs & recent lifts when they are public. Used by '/profiles/[id]'.
 // Usage: GET '/api/users/<id>'. Sign-in is optional, and only used to tell whether the viewer owns the profile.
 // - A private profile returns the same 404 as a nonexistent user (unless viewed by its owner), so its existence can't be probed.
-// - The owner may view their own private profile, seeing exactly what others would once it is public.
+// - The owner may view their own private profile, seeing exactly what others would once it is public, as well as
+//   their own lifts if they're private.
 export async function GET(_req: Request, ctx: RouteContext<'/api/users/[id]'>) {
     const { id } = await ctx.params;
 
@@ -32,13 +33,14 @@ export async function GET(_req: Request, ctx: RouteContext<'/api/users/[id]'>) {
         return NextResponse.json({ error: 'User does not exist.' }, { status: 404 });
     }
 
-    const lifts = user.liftsPublic
-        ? await prisma.lift.findMany({
-              where: { userId: user.id, ...PUBLIC_LIFT_WHERE },
-              orderBy: { time: 'desc' },
-              select: PUBLIC_LIFT_SELECT,
-          })
-        : [];
+    const lifts =
+        user.liftsPublic || user.id === viewerId
+            ? await prisma.lift.findMany({
+                  where: { userId: user.id, ...PUBLIC_LIFT_WHERE },
+                  orderBy: { time: 'desc' },
+                  select: PUBLIC_LIFT_SELECT,
+              })
+            : [];
 
     return NextResponse.json({ ok: true, profile: toPublicProfile(user, lifts, viewerId) });
 }

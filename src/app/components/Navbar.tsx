@@ -28,7 +28,7 @@ const Navbar = () => {
         }
     }
 
-    // Sized by the navbar's own space ('@3xl') rather than the screen's, as the notch takes up some of it in landscape
+    // Sized by the navbar's own space ('@4xl') rather than the screen's, as the notch takes up some of it in landscape
     return (
         <nav
             aria-label="Main"
@@ -40,7 +40,7 @@ const Navbar = () => {
                 </Link>
 
                 {/* Desktop Navigation - Hidden on mobile */}
-                <div className="hidden flex-1 items-center justify-end gap-4 text-center text-white @3xl:flex">
+                <div className="hidden flex-1 items-center justify-end gap-4 text-center text-white @4xl:flex">
                     <Link className="rounded-lg bg-[#00000080] p-2 select-none hover:bg-[#000000a0]" href="/calculator">
                         Lift Calculator
                     </Link>
@@ -52,6 +52,12 @@ const Navbar = () => {
                     </Link>
                     {status === 'authenticated' ? (
                         <>
+                            <Link
+                                className="min-w-22 rounded-lg bg-[#00000080] p-2 select-none hover:bg-[#000000a0]"
+                                href="/lifts"
+                            >
+                                My Lifts
+                            </Link>
                             <Link
                                 className="min-w-22 rounded-lg bg-[#00000080] p-2 select-none hover:bg-[#000000a0]"
                                 href="/account"
@@ -90,7 +96,7 @@ const Navbar = () => {
 
                 {/* Mobile Hamburger Button */}
                 <button
-                    className="flex flex-col rounded-lg border p-3 hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] @3xl:hidden"
+                    className="flex flex-col rounded-lg border p-3 hover:cursor-pointer hover:bg-[oklch(63.5%_0.213_47.604)] @4xl:hidden"
                     onClick={() => setMenuOpen(!menuOpen)}
                     aria-label="Toggle menu"
                     aria-expanded={menuOpen}
@@ -101,7 +107,7 @@ const Navbar = () => {
 
             {/* Mobile Menu */}
             {menuOpen && (
-                <div className="flex flex-col gap-2 border-t border-black bg-orange-500 p-4 @3xl:hidden">
+                <div className="flex flex-col gap-2 border-t border-black bg-orange-500 p-4 @4xl:hidden">
                     <Link
                         className="rounded-lg bg-[#00000080] p-2 text-white select-none hover:bg-[#000000a0]"
                         href="/calculator"
@@ -125,6 +131,13 @@ const Navbar = () => {
                     </Link>
                     {status === 'authenticated' ? (
                         <>
+                            <Link
+                                className="rounded-lg bg-[#00000080] p-2 text-white select-none hover:bg-[#000000a0]"
+                                href="/lifts"
+                                onClick={closeMenu}
+                            >
+                                My Lifts
+                            </Link>
                             <Link
                                 className="rounded-lg bg-[#00000080] p-2 text-white select-none hover:bg-[#000000a0]"
                                 href="/account"

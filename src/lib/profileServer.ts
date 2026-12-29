@@ -127,14 +127,19 @@ function toPublicProfileLifts(lifts: PublicLift[]): PublicProfileLifts {
 }
 
 // Builds the full profile for '/api/users/[id]'. Assumes 'canViewProfile' has already passed.
-// 'lifts' should only be fetched when 'user.liftsPublic' is true. They are ignored otherwise.
+// 'lifts' should only be fetched when 'user.liftsPublic' is true, or for the profile's owner. They are ignored otherwise.
 export function toPublicProfile(user: PublicUserRow, lifts: PublicLiftRow[], viewerId: string | null): PublicProfile {
     const isOwnProfile = viewerId !== null && user.id === viewerId;
+    // Owners see private lifts in full, as no one else can. Public lifts are shown as others see them.
+    const showBodyWeight = user.liftsPublic ? user.bodyWeightPublic : isOwnProfile;
     return {
         ...toPublicProfileSummary(user),
-        lifts: user.liftsPublic
-            ? toPublicProfileLifts(lifts.map((lift) => toPublicLift(lift, user.bodyWeightPublic)))
-            : null,
+        lifts:
+            user.liftsPublic || isOwnProfile
+                ? toPublicProfileLifts(lifts.map((lift) => toPublicLift(lift, showBodyWeight)))
+                : null,
+        liftCount: user.liftsPublic || isOwnProfile ? user._count.lifts : null,
+        liftsPublic: user.liftsPublic,
         isOwnProfile,
         // Others can only ever see public profiles
         profilePublic: isOwnProfile ? user.profilePublic : true,

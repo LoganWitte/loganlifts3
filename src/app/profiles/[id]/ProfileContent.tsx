@@ -205,6 +205,9 @@ const ProfileContent = () => {
                         >
                             Change privacy settings
                         </Link>
+                        <Link href="/lifts" className="text-sm text-blue-700 underline hover:underline sm:no-underline">
+                            See all of your lifts
+                        </Link>
                     </div>
                 </div>
             )}
@@ -245,6 +248,14 @@ const ProfileContent = () => {
                 <div className="mx-4 mb-2 sm:text-lg">This user&apos;s lifts are private.</div>
             ) : (
                 <>
+                    {/* Shown only to the profile's owner, as 'lifts' is null for others */}
+                    {!profile.liftsPublic && (
+                        <div className="mb-2 w-full px-4">
+                            <div className="rounded-md border-2 border-black bg-gray-300 p-2">
+                                Only you can see these lifts. Others see that your lifts are private.
+                            </div>
+                        </div>
+                    )}
                     <UnitToggle
                         falseString="Pounds"
                         trueString="Kilograms"
