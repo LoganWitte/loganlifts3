@@ -2,6 +2,7 @@
 
 import { memo, useState } from 'react';
 import { ArrowDown, Calculator, ChartLine, List, Pencil, Save, Trash2, X } from 'lucide-react';
+import { usesCableRatio } from '@/lib/liftChecks';
 import type { Category, Lift } from '@/lib/models';
 import ActionButton from '@/app/components/ActionButton';
 import LoadError from '@/app/components/LoadError';
@@ -156,21 +157,39 @@ const LiftRow = ({
     );
 };
 
-// Displays the user's best lift (highest estimated 1RM) for this exercise
+// Displays the user's best lift (highest estimated 1RM) for this exercise, or only for the machine & ratio chosen
 export const PreviousBest = ({
     lift,
+    machineLabel,
     weightCoefficient,
     useKgs,
 }: {
-    lift: Lift;
+    lift: Lift | undefined; // undefined if there are none with this machine & ratio
+    machineLabel: string | null; // e.g. "Hoist, 2:1"
     weightCoefficient: number | null;
     useKgs: boolean;
 }) => {
     const traditional = weightCoefficient === null;
+    const title = `Previous best${machineLabel !== null ? ` (${machineLabel})` : ''}`;
+
+    // Takes up as much space as a lift, so the form below doesn't move while the user is choosing a machine
+    if (lift === undefined) {
+        return (
+            <div className="mt-3 w-full px-4">
+                <div className="flex w-full flex-col items-center rounded-md border-2 border-black bg-white p-3">
+                    <div className="text-sm font-semibold wrap-anywhere text-stone-600">{title}</div>
+                    <div className="text-2xl font-bold sm:text-3xl">None yet</div>
+                    <div className="sm:text-lg">Your first lift sets your starting point.</div>
+                    <div className="text-sm text-stone-600">Each machine has its own best.</div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="mt-3 w-full px-4">
             <div className="flex w-full flex-col items-center rounded-md border-2 border-black bg-white p-3">
-                <div className="text-sm font-semibold text-stone-600">Previous best</div>
+                <div className="text-sm font-semibold wrap-anywhere text-stone-600">{title}</div>
                 <div className="text-2xl font-bold sm:text-3xl">
                     {!traditional && <span className="mr-1 text-base font-normal sm:text-lg">Equivalent to</span>}
                     {formatWeight(lift.weight, useKgs)} × {lift.reps}
@@ -196,7 +215,10 @@ const LIFTS_SHOWN = 30;
 
 interface LiftHistoryProps {
     lifts: Lift[] | null; // Oldest first, as returned by '/api/lifts/get'. null while loading.
-    bestLiftId: string | undefined;
+    bestLiftIds: Set<string>; // One for each machine & ratio
+    chartLifts: Lift[]; // Those with the machine & ratio which are chosen, as others can't be compared
+    mixKey: string; // Changes with the machine & ratio (see 'useMixKey')
+    machineLabel: string | null; // Describes them, e.g. "Hoist, 2:1"
     error: string;
     onRetry: () => void; // Loads the lifts again after an error
     weightCoefficient: number | null;
@@ -213,7 +235,10 @@ interface LiftHistoryProps {
 // Only re-renders when its props change ('memo'), so a long list doesn't slow down typing in the log form.
 const LiftHistory = memo(function LiftHistory({
     lifts,
-    bestLiftId,
+    bestLiftIds,
+    chartLifts,
+    mixKey,
+    machineLabel,
     error,
     onRetry,
     weightCoefficient,
@@ -228,7 +253,8 @@ const LiftHistory = memo(function LiftHistory({
     const [expanded, setExpanded] = useState(true);
     const [shownCount, setShownCount] = useState(LIFTS_SHOWN);
     const [view, setView] = useState<'list' | 'chart'>('list');
-    const [heldDay, setHeldDay] = useState<number | null>(null); // Day selected in the chart, kept while viewing the list
+    // Day selected in the chart, kept while viewing the list. Ignored after choosing another machine.
+    const [held, setHeld] = useState<{ mixKey: string; day: number } | null>(null);
     // The last lift deleted, which can be put back until the user leaves the page
     const [deletedLift, setDeletedLift] = useState<Lift | null>(null);
 
@@ -274,7 +300,7 @@ const LiftHistory = memo(function LiftHistory({
 
                     <div className="my-2 text-sm text-stone-600">
                         {showChart
-                            ? `Your best estimated 1RM each day${weightCoefficient === null ? '' : ', including body weight'}. Select a day to keep it shown, and use it in the table above.`
+                            ? `Your best estimated 1RM each day${machineLabel !== null ? ` (${machineLabel})` : ''}${weightCoefficient === null ? '' : ', including body weight'}. Select a day to keep it shown, and use it in the table above.`
                             : 'Newest first. Use a lift in the table above, or edit / delete it.'}
                     </div>
 
@@ -292,14 +318,21 @@ const LiftHistory = memo(function LiftHistory({
                         />
                     )}
 
-                    {showChart && (
+                    {showChart && chartLifts.length === 0 && (
+                        <p className="w-full border-2 border-black p-2 py-4 text-center text-sm text-stone-600">
+                            No lifts with this machine{usesCableRatio(category) && ' and ratio'} yet. Choose another in
+                            the form above to see its chart.
+                        </p>
+                    )}
+                    {showChart && chartLifts.length > 0 && (
                         <LiftChart
-                            lifts={lifts}
+                            key={mixKey}
+                            lifts={chartLifts}
                             weightCoefficient={weightCoefficient}
                             useKgs={useKgs}
-                            heldDay={heldDay}
+                            heldDay={held?.mixKey === mixKey ? held.day : null}
                             onHold={(day, lift) => {
-                                setHeldDay(day);
+                                setHeld({ mixKey, day });
                                 onSelectInChart(lift);
                             }}
                         />
@@ -323,7 +356,7 @@ const LiftHistory = memo(function LiftHistory({
                                     <LiftRow
                                         key={lift.id}
                                         lift={lift}
-                                        isBest={lift.id === bestLiftId}
+                                        isBest={bestLiftIds.has(lift.id)}
                                         weightCoefficient={weightCoefficient}
                                         category={category}
                                         useKgs={useKgs}

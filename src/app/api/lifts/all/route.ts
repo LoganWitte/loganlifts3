@@ -66,12 +66,19 @@ export async function GET(req: Request) {
     };
     if (before !== null) return NextResponse.json(page);
 
-    // The first of each exercise is kept ('distinct'): the highest 1RM, or the earliest if tied, matching '/exercises/[exercise]'
+    // The first of each exercise, machine & cable ratio is kept ('distinct'): the highest 1RM, or the earliest if tied, matching
+    // '/exercises/[exercise]'
     const [prs, all] = await Promise.all([
         prisma.lift.findMany({
             where: { userId },
-            distinct: ['exerciseId'],
-            orderBy: [{ exerciseId: 'asc' }, { oneRepMax: 'desc' }, { time: 'asc' }],
+            distinct: ['exerciseId', 'machineId', 'cableRatio'],
+            orderBy: [
+                { exerciseId: 'asc' },
+                { machineId: 'asc' },
+                { cableRatio: 'asc' },
+                { oneRepMax: 'desc' },
+                { time: 'asc' },
+            ],
             select: MY_LIFT_SELECT,
         }),
         prisma.lift.aggregate({ where: { userId }, _count: true, _min: { time: true } }),

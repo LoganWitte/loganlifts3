@@ -38,9 +38,16 @@ function formatLiftSummary(lift: PublicLift, useKgs: boolean): string {
         : `${lift.reps} ${lift.reps === 1 ? 'rep' : 'reps'}`;
 }
 
+// e.g. "On a machine, 2:1". null if neither is known.
+function formatMachine({ onMachine, cableRatio }: PublicLift): string | null {
+    const parts = [onMachine ? 'On a machine' : null, cableRatio !== null ? `${cableRatio}:1` : null];
+    return parts.filter((part) => part !== null).join(', ') || null;
+}
+
 // Values displayed for each recent lift, matching 'LiftStats' in 'LiftHistory'
 const PublicLiftStats = ({ lift, useKgs }: { lift: PublicLift; useKgs: boolean }) => {
     const traditional = lift.exercise.weightCoefficient === null;
+    const machine = formatMachine(lift);
     return (
         <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-left sm:grid-cols-3">
             <LiftStat label="Time" value={formatLiftTime(lift.time)} />
@@ -52,6 +59,7 @@ const PublicLiftStats = ({ lift, useKgs }: { lift: PublicLift; useKgs: boolean }
             />
             <LiftStat label="Reps" value={String(lift.reps)} />
             <LiftStat label="Estimated 1RM" value={formatOptionalWeight(lift.oneRepMax, useKgs)} />
+            {machine !== null && <LiftStat label="Machine" value={machine} />}
         </div>
     );
 };
@@ -121,7 +129,11 @@ const ProfileLifts = ({
                         <span className="text-lg font-bold">{lift.exercise.name}</span>
                         <span className="flex flex-col sm:items-end">
                             <span className="font-semibold">{formatLiftSummary(lift, useKgs)}</span>
-                            <span className="text-xs text-stone-600">{formatLiftTime(lift.time)}</span>
+                            <span className="text-xs text-stone-600">
+                                {[formatMachine(lift), formatLiftTime(lift.time)]
+                                    .filter((part) => part !== null)
+                                    .join(', ')}
+                            </span>
                         </span>
                     </Link>
                 ))}

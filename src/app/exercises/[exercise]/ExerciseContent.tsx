@@ -24,6 +24,7 @@ import LogLiftForm, { LOG_FORM_ID_PREFIX } from './LogLiftForm';
 import EquivalentLifts from './EquivalentLifts';
 import LiftHistory, { PreviousBest } from './LiftHistory';
 import EditExercisePanel from './EditExercisePanel';
+import { useMachineLabel, useMixKey } from './useMachineLabel';
 import {
     getFormEffectiveWeight,
     toDateTimeInputValue,
@@ -118,11 +119,18 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
 
     const [logValues, setLogValues] = useState<LiftFormValues>(() => makeLogValues(accountBodyWeight));
 
+    // Rep table 1RM set by the user (pounds). null uses the previous best, or the current set if there is none.
+    const [tableOneRepMax, setTableOneRepMax] = useState<number | null>(null);
+    const [chosenLift, setChosenLift] = useState<Lift | null>(null); // The lift it was chosen from, or null if typed
+
     // Called when the user changes the form, unlike when it's filled in for them
     function handleLogValuesChange(values: LiftFormValues) {
         setLogValues(values);
         if (values.machineId !== logValues.machineId || values.cableRatio !== logValues.cableRatio) {
             machinePrefilled.current = true;
+            // The rep table goes back to the previous best, which is now for another machine
+            setTableOneRepMax(null);
+            setChosenLift(null);
         }
         if (userId === undefined) return;
         // Until the last lift is loaded, empty fields haven't been left empty by the user
@@ -229,15 +237,33 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
         }));
     }, [lifts]);
 
-    // Best lift (highest estimated 1RM)
-    const bestLift: Lift | undefined = useMemo(() => {
-        if (lifts === null || lifts.length === 0) return undefined;
-        return lifts.reduce((best, lift) => (lift.oneRepMax > best.oneRepMax ? lift : best));
-    }, [lifts]);
+    // The same weight feels different on each machine & ratio, so progress is only for the ones chosen in the form. For exercises
+    // which don't use them, this is every lift.
+    const getMixKey = useMixKey();
+    const getMachineLabel = useMachineLabel();
+    const { machineId, cableRatio } = logValues;
+    const mixKey = getMixKey(exercise.category, { machineId, cableRatio });
+    const machineLabel = usesMachine(exercise.category)
+        ? getMachineLabel({ machineId, cableRatio: cableRatio ?? null })
+        : null;
+    const comparableLifts = useMemo(
+        () => (lifts ?? []).filter((lift) => getMixKey(exercise.category, lift) === mixKey),
+        [lifts, getMixKey, exercise.category, mixKey],
+    );
 
-    // Rep table 1RM set by the user (pounds). null uses the previous best, or the current set if there is none.
-    const [tableOneRepMax, setTableOneRepMax] = useState<number | null>(null);
-    const [chosenLift, setChosenLift] = useState<Lift | null>(null); // The lift it was chosen from, or null if typed
+    // Best lift (highest estimated 1RM) for every machine & ratio
+    const bestLifts = useMemo(() => {
+        const best = new Map<string, Lift>();
+        for (const lift of lifts ?? []) {
+            const key = getMixKey(exercise.category, lift);
+            const current = best.get(key);
+            if (current === undefined || lift.oneRepMax > current.oneRepMax) best.set(key, lift);
+        }
+        return best;
+    }, [lifts, getMixKey, exercise.category]);
+    const bestLift = bestLifts.get(mixKey);
+    const bestLiftIds = useMemo(() => new Set([...bestLifts.values()].map((lift) => lift.id)), [bestLifts]);
+
     // Follows changes to the lift. If it was deleted, the table goes back to its default (unless the deletion is undone).
     const tableLift = (chosenLift !== null && lifts?.find((lift) => lift.id === chosenLift.id)) || null;
     const tableOverride = chosenLift === null ? tableOneRepMax : (tableLift?.oneRepMax ?? null);
@@ -356,8 +382,13 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
             <UnitToggle falseString="Pounds" trueString="Kilograms" value={useKgs} setValue={handleUnitToggle} />
 
             {/* Shown first, as context for logging the next set */}
-            {bestLift !== undefined && (
-                <PreviousBest lift={bestLift} weightCoefficient={weightCoefficient} useKgs={useKgs} />
+            {lifts !== null && lifts.length > 0 && (
+                <PreviousBest
+                    lift={bestLift}
+                    machineLabel={machineLabel}
+                    weightCoefficient={weightCoefficient}
+                    useKgs={useKgs}
+                />
             )}
 
             <LogLiftForm
@@ -375,6 +406,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                 usingAccountBodyWeight={usesAccountBodyWeight(logValues, weightCoefficient, accountBodyWeight)}
                 accountBodyWeight={accountBodyWeight}
                 lifts={lifts}
+                comparableLifts={comparableLifts}
                 onUnconfirmed={handleLiftsRetry}
                 onLogged={handleLogged}
                 onUndone={handleLogUndone}
@@ -397,7 +429,10 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
             {status === 'authenticated' && (
                 <LiftHistory
                     lifts={lifts}
-                    bestLiftId={bestLift?.id}
+                    bestLiftIds={bestLiftIds}
+                    chartLifts={comparableLifts}
+                    mixKey={mixKey}
+                    machineLabel={machineLabel}
                     error={liftsError}
                     onRetry={handleLiftsRetry}
                     weightCoefficient={weightCoefficient}

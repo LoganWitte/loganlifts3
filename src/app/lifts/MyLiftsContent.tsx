@@ -19,7 +19,7 @@ import { useMyLiftsContext } from '@/app/components/contextProviders/MyLiftsProv
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
 import DeletedLiftBar from '@/app/exercises/[exercise]/DeletedLiftBar';
 import useLiftEditor from '@/app/exercises/[exercise]/useLiftEditor';
-import { useMachineLabel } from '@/app/exercises/[exercise]/useMachineLabel';
+import { useMachineLabel, useMixKey } from '@/app/exercises/[exercise]/useMachineLabel';
 import { formatDay, formatLiftTime, formatSet, formatWeight } from '@/app/exercises/[exercise]/liftDisplay';
 import LiftCalendar from './LiftCalendar';
 import MuscleSets from './MuscleSets';
@@ -215,23 +215,42 @@ const DayList = ({ lifts, prs, useKgs, onChange }: DayListProps) => {
     ));
 };
 
-// The best lift for each exercise, matching the PRs on profiles
+// The best lift for each exercise. If it was done on different machines or cable ratios, each has its own.
 const PrList = ({ prs, useKgs }: { prs: MyLift[]; useKgs: boolean }) => {
-    return prs.map((lift) => (
+    const getMachineLabel = useMachineLabel();
+    const exercises = useMemo(() => {
+        const exercises = new Map<string, MyLift[]>(); // Keyed by exercise id, in the same order as 'prs'
+        for (const lift of prs) exercises.set(lift.exercise.id, [...(exercises.get(lift.exercise.id) ?? []), lift]);
+        return [...exercises.values()];
+    }, [prs]);
+
+    return exercises.map((lifts) => (
         <div
-            key={lift.id}
-            className="flex w-full flex-col gap-1 rounded-md border-2 border-black bg-white p-3 text-left sm:flex-row sm:items-center sm:justify-between"
+            key={lifts[0].exercise.id}
+            className="flex w-full flex-col gap-1 rounded-md border-2 border-black bg-white p-3 text-left sm:flex-row sm:justify-between"
         >
             <h2 className="sm:text-lg">
-                <ExerciseName exercise={lift.exercise} />
+                <ExerciseName exercise={lifts[0].exercise} />
             </h2>
-            <div className="flex flex-col sm:items-end">
-                <span className="font-semibold">{formatSet(lift, useKgs)}</span>
-                <span className="text-sm">
-                    Estimated 1RM: <span className="font-semibold">{formatWeight(lift.oneRepMax, useKgs)}</span>
-                </span>
-                <span className="text-xs text-stone-600">{formatLiftTime(lift.time)}</span>
-            </div>
+            <ul className="flex flex-col gap-2">
+                {lifts
+                    .map((lift) => ({
+                        lift,
+                        label: getMachineLabel(lift) ?? (lifts.length > 1 ? 'No machine chosen' : null),
+                    }))
+                    .sort((a, b) => (a.label ?? '').localeCompare(b.label ?? '', undefined, { numeric: true }))
+                    .map(({ lift, label }) => (
+                        <li key={lift.id} className="flex flex-col sm:items-end">
+                            {label !== null && <span className="text-sm font-medium wrap-anywhere">{label}</span>}
+                            <span className="font-semibold">{formatSet(lift, useKgs)}</span>
+                            <span className="text-sm">
+                                Estimated 1RM:{' '}
+                                <span className="font-semibold">{formatWeight(lift.oneRepMax, useKgs)}</span>
+                            </span>
+                            <span className="text-xs text-stone-600">{formatLiftTime(lift.time)}</span>
+                        </li>
+                    ))}
+            </ul>
         </div>
     ));
 };
@@ -265,6 +284,19 @@ const MyLiftsContent = () => {
     }, [status, refreshMyLifts]);
 
     useRefreshMachines(status === 'authenticated');
+
+    // If a machine was just deleted, its PRs are combined with those of lifts without one, like the API does
+    const getMixKey = useMixKey();
+    const prs = useMemo(() => {
+        const best = new Map<string, MyLift>();
+        for (const lift of myLifts?.prs ?? []) {
+            const key = `${lift.exercise.id}|${getMixKey(lift.exercise.category, lift)}`;
+            const current = best.get(key);
+            if (current === undefined || lift.oneRepMax > current.oneRepMax) best.set(key, lift);
+        }
+        return [...best.values()];
+    }, [myLifts, getMixKey]);
+    const exerciseCount = new Set(prs.map((lift) => lift.exercise.id)).size;
 
     const [change, setChange] = useState<Change | null>(null);
     const { getLiftEntry, upsertLift } = useLiftContext();
@@ -303,9 +335,8 @@ const MyLiftsContent = () => {
             ) : (
                 <>
                     <div className="mx-4 mb-2 sm:text-lg">
-                        {myLifts.total.toLocaleString()} {myLifts.total === 1 ? 'lift' : 'lifts'} across{' '}
-                        {myLifts.prs.length} {myLifts.prs.length === 1 ? 'exercise' : 'exercises'}. Only you can see
-                        this page.
+                        {myLifts.total.toLocaleString()} {myLifts.total === 1 ? 'lift' : 'lifts'} across {exerciseCount}{' '}
+                        {exerciseCount === 1 ? 'exercise' : 'exercises'}. Only you can see this page.
                     </div>
 
                     <UnitToggle falseString="Pounds" trueString="Kilograms" value={useKgs} setValue={setUseKgs} />
@@ -324,18 +355,18 @@ const MyLiftsContent = () => {
 
                     <div className="mt-3 flex w-full flex-col items-center gap-3 sm:px-4">
                         {view === 'days' ? (
-                            <DayList lifts={myLifts.lifts} prs={myLifts.prs} useKgs={useKgs} onChange={setChange} />
+                            <DayList lifts={myLifts.lifts} prs={prs} useKgs={useKgs} onChange={setChange} />
                         ) : view === 'calendar' ? (
                             <LiftCalendar
                                 firstTime={myLifts.firstTime}
                                 renderLifts={(lifts) => (
-                                    <DayList lifts={lifts} prs={myLifts.prs} useKgs={useKgs} onChange={setChange} />
+                                    <DayList lifts={lifts} prs={prs} useKgs={useKgs} onChange={setChange} />
                                 )}
                             />
                         ) : view === 'muscles' ? (
                             <MuscleSets firstTime={myLifts.firstTime} />
                         ) : (
-                            <PrList prs={myLifts.prs} useKgs={useKgs} />
+                            <PrList prs={prs} useKgs={useKgs} />
                         )}
 
                         {/* Failed refresh, or failed to load older lifts */}

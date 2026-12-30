@@ -240,7 +240,7 @@ export type MyLiftsResponse = {
     ok: true;
     lifts: MyLift[]; // Newest first
     hasMore: boolean; // Whether there are older lifts
-    prs?: MyLift[]; // Best lift for each exercise, sorted by exercise name
+    prs?: MyLift[]; // Best lift for each exercise, machine & cable ratio, sorted by exercise name
     total?: number;
     firstTime?: string | null; // Time of the oldest lift
 };
@@ -458,6 +458,8 @@ export type PublicLift = {
     bodyWeight: number | null; // null when body weight is private
     addedWeight: number | null;
     note: string | null; // null unless the user made it public
+    onMachine: boolean; // Whether the user chose a machine. Its name is always private.
+    cableRatio: number | null;
     exercise: { name: string; URLSlug: string; category: Category; weightCoefficient: number | null };
 };
 

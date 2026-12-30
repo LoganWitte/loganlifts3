@@ -45,6 +45,8 @@ export const PUBLIC_LIFT_SELECT = {
     addedWeight: true,
     note: true, // Only returned if 'notePublic' is true (see 'toPublicLift')
     notePublic: true,
+    machineId: true, // Only whether there is one is returned
+    cableRatio: true,
     exercise: { select: { name: true, URLSlug: true, category: true, weightCoefficient: true } },
 } satisfies Prisma.LiftSelect;
 
@@ -112,6 +114,8 @@ export function toPublicLift(lift: PublicLiftRow, bodyWeightPublic: boolean): Pu
         bodyWeight: bodyWeightPublic ? lift.bodyWeight : null,
         addedWeight: lift.addedWeight,
         note: lift.notePublic ? lift.note : null,
+        onMachine: lift.machineId !== null,
+        cableRatio: lift.cableRatio,
         exercise: {
             name: lift.exercise.name,
             URLSlug: lift.exercise.URLSlug,

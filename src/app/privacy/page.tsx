@@ -111,6 +111,10 @@ const Page = () => {
                             <strong>Notes on lifts:</strong> private unless you make one public.
                         </li>
                         <li>
+                            <strong>Machines:</strong> their names are always private. If your lifts are public, others
+                            can see that a lift was done on a machine, and its pulley ratio.
+                        </li>
+                        <li>
                             <strong>Exercises you suggest:</strong> we can see your username and email address beside
                             them. If we approve one, everyone can use it, but it isn&apos;t shown as yours.
                         </li>

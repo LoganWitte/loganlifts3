@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BicepsFlexed, LogIn, Trophy, Undo2 } from 'lucide-react';
-import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/lib/liftChecks';
+import { checkLiftFields, checkCalculatedWeight, usesCableRatio, type LiftFieldErrors } from '@/lib/liftChecks';
 import { throwConfetti } from '@/lib/confetti';
 import { readDraft, removeDraft, saveDraft } from '@/lib/drafts';
 import { fetchJson } from '@/lib/fetchJson';
@@ -13,6 +13,7 @@ import type { Category, DeleteLiftRequest, Lift } from '@/lib/models';
 import LastSession from './LastSession';
 import LiftFieldInputs, { EMPTY_LIFT_FIELD_ERRORS, toLiftFields, type LiftFormValues } from './LiftFieldInputs';
 import { formatWeight } from './liftDisplay';
+import { useMixKey } from './useMachineLabel';
 
 export const LOG_FORM_ID_PREFIX = 'log'; // Prefix of its input ids
 
@@ -41,6 +42,7 @@ interface LogLiftFormProps {
     usingAccountBodyWeight: boolean;
     accountBodyWeight: number | null;
     lifts: Lift[] | null; // The user's lifts for this exercise, or null while loading
+    comparableLifts: Lift[]; // Those with the machine & ratio which are chosen
     // Called if a lift was sent without a response, to load the user's lifts & find out whether it was saved
     onUnconfirmed: () => void;
     // Called after a lift is logged. The parent adds it to the lift list and resets the form's time.
@@ -66,11 +68,13 @@ const LogLiftForm = ({
     usingAccountBodyWeight,
     accountBodyWeight,
     lifts,
+    comparableLifts,
     onUnconfirmed,
     onLogged,
     onUndone,
 }: LogLiftFormProps) => {
     const traditional = weightCoefficient === null;
+    const getMixKey = useMixKey();
 
     // Returns to this page after signing in, keeping the entered weight & reps (read by 'ExerciseContent')
     const pathname = usePathname();
@@ -104,7 +108,7 @@ const LogLiftForm = ({
         else removeDraft(userId, attemptDraft);
     }
 
-    // 'previousBest' is the highest 1RM of the user's other lifts for this exercise, or null if there are none
+    // 'previousBest' is the highest 1RM of the user's other lifts for this exercise (& machine), or null if there are none
     function celebrateIfPr(lift: Lift, previousBest: number | null) {
         if (previousBest === null || lift.oneRepMax - previousBest < MIN_PR_INCREASE) return;
         setNewPr({ from: previousBest, to: lift.oneRepMax });
@@ -123,7 +127,9 @@ const LogLiftForm = ({
         setLogOutput([`Your ${formatWeight(lift.weight, useKgs)} × ${lift.reps} lift was saved.`]);
         setLogOutputColor('green');
         setUndoable({ id: lift.id, previousBodyWeight: null });
-        const others = lifts.filter(({ id }) => id !== lift.id).map(({ oneRepMax }) => oneRepMax);
+        const others = lifts
+            .filter((other) => other.id !== lift.id && getMixKey(category, other) === getMixKey(category, lift))
+            .map(({ oneRepMax }) => oneRepMax);
         celebrateIfPr(lift, others.length > 0 ? Math.max(...others) : null);
         onLogged(lift, true, false); // It may have updated the account body weight
     });
@@ -220,7 +226,11 @@ const LogLiftForm = ({
             const previousBest: number | null = data.previousBest;
             setLogOutput([
                 `Logged ${formatWeight(lift.weight, useKgs)} × ${lift.reps}.` +
-                    (previousBest === null ? ' This is your first lift for this exercise!' : '') +
+                    (previousBest !== null
+                        ? ''
+                        : data.isFirstLift
+                          ? ' This is your first lift for this exercise!'
+                          : ` It's your first with this machine${usesCableRatio(category) ? ' and ratio' : ''}, so it sets your starting point.`) +
                     (data.bodyWeightUpdated ? ' Your account body weight was updated.' : ''),
             ]);
             setLogOutputColor('green');
@@ -274,7 +284,14 @@ const LogLiftForm = ({
             <div className="flex w-full flex-col items-center rounded-md border-2 border-black bg-white p-3">
                 <h2 className="mb-2 text-lg font-semibold sm:text-xl">Log a lift</h2>
 
-                {lifts !== null && <LastSession lifts={lifts} weightCoefficient={weightCoefficient} useKgs={useKgs} />}
+                {lifts !== null && lifts.length > 0 && (
+                    <LastSession
+                        lifts={comparableLifts}
+                        weightCoefficient={weightCoefficient}
+                        category={category}
+                        useKgs={useKgs}
+                    />
+                )}
 
                 <LiftFieldInputs
                     values={values}
