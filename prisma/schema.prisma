@@ -74,6 +74,7 @@ model User {
   bodyWeightUpdatedAt         DateTime?
   bodyWeightEntries           BodyWeightEntry[] // Every body weight set from '/account'
   exerciseUserData            ExerciseUserData[] // User's favorite exercises & notes about them
+  machines                    Machine[] // Machines the user trains with
   reportsSent                 Report[]           @relation("ReportsSent") // Reports the user sent about other users
   reportsReceived             Report[]           @relation("ReportsReceived") // Reports other users sent about them
   moderations                 Moderation[]       @relation("Moderated") // What admins decided about reports of the user
@@ -261,6 +262,20 @@ model ExerciseUserData {
   @@index([exerciseId])
 }
 
+// A machine or cable stack the user trains with, named by them (e.g. "Hoist"). The same weight feels different on each one, so
+// lifts can say which was used. Private, & used for any exercise.
+model Machine {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String // Max MAX_MACHINE_NAME_LENGTH characters. Upper & lower case aren't different names.
+  createdAt DateTime @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lifts Lift[]
+
+  @@unique([userId, name])
+}
+
 model Lift {
   id          String   @id @default(cuid())
   userId      String
@@ -274,17 +289,24 @@ model Lift {
   note        String? // Max MAX_NOTE_LENGTH characters
   // Whether others can see 'note', if the user's profile & lifts are also public
   notePublic  Boolean  @default(false)
+  // Only for machine & cable exercises (see 'usesMachine' in lib/liftChecks.ts). Private, unlike 'cableRatio'.
+  machineId   String?
+  // Only for cable exercises. How many times lighter the weight feels than the stack, e.g. 2 for 2:1. null if not known.
+  cableRatio  Float?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  machine  Machine? @relation(fields: [machineId], references: [id], onDelete: SetNull)
 
   // A user's lifts, for one exercise ('/api/lifts/get') or all of them (profiles)
   @@index([userId, exerciseId])
   // Every user's lifts for an exercise (updating & deleting exercises)
   @@index([exerciseId])
+  // Deleting machines
+  @@index([machineId])
 }
 
 enum ReportType {

@@ -7,10 +7,12 @@ import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigat
 import { useSession } from 'next-auth/react';
 import { readDraft, removeDraft, saveDraft } from '@/lib/drafts';
 import { getOneRepMax } from '@/lib/formulas';
+import { usesMachine } from '@/lib/liftChecks';
 import type { Exercise, Lift } from '@/lib/models';
 import { replaceUrl } from '@/lib/replaceUrl';
 import { useExerciseContext } from '@/app/components/contextProviders/ExerciseProvider';
 import { useLiftContext } from '@/app/components/contextProviders/LiftProvider';
+import { useRefreshMachines } from '@/app/components/contextProviders/MachineProvider';
 import LoadError from '@/app/components/LoadError';
 import UnitToggle from '@/app/components/UnitToggle';
 import StatusLabel from '@/app/components/StatusLabel';
@@ -42,6 +44,8 @@ type LogDraft = {
     time?: string; // Only if they changed it
     note?: string;
     notePublic?: boolean;
+    machineId?: string | null;
+    cableRatio?: number | null;
 };
 
 interface ExerciseDetailProps {
@@ -107,6 +111,8 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
             timeEdited: draft.time !== undefined,
             note: draft.note ?? '',
             notePublic: draft.notePublic ?? false,
+            machineId: draft.machineId ?? null,
+            cableRatio: draft.cableRatio ?? null,
         };
     }
 
@@ -115,6 +121,9 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
     // Called when the user changes the form, unlike when it's filled in for them
     function handleLogValuesChange(values: LiftFormValues) {
         setLogValues(values);
+        if (values.machineId !== logValues.machineId || values.cableRatio !== logValues.cableRatio) {
+            machinePrefilled.current = true;
+        }
         if (userId === undefined) return;
         // Until the last lift is loaded, empty fields haven't been left empty by the user
         const empty = lastLiftPrefilled.current ? null : undefined;
@@ -127,6 +136,9 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
             time: values.timeEdited ? values.time : undefined,
             note: values.note,
             notePublic: values.notePublic,
+            // Until then, they're filled in from the last lift instead
+            machineId: machinePrefilled.current ? values.machineId : undefined,
+            cableRatio: machinePrefilled.current ? (values.cableRatio ?? null) : undefined,
         };
         saveDraft(userId, draftName, newDraft);
 
@@ -199,6 +211,23 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
         }));
         setLogResetKey((current) => current + 1);
     }, [lifts, logValues, traditional]);
+
+    // Also fills the machine & ratio from the last lift, even if the URL has a weight, unless the user has chosen them.
+    // Only loaded for exercises which use them.
+    useRefreshMachines(status === 'authenticated' && usesMachine(exercise.category));
+    const machinePrefilled = useRef(draft.machineId !== undefined);
+    useEffect(() => {
+        if (machinePrefilled.current || lifts === null) return;
+        machinePrefilled.current = true;
+        const lastLift = lifts[lifts.length - 1];
+        if (lastLift === undefined) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setLogValues((current) => ({
+            ...current,
+            machineId: lastLift.machineId,
+            cableRatio: lastLift.cableRatio,
+        }));
+    }, [lifts]);
 
     // Best lift (highest estimated 1RM)
     const bestLift: Lift | undefined = useMemo(() => {
@@ -335,7 +364,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                 userId={userId}
                 exerciseId={exercise.id}
                 weightCoefficient={weightCoefficient}
-                usesBarbell={exercise.category === 'Barbell'}
+                category={exercise.category}
                 values={logValues}
                 setValues={handleLogValuesChange}
                 resetKey={logResetKey}
@@ -372,6 +401,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                     error={liftsError}
                     onRetry={handleLiftsRetry}
                     weightCoefficient={weightCoefficient}
+                    category={exercise.category}
                     useKgs={useKgs}
                     accountBodyWeight={accountBodyWeight}
                     onUseInTable={handleUseInTable}

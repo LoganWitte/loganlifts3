@@ -11,7 +11,7 @@ import {
     checkCalculatedWeight,
     calculateLiftOneRepMax,
 } from '@/lib/liftChecks';
-import { getLoggableExercise, autoUpdateBodyWeight } from '@/lib/liftServer';
+import { getLoggableExercise, getLiftMachineData, autoUpdateBodyWeight } from '@/lib/liftServer';
 import type { LiftFields } from '@/lib/models';
 
 const LIFT_ID = /^[a-zA-Z0-9-]{20,40}$/;
@@ -72,6 +72,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Invalid lift provided.', details: weightCheck.errors }, { status: 400 });
     }
 
+    const machineData = await getLiftMachineData(user.id, exercise.category, body.machineId, fields.cableRatio);
+
     const previous = await prisma.lift.aggregate({
         where: { userId: user.id, exerciseId: exercise.id, ...(id !== undefined ? { id: { not: id } } : {}) },
         _max: { oneRepMax: true },
@@ -92,6 +94,7 @@ export async function POST(req: Request) {
                 time: fields.time,
                 note: fields.note,
                 notePublic: fields.notePublic,
+                ...machineData,
             },
         })
         .catch((error) => {

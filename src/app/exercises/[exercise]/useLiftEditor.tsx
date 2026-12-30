@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { fetchJson } from '@/lib/fetchJson';
 import { checkLiftFields, checkCalculatedWeight, type LiftFieldErrors } from '@/lib/liftChecks';
-import type { Lift } from '@/lib/models';
+import type { Category, Lift } from '@/lib/models';
 import LiftFieldInputs, {
     EMPTY_LIFT_FIELD_ERRORS,
     fromLift,
@@ -16,6 +16,7 @@ import LiftFieldInputs, {
 interface LiftEditorOptions<T extends EditableLift> {
     lift: T;
     weightCoefficient: number | null;
+    category: Category;
     useKgs: boolean;
     accountBodyWeight: number | null;
     onUpdated: (lift: Lift, bodyWeightUpdated: boolean) => void;
@@ -27,6 +28,7 @@ interface LiftEditorOptions<T extends EditableLift> {
 function useLiftEditor<T extends EditableLift>({
     lift,
     weightCoefficient,
+    category,
     useKgs,
     accountBodyWeight,
     onUpdated,
@@ -154,10 +156,11 @@ function useLiftEditor<T extends EditableLift>({
             errors={fieldErrors}
             setErrors={setFieldErrors}
             weightCoefficient={weightCoefficient}
+            category={category}
             useKgs={useKgs}
             accountBodyWeight={accountBodyWeight}
             resetKey={resetKey}
-            showNote
+            isSignedIn
             idPrefix={`edit-${lift.id}`}
             onChange={clearOutput}
         />

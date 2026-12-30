@@ -9,7 +9,7 @@ import { throwConfetti } from '@/lib/confetti';
 import { readDraft, removeDraft, saveDraft } from '@/lib/drafts';
 import { fetchJson } from '@/lib/fetchJson';
 import { withSignInRedirect } from '@/lib/signInRedirect';
-import type { DeleteLiftRequest, Lift } from '@/lib/models';
+import type { Category, DeleteLiftRequest, Lift } from '@/lib/models';
 import LastSession from './LastSession';
 import LiftFieldInputs, { EMPTY_LIFT_FIELD_ERRORS, toLiftFields, type LiftFormValues } from './LiftFieldInputs';
 import { formatWeight } from './liftDisplay';
@@ -28,7 +28,7 @@ interface LogLiftFormProps {
     userId: string | undefined; // undefined if signed out
     exerciseId: string;
     weightCoefficient: number | null;
-    usesBarbell: boolean;
+    category: Category;
     values: LiftFormValues;
     setValues: (values: LiftFormValues) => void;
     resetKey: number;
@@ -55,7 +55,7 @@ const LogLiftForm = ({
     userId,
     exerciseId,
     weightCoefficient,
-    usesBarbell,
+    category,
     values,
     setValues,
     resetKey,
@@ -282,11 +282,12 @@ const LogLiftForm = ({
                     errors={fieldErrors}
                     setErrors={setFieldErrors}
                     weightCoefficient={weightCoefficient}
+                    category={category}
                     useKgs={useKgs}
                     accountBodyWeight={accountBodyWeight}
                     resetKey={resetKey}
-                    showNote={sessionStatus === 'authenticated'}
-                    showPlates={usesBarbell}
+                    isSignedIn={sessionStatus === 'authenticated'}
+                    showPlates={category === 'Barbell'}
                     idPrefix={LOG_FORM_ID_PREFIX}
                     onChange={clearOutput}
                 />

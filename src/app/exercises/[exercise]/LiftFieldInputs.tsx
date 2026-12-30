@@ -5,10 +5,17 @@ import Link from 'next/link';
 import { NotebookPen, Weight } from 'lucide-react';
 import { MAX_NOTE_LENGTH, MIN_LIFT_YEAR } from '@/lib/constants';
 import { kgsToPounds } from '@/lib/formulas';
-import { calculateLiftWeight, getLiftBodyWeight, type LiftFieldErrors } from '@/lib/liftChecks';
-import type { Lift, LiftFields } from '@/lib/models';
+import {
+    calculateLiftWeight,
+    canHaveWeightPerSide,
+    getLiftBodyWeight,
+    usesMachine,
+    type LiftFieldErrors,
+} from '@/lib/liftChecks';
+import type { Category, Lift, LiftFields } from '@/lib/models';
 import { normalizeNote } from '@/lib/noteChecks';
 import FieldErrors, { getErrorProps } from '@/app/components/FieldErrors';
+import MachineInputs from './MachineInputs';
 import { formatWeight, toDisplayWeight } from './liftDisplay';
 
 // Shared lift inputs (weight or added weight, body weight, reps, date / time, note), used to log new lifts
@@ -29,12 +36,23 @@ export type LiftFormValues = {
     originalTime?: string;
     note: string;
     notePublic: boolean;
+    machineId: string | null;
+    cableRatio: number | null | undefined; // null is "Not sure"
 };
 
 // The parts of a lift needed to edit it
 export type EditableLift = Pick<
     Lift,
-    'id' | 'weight' | 'addedWeight' | 'bodyWeight' | 'reps' | 'time' | 'note' | 'notePublic'
+    | 'id'
+    | 'weight'
+    | 'addedWeight'
+    | 'bodyWeight'
+    | 'reps'
+    | 'time'
+    | 'note'
+    | 'notePublic'
+    | 'machineId'
+    | 'cableRatio'
 >;
 
 export const EMPTY_LIFT_FIELD_ERRORS: LiftFieldErrors = {
@@ -44,6 +62,7 @@ export const EMPTY_LIFT_FIELD_ERRORS: LiftFieldErrors = {
     addedWeight: [],
     time: [],
     note: [],
+    cableRatio: [],
 };
 
 // Allowed clock drift, matching '/api/lifts/*'
@@ -72,6 +91,8 @@ export function toLiftFields(values: LiftFormValues, weightCoefficient: number |
               : date.toISOString(),
         note: values.note,
         notePublic: values.notePublic,
+        machineId: values.machineId,
+        cableRatio: values.cableRatio === undefined ? NaN : values.cableRatio, // An empty field fails its check
     };
 }
 
@@ -92,6 +113,8 @@ export function fromLift(lift: EditableLift, weightCoefficient: number | null): 
         originalTime: lift.time,
         note: lift.note ?? '',
         notePublic: lift.notePublic,
+        machineId: lift.machineId,
+        cableRatio: lift.cableRatio,
     };
 }
 
@@ -124,12 +147,13 @@ interface LiftFieldInputsProps {
     errors: LiftFieldErrors;
     setErrors: (errors: LiftFieldErrors) => void;
     weightCoefficient: number | null;
+    category: Category;
     useKgs: boolean;
     // Used for bodyweight exercises if no body weight is entered (pounds)
     accountBodyWeight: number | null;
     // Changing this re-mounts the (uncontrolled) number inputs with the current values, e.g. after clearing the form
     resetKey: number;
-    showNote: boolean; // Notes can only be saved while signed in
+    isSignedIn: boolean; // Notes & machines can only be saved while signed in
     showPlates?: boolean; // Whether to link to '/plates' for the weight, for exercises which use a barbell
     // Prefix for input ids, so multiple forms can be on the page at once
     idPrefix: string;
@@ -143,10 +167,11 @@ const LiftFieldInputs = ({
     errors,
     setErrors,
     weightCoefficient,
+    category,
     useKgs,
     accountBodyWeight,
     resetKey,
-    showNote,
+    isSignedIn,
     showPlates = false,
     idPrefix,
     onChange,
@@ -213,6 +238,24 @@ const LiftFieldInputs = ({
 
     return (
         <div className="grid w-full grid-cols-1 gap-x-3 gap-y-2 text-left sm:grid-cols-2">
+            {isSignedIn && usesMachine(category) && (
+                <MachineInputs
+                    key={inputKey}
+                    values={values}
+                    onChange={(changes) => {
+                        setValues({ ...values, ...changes });
+                        setErrors({ ...errors, cableRatio: [] });
+                        onChange?.();
+                    }}
+                    ratioErrors={errors.cableRatio}
+                    category={category}
+                    useKgs={useKgs}
+                    idPrefix={idPrefix}
+                    labelClass={labelClass}
+                    inputClass={inputClass}
+                />
+            )}
+
             {traditional ? (
                 <div className="flex flex-col gap-1">
                     <label htmlFor={`${idPrefix}-weight`} className={labelClass}>
@@ -231,6 +274,11 @@ const LiftFieldInputs = ({
                         onChange={(e) => handleWeightChange('weight', e.target.value)}
                         onBlur={handleNumberBlur}
                     />
+                    {canHaveWeightPerSide(category) && (
+                        <div className="w-0 min-w-full text-xs text-stone-600">
+                            If each side has its own weight, enter one side.
+                        </div>
+                    )}
                     <FieldErrors compact id={`${idPrefix}-weight-errors`} errors={errors.weight} />
                     {showPlates && values.weight !== undefined && values.weight > 0 && (
                         <Link
@@ -328,7 +376,7 @@ const LiftFieldInputs = ({
                 <FieldErrors compact id={`${idPrefix}-time-errors`} errors={errors.time} />
             </div>
 
-            {showNote && (
+            {isSignedIn && (
                 <div className="flex w-full flex-col sm:col-span-full">
                     {!noteOpened && values.note === '' ? (
                         <button

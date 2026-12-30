@@ -4,7 +4,14 @@
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/generated/prisma/client';
 import { poundsToKgs } from '@/lib/formulas';
-import { calculateLiftWeight, calculateLiftOneRepMax, checkCalculatedWeight } from '@/lib/liftChecks';
+import {
+    calculateLiftWeight,
+    calculateLiftOneRepMax,
+    checkCalculatedWeight,
+    usesCableRatio,
+    usesMachine,
+} from '@/lib/liftChecks';
+import type { Category } from '@/lib/models';
 
 // Returns the exercise if the user may log lifts to it (approved global exercises, or exercises the user owns), otherwise null.
 // 'isRestore' also allows global exercises which were un-approved, as users can still delete lifts they logged before that.
@@ -14,8 +21,27 @@ export async function getLoggableExercise(exerciseId: string, userId: string, is
             id: exerciseId,
             OR: [{ userId: null, ...(isRestore ? {} : { isApproved: true }) }, { userId }],
         },
-        select: { id: true, weightCoefficient: true },
+        select: { id: true, weightCoefficient: true, category: true },
     });
+}
+
+// The machine & ratio to save with a lift. Each is undefined if it should be left unchanged, or isn't used by the exercise.
+// Machines which don't exist (e.g. deleted on another device) are saved as null, as they're displayed as "No machine".
+export async function getLiftMachineData(
+    userId: string,
+    category: Category,
+    machineId: unknown,
+    cableRatio: number | null | undefined,
+): Promise<{ machineId?: string | null; cableRatio?: number | null }> {
+    let savedId: string | null | undefined;
+    if (usesMachine(category) && machineId !== undefined) {
+        const machine =
+            typeof machineId === 'string'
+                ? await prisma.machine.findFirst({ where: { id: machineId, userId }, select: { id: true } })
+                : null;
+        savedId = machine?.id ?? null;
+    }
+    return { machineId: savedId, cableRatio: usesCableRatio(category) ? cableRatio : undefined };
 }
 
 // Updates the user's account body weight from a lift, if:
@@ -129,8 +155,18 @@ export const MY_LIFT_SELECT = {
     time: true,
     note: true,
     notePublic: true,
+    machineId: true,
+    cableRatio: true,
     exercise: {
-        select: { id: true, name: true, URLSlug: true, weightCoefficient: true, userId: true, isApproved: true },
+        select: {
+            id: true,
+            name: true,
+            URLSlug: true,
+            weightCoefficient: true,
+            category: true,
+            userId: true,
+            isApproved: true,
+        },
     },
 } satisfies Prisma.LiftSelect;
 

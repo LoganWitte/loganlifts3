@@ -11,7 +11,7 @@ import {
     checkCalculatedWeight,
     calculateLiftOneRepMax,
 } from '@/lib/liftChecks';
-import { autoUpdateBodyWeight } from '@/lib/liftServer';
+import { getLiftMachineData, autoUpdateBodyWeight } from '@/lib/liftServer';
 import type { LiftFields } from '@/lib/models';
 
 // Updates one of the user's lifts. The request contains the complete editable lift, overwriting all editable fields.
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
 
     const existing = await prisma.lift.findUnique({
         where: { id },
-        select: { id: true, userId: true, exercise: { select: { weightCoefficient: true } } },
+        select: { id: true, userId: true, exercise: { select: { weightCoefficient: true, category: true } } },
     });
 
     // 404 for other users' lifts, to avoid revealing their existence
@@ -67,6 +67,13 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Invalid lift provided.', details: weightCheck.errors }, { status: 400 });
     }
 
+    const machineData = await getLiftMachineData(
+        user.id,
+        existing.exercise.category,
+        body.machineId,
+        fields.cableRatio,
+    );
+
     const lift = await prisma.lift.update({
         where: { id: existing.id },
         data: {
@@ -78,6 +85,7 @@ export async function POST(req: Request) {
             time: fields.time,
             note: fields.note,
             notePublic: fields.notePublic,
+            ...machineData,
         },
     });
 

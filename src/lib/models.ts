@@ -151,6 +151,8 @@ export type Lift = {
     note: string | null; // String | null
     // Whether others can see 'note', if the user's profile & lifts are also public
     notePublic: boolean; // Boolean @default(false)
+    machineId: string | null; // String? - Machine. null if none was chosen, or it was deleted.
+    cableRatio: number | null; // Float >= 1 | null - e.g. 2 for 2:1. null if not known.
     createdAt: string; // DateTime @default(now())
     updatedAt: string; // DateTime @updatedAt
 };
@@ -170,6 +172,15 @@ export type LiftFields = {
     time?: string | null;
     note?: string | null;
     notePublic?: boolean;
+    // Omitting these when updating a lift leaves them unchanged
+    machineId?: string | null; // Only for machine & cable exercises
+    cableRatio?: number | null; // Only for cable exercises
+};
+
+// One of the user's machines, from '/api/machines/get'
+export type Machine = {
+    id: string;
+    name: string;
 };
 
 // Request body for '/api/lifts/create'
@@ -203,13 +214,24 @@ export type LiftResponse = {
 // A lift on '/lifts', where the user sees all of their own lifts, including those on custom exercises
 export type MyLift = Pick<
     Lift,
-    'id' | 'weight' | 'reps' | 'oneRepMax' | 'bodyWeight' | 'addedWeight' | 'time' | 'note' | 'notePublic'
+    | 'id'
+    | 'weight'
+    | 'reps'
+    | 'oneRepMax'
+    | 'bodyWeight'
+    | 'addedWeight'
+    | 'time'
+    | 'note'
+    | 'notePublic'
+    | 'machineId'
+    | 'cableRatio'
 > & {
     exercise: {
         id: string;
         name: string;
         URLSlug: string | null; // null if its page is no longer available to the user (e.g. an un-approved global exercise)
         weightCoefficient: number | null;
+        category: Category;
     };
 };
 
@@ -261,8 +283,9 @@ export type AccountExport = {
     // Newest first
     lifts: (Pick<
         Lift,
-        'time' | 'weight' | 'reps' | 'oneRepMax' | 'bodyWeight' | 'addedWeight' | 'note' | 'notePublic'
-    > & { exercise: string })[];
+        'time' | 'weight' | 'reps' | 'oneRepMax' | 'bodyWeight' | 'addedWeight' | 'note' | 'notePublic' | 'cableRatio'
+    > & { exercise: string; machine: string | null })[];
+    machines: string[];
     bodyWeights: { weight: number; time: string }[]; // Those set from '/account'
     exercises: { exercise: string; isFavorite: boolean; note: string | null }[]; // Favorites & notes
     customExercises: ExerciseFields[];

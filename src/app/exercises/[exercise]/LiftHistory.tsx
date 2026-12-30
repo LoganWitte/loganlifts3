@@ -2,7 +2,7 @@
 
 import { memo, useState } from 'react';
 import { ArrowDown, Calculator, ChartLine, List, Pencil, Save, Trash2, X } from 'lucide-react';
-import type { Lift } from '@/lib/models';
+import type { Category, Lift } from '@/lib/models';
 import ActionButton from '@/app/components/ActionButton';
 import LoadError from '@/app/components/LoadError';
 import LiftNote from '@/app/components/LiftNote';
@@ -12,6 +12,7 @@ import ViewToggle from '@/app/components/ViewToggle';
 import DeletedLiftBar from './DeletedLiftBar';
 import LiftChart from './LiftChart';
 import useLiftEditor from './useLiftEditor';
+import { useMachineLabel } from './useMachineLabel';
 import { formatLiftTime, formatWeight } from './liftDisplay';
 
 // Values displayed for every lift: time, body weight, (added weight), weight, reps, 1RM
@@ -25,6 +26,7 @@ const LiftStats = ({
     useKgs: boolean;
 }) => {
     const traditional = weightCoefficient === null;
+    const machineLabel = useMachineLabel()(lift);
     return (
         <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-left sm:grid-cols-3">
             <LiftStat label="Time" value={formatLiftTime(lift.time)} />
@@ -41,6 +43,7 @@ const LiftStats = ({
             <LiftStat label={traditional ? 'Weight' : 'Equivalent weight'} value={formatWeight(lift.weight, useKgs)} />
             <LiftStat label="Reps" value={String(lift.reps)} />
             <LiftStat label="Estimated 1RM" value={formatWeight(lift.oneRepMax, useKgs)} />
+            {machineLabel !== null && <LiftStat label="Machine" value={machineLabel} />}
         </div>
     );
 };
@@ -49,6 +52,7 @@ interface LiftRowProps {
     lift: Lift;
     isBest: boolean; // Whether this is the user's best lift for this exercise, labelled 'PR'
     weightCoefficient: number | null;
+    category: Category;
     useKgs: boolean;
     accountBodyWeight: number | null;
     onUseInTable: (lift: Lift) => void;
@@ -61,13 +65,22 @@ const LiftRow = ({
     lift,
     isBest,
     weightCoefficient,
+    category,
     useKgs,
     accountBodyWeight,
     onUseInTable,
     onUpdated,
     onDeleted,
 }: LiftRowProps) => {
-    const editor = useLiftEditor({ lift, weightCoefficient, useKgs, accountBodyWeight, onUpdated, onDeleted });
+    const editor = useLiftEditor({
+        lift,
+        weightCoefficient,
+        category,
+        useKgs,
+        accountBodyWeight,
+        onUpdated,
+        onDeleted,
+    });
     const { editing, formLoading } = editor;
 
     return (
@@ -187,6 +200,7 @@ interface LiftHistoryProps {
     error: string;
     onRetry: () => void; // Loads the lifts again after an error
     weightCoefficient: number | null;
+    category: Category;
     useKgs: boolean;
     accountBodyWeight: number | null;
     onUseInTable: (lift: Lift) => void;
@@ -203,6 +217,7 @@ const LiftHistory = memo(function LiftHistory({
     error,
     onRetry,
     weightCoefficient,
+    category,
     useKgs,
     accountBodyWeight,
     onUseInTable,
@@ -310,6 +325,7 @@ const LiftHistory = memo(function LiftHistory({
                                         lift={lift}
                                         isBest={lift.id === bestLiftId}
                                         weightCoefficient={weightCoefficient}
+                                        category={category}
                                         useKgs={useKgs}
                                         accountBodyWeight={accountBodyWeight}
                                         onUseInTable={onUseInTable}

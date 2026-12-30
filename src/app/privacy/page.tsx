@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 // Change this whenever the policy changes
-const LAST_UPDATED = 'December 29, 2026';
+const LAST_UPDATED = 'December 30, 2026';
 
 const LINK_CLASS = 'text-blue-700 underline';
 
@@ -52,7 +52,8 @@ const Page = () => {
                         </li>
                         <li>
                             <strong>Your training:</strong> your lifts, body weights, custom exercises, favorite
-                            exercises, and notes.
+                            exercises, notes, and the names of machines you use. Other users can&apos;t see the machine
+                            names.
                         </li>
                         <li>
                             <strong>Your settings:</strong> your preferred unit and privacy choices.

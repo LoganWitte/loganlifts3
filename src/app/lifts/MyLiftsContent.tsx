@@ -14,10 +14,12 @@ import StatusLabel from '@/app/components/StatusLabel';
 import UnitToggle from '@/app/components/UnitToggle';
 import ViewToggle from '@/app/components/ViewToggle';
 import { useLiftContext } from '@/app/components/contextProviders/LiftProvider';
+import { useRefreshMachines } from '@/app/components/contextProviders/MachineProvider';
 import { useMyLiftsContext } from '@/app/components/contextProviders/MyLiftsProvider';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
 import DeletedLiftBar from '@/app/exercises/[exercise]/DeletedLiftBar';
 import useLiftEditor from '@/app/exercises/[exercise]/useLiftEditor';
+import { useMachineLabel } from '@/app/exercises/[exercise]/useMachineLabel';
 import { formatDay, formatLiftTime, formatSet, formatWeight } from '@/app/exercises/[exercise]/liftDisplay';
 import LiftCalendar from './LiftCalendar';
 import MuscleSets from './MuscleSets';
@@ -81,12 +83,14 @@ const LiftItem = ({ lift, isPr, useKgs, onChange }: LiftItemProps) => {
     const { upsertMyLift, removeMyLift } = useMyLiftsContext();
     const { getLiftEntry, upsertLift, removeLift } = useLiftContext();
     const { exercise } = lift;
+    const machineLabel = useMachineLabel()(lift);
     // Whether the exercise's page has been visited, which has its own copy of the lift
     const isStoredElsewhere = getLiftEntry(exercise.id).lifts !== null;
 
     const { editing, formLoading, ...editor } = useLiftEditor({
         lift,
         weightCoefficient: exercise.weightCoefficient,
+        category: exercise.category,
         useKgs,
         accountBodyWeight: data?.user?.bodyWeight ?? null,
         onUpdated: (updated, bodyWeightUpdated) => {
@@ -155,6 +159,7 @@ const LiftItem = ({ lift, isPr, useKgs, onChange }: LiftItemProps) => {
                             <Pencil size={16} />
                         </button>
                     </div>
+                    {machineLabel !== null && <p className="text-xs wrap-anywhere text-stone-600">{machineLabel}</p>}
                     {lift.note !== null && (
                         <p className="w-full text-sm wrap-anywhere whitespace-pre-wrap">{lift.note}</p>
                     )}
@@ -166,8 +171,9 @@ const LiftItem = ({ lift, isPr, useKgs, onChange }: LiftItemProps) => {
 
 // Keeps only what '/lifts' uses from a lift returned by the API
 function toMyLift(lift: Lift): Omit<MyLift, 'exercise'> {
-    const { id, weight, reps, oneRepMax, bodyWeight, addedWeight, time, note, notePublic } = lift;
-    return { id, weight, reps, oneRepMax, bodyWeight, addedWeight, time, note, notePublic };
+    const { id, weight, reps, oneRepMax, bodyWeight, addedWeight, time, note, notePublic, machineId, cableRatio } =
+        lift;
+    return { id, weight, reps, oneRepMax, bodyWeight, addedWeight, time, note, notePublic, machineId, cableRatio };
 }
 
 interface DayListProps {
@@ -257,6 +263,8 @@ const MyLiftsContent = () => {
         if (status !== 'authenticated') return;
         refreshMyLifts();
     }, [status, refreshMyLifts]);
+
+    useRefreshMachines(status === 'authenticated');
 
     const [change, setChange] = useState<Change | null>(null);
     const { getLiftEntry, upsertLift } = useLiftContext();

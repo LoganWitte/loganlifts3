@@ -30,6 +30,8 @@ export function buildLiftsCsv(lifts: AccountExport['lifts'], useKgs: boolean): s
         `Estimated 1RM (${unit})`,
         `Body weight (${unit})`,
         `Added weight (${unit})`,
+        'Machine',
+        'Cable ratio (to 1)', // Only a number, as spreadsheet apps read "2:1" as a time
         'Note',
     ];
     const rows = lifts.map((lift) => {
@@ -43,6 +45,8 @@ export function buildLiftsCsv(lifts: AccountExport['lifts'], useKgs: boolean): s
             toWeight(lift.oneRepMax),
             toWeight(lift.bodyWeight),
             toWeight(lift.addedWeight),
+            lift.machine,
+            lift.cableRatio,
             lift.note,
         ];
     });

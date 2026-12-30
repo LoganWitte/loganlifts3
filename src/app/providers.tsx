@@ -2,6 +2,7 @@
 import { SessionProvider } from 'next-auth/react';
 import { ExerciseProvider } from '@/app/components/contextProviders/ExerciseProvider';
 import { LiftProvider } from '@/app/components/contextProviders/LiftProvider';
+import { MachineProvider } from '@/app/components/contextProviders/MachineProvider';
 import { MyLiftsProvider } from '@/app/components/contextProviders/MyLiftsProvider';
 import { ProfileProvider } from '@/app/components/contextProviders/ProfileProvider';
 import { UnitProvider } from '@/app/components/contextProviders/UnitProvider';
@@ -19,7 +20,9 @@ export function Providers({ children }: ProvidersProps) {
                 <ExerciseProvider>
                     <LiftProvider>
                         <MyLiftsProvider>
-                            <ProfileProvider>{children}</ProfileProvider>
+                            <MachineProvider>
+                                <ProfileProvider>{children}</ProfileProvider>
+                            </MachineProvider>
                         </MyLiftsProvider>
                     </LiftProvider>
                 </ExerciseProvider>

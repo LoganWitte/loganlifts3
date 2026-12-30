@@ -2,9 +2,9 @@
 // Used by the '/api/lifts/*' routes and by lift forms on the frontend.
 // Must not import anything server-only (e.g. Prisma), so it can be used in client components.
 
-import { MAX_BODY_WEIGHT, MAX_LIFT_WEIGHT, MIN_LIFT_YEAR } from '@/lib/constants';
+import { MAX_BODY_WEIGHT, MAX_CABLE_RATIO, MAX_LIFT_WEIGHT, MIN_LIFT_YEAR } from '@/lib/constants';
 import { getEquivalentWeight, getOneRepMax } from '@/lib/formulas';
-import type { LiftFields } from '@/lib/models';
+import type { Category, LiftFields } from '@/lib/models';
 import { checkNote, normalizeNote } from '@/lib/noteChecks';
 
 type CheckResult = { status: boolean; errors: string[] };
@@ -16,6 +16,7 @@ export type LiftFieldErrors = {
     addedWeight: string[];
     time: string[];
     note: string[];
+    cableRatio: string[];
 };
 
 // Sanity cap for reps in a single set
@@ -34,6 +35,21 @@ export function getExerciseType(weightCoefficient: number | null): ExerciseType 
     if (weightCoefficient === null) return 'traditional';
     if (weightCoefficient === 0) return 'bodyweight';
     return 'weightedBodyweight';
+}
+
+// Whether a lift can say which machine was used
+export function usesMachine(category: Category): boolean {
+    return category === 'Machine' || category === 'Cable';
+}
+
+// Whether a lift can say the ratio of its pulleys
+export function usesCableRatio(category: Category): boolean {
+    return category === 'Cable';
+}
+
+// Whether each side can have its own weight, e.g. a dumbbell in each hand
+export function canHaveWeightPerSide(category: Category): boolean {
+    return usesMachine(category) || category === 'Dumbbell' || category === 'Kettlebell';
 }
 
 // Rounds to 2 decimal places, matching 'poundsToKgs' / 'kgsToPounds' in lib/formulas.ts
@@ -152,6 +168,17 @@ export function checkLiftNote(note: unknown, notePublic: unknown): CheckResult {
     return checkNote(note, notePublic === true);
 }
 
+// Ratio is optional. Pulleys which make the weight feel heavier than the stack aren't used for lifting.
+export function checkLiftCableRatio(cableRatio: unknown): CheckResult {
+    if (isEmpty(cableRatio)) {
+        return { status: true, errors: [] };
+    }
+    if (!isPositiveNumberUpTo(cableRatio, MAX_CABLE_RATIO) || (cableRatio as number) < 1) {
+        return { status: false, errors: [`Ratio must be a number from 1 to ${MAX_CABLE_RATIO}.`] };
+    }
+    return { status: true, errors: [] };
+}
+
 // Checks all editable lift fields at once. 'errors' is used as 'details' in API error responses,
 // and can be used by forms to display errors under each field. 'useKgs' only affects the unit used in errors.
 export function checkLiftFields(
@@ -165,9 +192,10 @@ export function checkLiftFields(
     const addedWeight = checkLiftAddedWeight(input.addedWeight, weightCoefficient, useKgs);
     const time = checkLiftTime(input.time);
     const note = checkLiftNote(input.note, input.notePublic);
+    const cableRatio = checkLiftCableRatio(input.cableRatio);
 
     return {
-        status: weight.status && reps.status && bodyWeight.status && addedWeight.status && time.status && note.status,
+        status: [weight, reps, bodyWeight, addedWeight, time, note, cableRatio].every((check) => check.status),
         errors: {
             weight: weight.errors,
             reps: reps.errors,
@@ -175,6 +203,7 @@ export function checkLiftFields(
             addedWeight: addedWeight.errors,
             time: time.errors,
             note: note.errors,
+            cableRatio: cableRatio.errors,
         },
     };
 }
@@ -189,6 +218,7 @@ export type NormalizedLiftFields = {
     // undefined if the request has no note, which leaves the lift's note unchanged
     note: string | null | undefined;
     notePublic: boolean | undefined;
+    cableRatio: number | null | undefined; // undefined leaves it unchanged, like 'note'
 };
 
 // Normalizes editable lift fields. Only call after 'checkLiftFields' has passed.
@@ -206,6 +236,7 @@ export function normalizeLiftFields(input: LiftFields, weightCoefficient: number
         time: typeof input.time === 'string' ? new Date(input.time) : new Date(),
         note,
         notePublic: note === undefined ? undefined : note !== null && input.notePublic === true,
+        cableRatio: typeof input.cableRatio === 'number' ? roundWeight(input.cableRatio) : input.cableRatio,
     };
 }
 
