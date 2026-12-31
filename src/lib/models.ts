@@ -235,12 +235,13 @@ export type MyLift = Pick<
     };
 };
 
-// Response from '/api/lifts/all'. 'prs', 'total' & 'firstTime' are only included when loading from the newest lift.
+// Response from '/api/lifts/all'. 'prs', 'heaviest', 'total' & 'firstTime' are only included when loading from the newest lift.
 export type MyLiftsResponse = {
     ok: true;
     lifts: MyLift[]; // Newest first
     hasMore: boolean; // Whether there are older lifts
     prs?: MyLift[]; // Best lift for each exercise, machine & cable ratio, sorted by exercise name
+    heaviest?: MyLift[]; // Like 'prs', but the heaviest regardless of reps, labelled '1RM'
     total?: number;
     firstTime?: string | null; // Time of the oldest lift
 };
@@ -466,6 +467,7 @@ export type PublicLift = {
 // The lifts displayed on a public profile. 'liftCount' has the total.
 export type PublicProfileLifts = {
     prs: PublicLift[]; // Best lift for each exercise, sorted by exercise name
+    heaviest: PublicLift[]; // Like 'prs', but the heaviest regardless of reps, labelled '1RM'
     recent: PublicLift[]; // Newest first, limited to the most recent (RECENT_LIFTS_LIMIT in lib/profileServer.ts)
 };
 

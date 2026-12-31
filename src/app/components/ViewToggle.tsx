@@ -23,7 +23,7 @@ const ViewToggle = <T extends string>({ label, options, value, setValue }: ViewT
                     key={option.value}
                     type="button"
                     aria-pressed={option.value === value}
-                    className={`flex items-center gap-1 border-r border-black py-1 font-medium -outline-offset-2 last:border-r-0 hover:cursor-pointer ${options.length > 3 ? 'flex-col px-2 sm:flex-row sm:px-3' : 'flex-row px-3'} ${option.value === value ? 'bg-orange-500' : 'bg-white hover:bg-orange-100'}`}
+                    className={`flex items-center gap-1 border-r border-black py-1 font-medium -outline-offset-2 last:border-r-0 hover:cursor-pointer ${options.length > 3 ? `flex-col sm:flex-row sm:px-3 ${options.length > 4 ? 'px-1 text-sm min-[360px]:px-2 sm:text-base' : 'px-2'}` : 'flex-row px-3'} ${option.value === value ? 'bg-orange-500' : 'bg-white hover:bg-orange-100'}`}
                     onClick={() => setValue(option.value)}
                 >
                     {option.icon}

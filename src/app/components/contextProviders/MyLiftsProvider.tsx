@@ -16,6 +16,7 @@ type MyLifts = {
     lifts: MyLift[]; // Newest first
     hasMore: boolean; // Whether there are older lifts to load
     prs: MyLift[]; // Best lift for each exercise, sorted by exercise name
+    heaviest: MyLift[]; // Like 'prs', but the heaviest regardless of reps
     total: number;
     firstTime: string | null; // Time of the oldest lift
 };
@@ -95,11 +96,12 @@ export const MyLiftsProvider = ({ children }: { children: ReactNode }) => {
         if (viewer === null) return;
         const loaded = latest.current?.viewer === viewer ? latest.current.lifts.length : 0;
         const query = loaded > 50 ? `limit=${Math.min(loaded, MAX_REFRESHED)}` : '';
-        load(query, ({ lifts, hasMore, prs, total, firstTime }) => ({
+        load(query, ({ lifts, hasMore, prs, heaviest, total, firstTime }) => ({
             viewer,
             lifts,
             hasMore,
             prs: prs ?? [],
+            heaviest: heaviest ?? [],
             total: total ?? lifts.length,
             firstTime: firstTime ?? null,
         }));
@@ -206,9 +208,10 @@ export const MyLiftsProvider = ({ children }: { children: ReactNode }) => {
                 return;
             }
             // The user's PRs & total may have changed too. The lifts themselves aren't needed again.
-            load('limit=1', ({ prs, total, firstTime }) => ({
+            load('limit=1', ({ prs, heaviest, total, firstTime }) => ({
                 ...latest.current!,
                 prs: prs ?? [],
+                heaviest: heaviest ?? [],
                 total: total ?? lifts.length,
                 firstTime: firstTime ?? null,
             }));

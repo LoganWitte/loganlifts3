@@ -42,6 +42,12 @@ export function usesMachine(category: Category): boolean {
     return category === 'Machine' || category === 'Cable';
 }
 
+// Whether lift 'a' is heavier than lift 'b', regardless of reps, or was done for more if they weigh the same. The heaviest is
+// labelled '1RM', while 'PR' is the highest estimated 1RM.
+export function isHeavierLift(a: { weight: number; reps: number }, b: { weight: number; reps: number }): boolean {
+    return a.weight !== b.weight ? a.weight > b.weight : a.reps > b.reps;
+}
+
 // Whether a lift can say the ratio of its pulleys
 export function usesCableRatio(category: Category): boolean {
     return category === 'Cable';

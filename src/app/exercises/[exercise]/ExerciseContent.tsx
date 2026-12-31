@@ -7,7 +7,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigat
 import { useSession } from 'next-auth/react';
 import { readDraft, removeDraft, saveDraft } from '@/lib/drafts';
 import { getOneRepMax } from '@/lib/formulas';
-import { usesMachine } from '@/lib/liftChecks';
+import { isHeavierLift, usesMachine } from '@/lib/liftChecks';
 import type { Exercise, Lift } from '@/lib/models';
 import { replaceUrl } from '@/lib/replaceUrl';
 import { useExerciseContext } from '@/app/components/contextProviders/ExerciseProvider';
@@ -251,18 +251,23 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
         [lifts, getMixKey, exercise.category, mixKey],
     );
 
-    // Best lift (highest estimated 1RM) for every machine & ratio
-    const bestLifts = useMemo(() => {
+    // Best lift (highest estimated 1RM), & the heaviest regardless of reps, for every machine & ratio
+    const [bestLifts, heaviestLifts] = useMemo(() => {
         const best = new Map<string, Lift>();
+        const heaviest = new Map<string, Lift>();
         for (const lift of lifts ?? []) {
             const key = getMixKey(exercise.category, lift);
             const current = best.get(key);
             if (current === undefined || lift.oneRepMax > current.oneRepMax) best.set(key, lift);
+            const currentHeaviest = heaviest.get(key);
+            if (currentHeaviest === undefined || isHeavierLift(lift, currentHeaviest)) heaviest.set(key, lift);
         }
-        return best;
+        return [best, heaviest];
     }, [lifts, getMixKey, exercise.category]);
     const bestLift = bestLifts.get(mixKey);
+    const heaviestLift = heaviestLifts.get(mixKey);
     const bestLiftIds = useMemo(() => new Set([...bestLifts.values()].map((lift) => lift.id)), [bestLifts]);
+    const heaviestLiftIds = useMemo(() => new Set([...heaviestLifts.values()].map((lift) => lift.id)), [heaviestLifts]);
 
     // Follows changes to the lift. If it was deleted, the table goes back to its default (unless the deletion is undone).
     const tableLift = (chosenLift !== null && lifts?.find((lift) => lift.id === chosenLift.id)) || null;
@@ -385,6 +390,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
             {lifts !== null && lifts.length > 0 && (
                 <PreviousBest
                     lift={bestLift}
+                    heaviestLift={heaviestLift}
                     machineLabel={machineLabel}
                     weightCoefficient={weightCoefficient}
                     useKgs={useKgs}
@@ -430,6 +436,7 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                 <LiftHistory
                     lifts={lifts}
                     bestLiftIds={bestLiftIds}
+                    heaviestLiftIds={heaviestLiftIds}
                     mixKey={mixKey}
                     machineLabel={machineLabel}
                     error={liftsError}

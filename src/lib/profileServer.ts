@@ -5,7 +5,7 @@
 // (email, password, token fields, isAdmin, emailVerified, bodyWeightAutoUpdate, bodyWeightUpdatedAt, lift userId).
 
 import type { Prisma } from '@/generated/prisma/client';
-import { usesCableRatio } from '@/lib/liftChecks';
+import { isHeavierLift, usesCableRatio } from '@/lib/liftChecks';
 import type { PublicLift, PublicProfile, PublicProfileLifts, PublicProfileSummary } from '@/lib/models';
 
 // Most recent lifts included in a profile. All lifts are still used for PRs.
@@ -126,29 +126,38 @@ export function toPublicLift(lift: PublicLiftRow, bodyWeightPublic: boolean): Pu
     };
 }
 
-// Estimated 1RM used to compare lifts. Cable lifts are adjusted for their pulleys, e.g. 200lb at 2:1 feels like 100lb.
-// The ratio counts as 1:1 if it's not known.
-function getComparableOneRepMax(oneRepMax: number, { cableRatio, exercise }: PublicLift): number {
-    return usesCableRatio(exercise.category) ? oneRepMax / (cableRatio ?? 1) : oneRepMax;
+// Weight (or estimated 1RM) used to compare lifts. Cable lifts are adjusted for their pulleys, e.g. 200lb at 2:1 feels like
+// 100lb. The ratio counts as 1:1 if it's not known.
+function getComparableWeight(weight: number, { cableRatio, exercise }: PublicLift): number {
+    return usesCableRatio(exercise.category) ? weight / (cableRatio ?? 1) : weight;
 }
 
 // Whether lift 'a' is a better PR than lift 'b' for the same exercise: highest estimated 1RM (adjusted for pulleys),
 // or if hidden (bodyweight exercises with a private body weight), highest added weight then most reps
 function isBetterLift(a: PublicLift, b: PublicLift): boolean {
     if (a.oneRepMax !== null && b.oneRepMax !== null) {
-        return getComparableOneRepMax(a.oneRepMax, a) > getComparableOneRepMax(b.oneRepMax, b);
+        return getComparableWeight(a.oneRepMax, a) > getComparableWeight(b.oneRepMax, b);
     }
     const aAdded = a.addedWeight ?? 0;
     const bAdded = b.addedWeight ?? 0;
     return aAdded !== bAdded ? aAdded > bAdded : a.reps > b.reps;
 }
 
-// Best lift for each exercise, sorted by exercise name. Uses lifts from 'toPublicLift', so hidden weights don't affect them.
-function getPersonalRecords(lifts: PublicLift[]): PublicLift[] {
+// Whether lift 'a' is heavier than lift 'b' for the same exercise (see 'isHeavierLift'), also adjusted for pulleys. If hidden,
+// it's by added weight, like above.
+function isHeavierPublicLift(a: PublicLift, b: PublicLift): boolean {
+    const isHidden = a.weight === null || b.weight === null;
+    const getWeight = (lift: PublicLift) =>
+        isHidden ? (lift.addedWeight ?? 0) : getComparableWeight(lift.weight ?? 0, lift);
+    return isHeavierLift({ weight: getWeight(a), reps: a.reps }, { weight: getWeight(b), reps: b.reps });
+}
+
+// Best lift for each exercise, sorted by exercise name. The earliest is kept if tied, like '/api/lifts/all'. Uses lifts from 'toPublicLift', so hidden weights don't affect them.
+function getPersonalRecords(lifts: PublicLift[], isBetter: (a: PublicLift, b: PublicLift) => boolean): PublicLift[] {
     const best = new Map<string, PublicLift>();
-    for (const lift of lifts) {
+    for (const lift of lifts.toReversed()) {
         const current = best.get(lift.exercise.URLSlug);
-        if (current === undefined || isBetterLift(lift, current)) {
+        if (current === undefined || isBetter(lift, current)) {
             best.set(lift.exercise.URLSlug, lift);
         }
     }
@@ -159,7 +168,11 @@ function getPersonalRecords(lifts: PublicLift[]): PublicLift[] {
 
 // Only includes the lifts which are displayed, as users may have thousands. 'lifts' must be sorted newest first.
 function toPublicProfileLifts(lifts: PublicLift[]): PublicProfileLifts {
-    return { prs: getPersonalRecords(lifts), recent: lifts.slice(0, RECENT_LIFTS_LIMIT) };
+    return {
+        prs: getPersonalRecords(lifts, isBetterLift),
+        heaviest: getPersonalRecords(lifts, isHeavierPublicLift),
+        recent: lifts.slice(0, RECENT_LIFTS_LIMIT),
+    };
 }
 
 // Builds the full profile for '/api/users/[id]'. Assumes 'canViewProfile' has already passed.

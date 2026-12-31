@@ -92,8 +92,9 @@ const LogLiftForm = ({
     const [logOutput, setLogOutput] = useState<string[]>([]);
     const [logOutputColor, setLogOutputColor] = useState<'black' | 'red' | 'green'>('black');
     const [formLoading, setFormLoading] = useState(false);
-    // Set after logging a new PR (1RMs in pounds)
+    // Set after logging a new PR (1RMs in pounds), or a new heaviest weight. Both if the lift is both.
     const [newPr, setNewPr] = useState<{ from: number; to: number } | null>(null);
+    const [newHeaviest, setNewHeaviest] = useState<{ from: number; to: number } | null>(null);
     const submitRef = useRef<HTMLButtonElement>(null);
     // The lift which was just logged, while it can be undone
     const [undoable, setUndoable] = useState<Pick<DeleteLiftRequest, 'id' | 'previousBodyWeight'> | null>(null);
@@ -108,11 +109,14 @@ const LogLiftForm = ({
         else removeDraft(userId, attemptDraft);
     }
 
-    // 'previousBest' is the highest 1RM of the user's other lifts for this exercise (& machine), or null if there are none
-    function celebrateIfPr(lift: Lift, previousBest: number | null) {
-        if (previousBest === null || lift.oneRepMax - previousBest < MIN_PR_INCREASE) return;
-        setNewPr({ from: previousBest, to: lift.oneRepMax });
-        throwConfetti(submitRef.current);
+    // 'previousBest' & 'previousHeaviest' are the highest 1RM & weight of the user's other lifts for this exercise (& machine),
+    // or null if there are none
+    function celebrateIfRecord(lift: Lift, previousBest: number | null, previousHeaviest: number | null) {
+        const isPr = previousBest !== null && lift.oneRepMax - previousBest >= MIN_PR_INCREASE;
+        const isHeaviest = previousHeaviest !== null && lift.weight - previousHeaviest >= MIN_PR_INCREASE;
+        if (isPr) setNewPr({ from: previousBest, to: lift.oneRepMax });
+        if (isHeaviest) setNewHeaviest({ from: previousHeaviest, to: lift.weight });
+        if (isPr || isHeaviest) throwConfetti(submitRef.current);
     }
 
     // Once the user's lifts load, an unconfirmed lift which is one of them was saved. Its id must then not be used again, as
@@ -127,10 +131,15 @@ const LogLiftForm = ({
         setLogOutput([`Your ${formatWeight(lift.weight, useKgs)} × ${lift.reps} lift was saved.`]);
         setLogOutputColor('green');
         setUndoable({ id: lift.id, previousBodyWeight: null });
-        const others = lifts
-            .filter((other) => other.id !== lift.id && getMixKey(category, other) === getMixKey(category, lift))
-            .map(({ oneRepMax }) => oneRepMax);
-        celebrateIfPr(lift, others.length > 0 ? Math.max(...others) : null);
+        const others = lifts.filter(
+            (other) => other.id !== lift.id && getMixKey(category, other) === getMixKey(category, lift),
+        );
+        const getHighest = (values: number[]) => (values.length > 0 ? Math.max(...values) : null);
+        celebrateIfRecord(
+            lift,
+            getHighest(others.map(({ oneRepMax }) => oneRepMax)),
+            getHighest(others.map(({ weight }) => weight)),
+        );
         onLogged(lift, true, false); // It may have updated the account body weight
     });
     useEffect(() => {
@@ -150,6 +159,7 @@ const LogLiftForm = ({
         setLogOutput([]);
         setLogOutputColor('black');
         setNewPr(null);
+        setNewHeaviest(null);
         setUndoable(null);
     }
 
@@ -236,7 +246,7 @@ const LogLiftForm = ({
             setLogOutputColor('green');
             document.body.style.cursor = 'default';
             setFormLoading(false);
-            celebrateIfPr(lift, previousBest);
+            celebrateIfRecord(lift, previousBest, data.previousHeaviest);
             setUndoable({ id: lift.id, previousBodyWeight: data.previousBodyWeight });
             setUnconfirmed(null);
             onLogged(lift, data.bodyWeightUpdated === true, previousAttempt !== null);
@@ -360,19 +370,31 @@ const LogLiftForm = ({
 
                     {logOutput.length > 0 && (
                         <div role="alert" className="w-full">
-                            {newPr !== null && (
+                            {(newPr !== null || newHeaviest !== null) && (
                                 <div className="mt-3 flex w-full flex-col items-center rounded-md border-2 border-black bg-orange-200 p-2">
                                     <div className="flex flex-row items-center gap-2 text-xl font-bold sm:text-2xl">
                                         <Trophy />
-                                        New PR!
+                                        New {newPr === null ? '1RM' : newHeaviest === null ? 'PR' : 'PR and 1RM'}!
                                     </div>
-                                    <div className="text-sm sm:text-base">
-                                        Your estimated 1RM went up by{' '}
-                                        <span className="font-semibold">
-                                            {formatWeight(newPr.to - newPr.from, useKgs)}
-                                        </span>{' '}
-                                        ({formatWeight(newPr.from, useKgs)} → {formatWeight(newPr.to, useKgs)}).
-                                    </div>
+                                    {newPr !== null && (
+                                        <div className="text-sm sm:text-base">
+                                            Your estimated 1RM went up by{' '}
+                                            <span className="font-semibold">
+                                                {formatWeight(newPr.to - newPr.from, useKgs)}
+                                            </span>{' '}
+                                            ({formatWeight(newPr.from, useKgs)} → {formatWeight(newPr.to, useKgs)}).
+                                        </div>
+                                    )}
+                                    {newHeaviest !== null && (
+                                        <div className="text-sm sm:text-base">
+                                            Your heaviest weight went up by{' '}
+                                            <span className="font-semibold">
+                                                {formatWeight(newHeaviest.to - newHeaviest.from, useKgs)}
+                                            </span>{' '}
+                                            ({formatWeight(newHeaviest.from, useKgs)} →{' '}
+                                            {formatWeight(newHeaviest.to, useKgs)}).
+                                        </div>
+                                    )}
                                 </div>
                             )}
                             <ul

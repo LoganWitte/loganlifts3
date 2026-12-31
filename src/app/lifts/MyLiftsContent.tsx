@@ -4,13 +4,14 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { BicepsFlexed, CalendarDays, Dumbbell, List, Pencil, Save, Trash2, Trophy, X } from 'lucide-react';
+import { BicepsFlexed, CalendarDays, Dumbbell, List, Pencil, Save, Trash2, Trophy, Weight, X } from 'lucide-react';
 import type { Lift, MyLift } from '@/lib/models';
+import { isHeavierLift } from '@/lib/liftChecks';
 import { replaceUrl } from '@/lib/replaceUrl';
 import { withSignInRedirect } from '@/lib/signInRedirect';
 import ActionButton from '@/app/components/ActionButton';
+import LiftLabels, { LIFT_LABELS_HINT } from '@/app/components/LiftLabels';
 import LoadError from '@/app/components/LoadError';
-import StatusLabel from '@/app/components/StatusLabel';
 import UnitToggle from '@/app/components/UnitToggle';
 import ViewToggle from '@/app/components/ViewToggle';
 import { useLiftContext } from '@/app/components/contextProviders/LiftProvider';
@@ -24,8 +25,8 @@ import { formatDay, formatLiftTime, formatSet, formatWeight } from '@/app/exerci
 import LiftCalendar from './LiftCalendar';
 import MuscleSets from './MuscleSets';
 
-type View = 'days' | 'calendar' | 'prs' | 'muscles';
-const VIEWS: View[] = ['days', 'calendar', 'prs', 'muscles'];
+type View = 'days' | 'calendar' | 'prs' | '1rms' | 'muscles';
+const VIEWS: View[] = ['days', 'calendar', 'prs', '1rms', 'muscles'];
 
 const VIEW_PARAM = 'view';
 
@@ -70,15 +71,19 @@ const ExerciseName = ({ exercise }: { exercise: MyLift['exercise'] }) => {
 // The last change the user made, displayed until the next one
 type Change = { type: 'updated' | 'deleted'; lift: MyLift; bodyWeightUpdated?: boolean };
 
+// The best lift (highest estimated 1RM) & heaviest lift for an exercise, machine & cable ratio. Often the same lift.
+type LiftRecord = { pr: MyLift; heaviest: MyLift };
+
 interface LiftItemProps {
     lift: MyLift;
     isPr: boolean;
+    isHeaviest: boolean;
     useKgs: boolean;
     onChange: (change: Change) => void;
 }
 
 // A single lift, which can be edited or deleted
-const LiftItem = ({ lift, isPr, useKgs, onChange }: LiftItemProps) => {
+const LiftItem = ({ lift, isPr, isHeaviest, useKgs, onChange }: LiftItemProps) => {
     const { data, update } = useSession();
     const { upsertMyLift, removeMyLift } = useMyLiftsContext();
     const { getLiftEntry, upsertLift, removeLift } = useLiftContext();
@@ -146,9 +151,11 @@ const LiftItem = ({ lift, isPr, useKgs, onChange }: LiftItemProps) => {
                         <div className="flex grow flex-row flex-wrap items-center justify-between gap-x-4">
                             <span className="flex flex-row items-center gap-2 font-semibold">
                                 {formatSet(lift, useKgs)}
-                                {isPr && <StatusLabel label="PR" color="orange" />}
+                                <LiftLabels isPr={isPr} isHeaviest={isHeaviest} />
                             </span>
-                            <span className="text-sm text-stone-600">1RM {formatWeight(lift.oneRepMax, useKgs)}</span>
+                            <span className="text-sm text-stone-600">
+                                Est. 1RM {formatWeight(lift.oneRepMax, useKgs)}
+                            </span>
                         </div>
                         <button
                             type="button"
@@ -178,15 +185,16 @@ function toMyLift(lift: Lift): Omit<MyLift, 'exercise'> {
 
 interface DayListProps {
     lifts: MyLift[];
-    prs: MyLift[];
+    records: LiftRecord[];
     useKgs: boolean;
     onChange: (change: Change) => void;
 }
 
 // Lifts by day, newest first
-const DayList = ({ lifts, prs, useKgs, onChange }: DayListProps) => {
+const DayList = ({ lifts, records, useKgs, onChange }: DayListProps) => {
     const days = useMemo(() => groupByDay(lifts), [lifts]);
-    const prIds = useMemo(() => new Set(prs.map((lift) => lift.id)), [prs]);
+    const prIds = useMemo(() => new Set(records.map(({ pr }) => pr.id)), [records]);
+    const heaviestIds = useMemo(() => new Set(records.map(({ heaviest }) => heaviest.id)), [records]);
 
     return days.map((day) => (
         <section key={day.key} className="flex w-full flex-col rounded-md border-2 border-black bg-white p-3 text-left">
@@ -203,6 +211,7 @@ const DayList = ({ lifts, prs, useKgs, onChange }: DayListProps) => {
                                     key={lift.id}
                                     lift={lift}
                                     isPr={prIds.has(lift.id)}
+                                    isHeaviest={heaviestIds.has(lift.id)}
                                     useKgs={useKgs}
                                     onChange={onChange}
                                 />
@@ -215,34 +224,42 @@ const DayList = ({ lifts, prs, useKgs, onChange }: DayListProps) => {
     ));
 };
 
-// The best lift for each exercise. If it was done on different machines or cable ratios, each has its own.
-const PrList = ({ prs, useKgs }: { prs: MyLift[]; useKgs: boolean }) => {
+// The best lift for each exercise, or the heaviest. If it was done on different machines or cable ratios, each has its own.
+const RecordList = ({ records, type, useKgs }: { records: LiftRecord[]; type: keyof LiftRecord; useKgs: boolean }) => {
     const getMachineLabel = useMachineLabel();
     const exercises = useMemo(() => {
-        const exercises = new Map<string, MyLift[]>(); // Keyed by exercise id, in the same order as 'prs'
-        for (const lift of prs) exercises.set(lift.exercise.id, [...(exercises.get(lift.exercise.id) ?? []), lift]);
+        const exercises = new Map<string, LiftRecord[]>(); // Keyed by exercise id, in the same order as 'records'
+        for (const record of records) {
+            const { id } = record.pr.exercise;
+            exercises.set(id, [...(exercises.get(id) ?? []), record]);
+        }
         return [...exercises.values()];
-    }, [prs]);
+    }, [records]);
 
-    return exercises.map((lifts) => (
+    return exercises.map((exerciseRecords) => (
         <div
-            key={lifts[0].exercise.id}
+            key={exerciseRecords[0].pr.exercise.id}
             className="flex w-full flex-col gap-1 rounded-md border-2 border-black bg-white p-3 text-left sm:flex-row sm:justify-between"
         >
             <h2 className="sm:text-lg">
-                <ExerciseName exercise={lifts[0].exercise} />
+                <ExerciseName exercise={exerciseRecords[0].pr.exercise} />
             </h2>
             <ul className="flex flex-col gap-2">
-                {lifts
-                    .map((lift) => ({
-                        lift,
-                        label: getMachineLabel(lift) ?? (lifts.length > 1 ? 'No machine chosen' : null),
+                {exerciseRecords
+                    .map((record) => ({
+                        lift: record[type],
+                        isBoth: record.pr.id === record.heaviest.id,
+                        label:
+                            getMachineLabel(record[type]) ?? (exerciseRecords.length > 1 ? 'No machine chosen' : null),
                     }))
                     .sort((a, b) => (a.label ?? '').localeCompare(b.label ?? '', undefined, { numeric: true }))
-                    .map(({ lift, label }) => (
+                    .map(({ lift, isBoth, label }) => (
                         <li key={lift.id} className="flex flex-col sm:items-end">
                             {label !== null && <span className="text-sm font-medium wrap-anywhere">{label}</span>}
-                            <span className="font-semibold">{formatSet(lift, useKgs)}</span>
+                            <span className="flex flex-row flex-wrap items-center gap-1 font-semibold">
+                                <span className="mr-1">{formatSet(lift, useKgs)}</span>
+                                <LiftLabels isPr={type === 'pr' || isBoth} isHeaviest={type === 'heaviest' || isBoth} />
+                            </span>
                             <span className="text-sm">
                                 Estimated 1RM:{' '}
                                 <span className="font-semibold">{formatWeight(lift.oneRepMax, useKgs)}</span>
@@ -287,16 +304,23 @@ const MyLiftsContent = () => {
 
     // If a machine was just deleted, its PRs are combined with those of lifts without one, like the API does
     const getMixKey = useMixKey();
-    const prs = useMemo(() => {
+    const records = useMemo(() => {
+        const getKey = (lift: MyLift) => `${lift.exercise.id}|${getMixKey(lift.exercise.category, lift)}`;
         const best = new Map<string, MyLift>();
         for (const lift of myLifts?.prs ?? []) {
-            const key = `${lift.exercise.id}|${getMixKey(lift.exercise.category, lift)}`;
+            const key = getKey(lift);
             const current = best.get(key);
             if (current === undefined || lift.oneRepMax > current.oneRepMax) best.set(key, lift);
         }
-        return [...best.values()];
+        const heaviest = new Map<string, MyLift>();
+        for (const lift of myLifts?.heaviest ?? []) {
+            const key = getKey(lift);
+            const current = heaviest.get(key);
+            if (current === undefined || isHeavierLift(lift, current)) heaviest.set(key, lift);
+        }
+        return [...best].map(([key, pr]): LiftRecord => ({ pr, heaviest: heaviest.get(key) ?? pr }));
     }, [myLifts, getMixKey]);
-    const exerciseCount = new Set(prs.map((lift) => lift.exercise.id)).size;
+    const exerciseCount = new Set(records.map(({ pr }) => pr.exercise.id)).size;
 
     const [change, setChange] = useState<Change | null>(null);
     const { getLiftEntry, upsertLift } = useLiftContext();
@@ -347,6 +371,7 @@ const MyLiftsContent = () => {
                             { value: 'days', label: 'By day', icon: <List size={18} /> },
                             { value: 'calendar', label: 'Calendar', icon: <CalendarDays size={18} /> },
                             { value: 'prs', label: 'PRs', icon: <Trophy size={18} /> },
+                            { value: '1rms', label: '1RMs', icon: <Weight size={18} /> },
                             { value: 'muscles', label: 'Muscles', icon: <BicepsFlexed size={18} /> },
                         ]}
                         value={view}
@@ -355,18 +380,25 @@ const MyLiftsContent = () => {
 
                     <div className="mt-3 flex w-full flex-col items-center gap-3 sm:px-4">
                         {view === 'days' ? (
-                            <DayList lifts={myLifts.lifts} prs={prs} useKgs={useKgs} onChange={setChange} />
+                            <DayList lifts={myLifts.lifts} records={records} useKgs={useKgs} onChange={setChange} />
                         ) : view === 'calendar' ? (
                             <LiftCalendar
                                 firstTime={myLifts.firstTime}
                                 renderLifts={(lifts) => (
-                                    <DayList lifts={lifts} prs={prs} useKgs={useKgs} onChange={setChange} />
+                                    <DayList lifts={lifts} records={records} useKgs={useKgs} onChange={setChange} />
                                 )}
                             />
                         ) : view === 'muscles' ? (
                             <MuscleSets firstTime={myLifts.firstTime} />
                         ) : (
-                            <PrList prs={prs} useKgs={useKgs} />
+                            <>
+                                <p className="text-sm text-stone-600">{LIFT_LABELS_HINT}</p>
+                                <RecordList
+                                    records={records}
+                                    type={view === 'prs' ? 'pr' : 'heaviest'}
+                                    useKgs={useKgs}
+                                />
+                            </>
                         )}
 
                         {/* Failed refresh, or failed to load older lifts */}

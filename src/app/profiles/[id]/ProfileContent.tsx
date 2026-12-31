@@ -10,6 +10,7 @@ import type { PublicLift, PublicProfileLifts } from '@/lib/models';
 import { getProfilePhotoLoader } from '@/lib/profilePhotoLoader';
 import LoadError from '@/app/components/LoadError';
 import UnitToggle from '@/app/components/UnitToggle';
+import LiftLabels, { LIFT_LABELS_HINT } from '@/app/components/LiftLabels';
 import LiftNote from '@/app/components/LiftNote';
 import LiftStat from '@/app/components/LiftStat';
 import { useUnitContext } from '@/app/components/contextProviders/UnitProvider';
@@ -26,12 +27,12 @@ function formatOptionalWeight(pounds: number | null, useKgs: boolean): string {
     return pounds !== null ? formatWeight(pounds, useKgs) : '—';
 }
 
-// Short summary of a lift, e.g. "135.00lb × 5 (1RM 157.50lb)".
+// Short summary of a lift, e.g. "135.00lb × 5 (est. 1RM 157.50lb)".
 // Bodyweight exercises with hidden weights (private body weight) show added weight & reps only.
 function formatLiftSummary(lift: PublicLift, useKgs: boolean): string {
     const traditional = lift.exercise.weightCoefficient === null;
     if (lift.weight !== null && lift.oneRepMax !== null) {
-        return `${traditional ? '' : 'Equivalent to '}${formatWeight(lift.weight, useKgs)} × ${lift.reps} (1RM ${formatWeight(lift.oneRepMax, useKgs)})`;
+        return `${traditional ? '' : 'Equivalent to '}${formatWeight(lift.weight, useKgs)} × ${lift.reps} (est. 1RM ${formatWeight(lift.oneRepMax, useKgs)})`;
     }
     return lift.addedWeight !== null
         ? `+${formatWeight(lift.addedWeight, useKgs)} × ${lift.reps}`
@@ -99,7 +100,7 @@ const CollapsibleList = ({ title, children }: { title: string; children: ReactNo
     );
 };
 
-// Public lifts: collapsible lists of the best lift per exercise ('PRs'), then recent lifts
+// Public lifts: collapsible lists of the best & heaviest lifts per exercise ('PRs'), then recent lifts
 const ProfileLifts = ({
     lifts,
     total,
@@ -111,7 +112,8 @@ const ProfileLifts = ({
     useKgs: boolean;
     reportableUserId: string | null; // null on the user's own profile, as they can't report themselves
 }) => {
-    const { prs, recent } = lifts;
+    const { prs, heaviest, recent } = lifts;
+    const heaviestBySlug = new Map(heaviest.map((lift) => [lift.exercise.URLSlug, lift]));
 
     if (recent.length === 0) {
         return <div className="mx-4 mb-2 sm:text-lg">No lifts logged yet.</div>;
@@ -120,23 +122,35 @@ const ProfileLifts = ({
     return (
         <>
             <CollapsibleList title={`PRs (${prs.length})`}>
-                {prs.map((lift) => (
-                    <Link
-                        key={lift.exercise.URLSlug}
-                        href={`/exercises/${lift.exercise.URLSlug}`}
-                        className="flex flex-col gap-1 rounded-md border-2 border-black bg-white p-3 text-left hover:cursor-pointer hover:bg-orange-100 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                        <span className="text-lg font-bold">{lift.exercise.name}</span>
-                        <span className="flex flex-col sm:items-end">
-                            <span className="font-semibold">{formatLiftSummary(lift, useKgs)}</span>
-                            <span className="text-xs text-stone-600">
-                                {[formatMachine(lift), formatLiftTime(lift.time)]
-                                    .filter((part) => part !== null)
-                                    .join(', ')}
+                <p className="text-sm text-stone-600">{LIFT_LABELS_HINT}</p>
+                {prs.map((pr) => {
+                    const heaviest = heaviestBySlug.get(pr.exercise.URLSlug) ?? pr;
+                    const best = pr.id === heaviest.id ? [pr] : [pr, heaviest];
+                    return (
+                        <Link
+                            key={pr.exercise.URLSlug}
+                            href={`/exercises/${pr.exercise.URLSlug}`}
+                            className="flex flex-col gap-1 rounded-md border-2 border-black bg-white p-3 text-left hover:cursor-pointer hover:bg-orange-100 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                            <span className="text-lg font-bold">{pr.exercise.name}</span>
+                            <span className="flex flex-col gap-1">
+                                {best.map((lift, i) => (
+                                    <span key={lift.id} className="flex flex-col sm:items-end">
+                                        <span className="flex flex-row flex-wrap items-center gap-1 font-semibold">
+                                            <span className="mr-1">{formatLiftSummary(lift, useKgs)}</span>
+                                            <LiftLabels isPr={i === 0} isHeaviest={i === best.length - 1} />
+                                        </span>
+                                        <span className="text-xs text-stone-600">
+                                            {[formatMachine(lift), formatLiftTime(lift.time)]
+                                                .filter((part) => part !== null)
+                                                .join(', ')}
+                                        </span>
+                                    </span>
+                                ))}
                             </span>
-                        </span>
-                    </Link>
-                ))}
+                        </Link>
+                    );
+                })}
             </CollapsibleList>
 
             <CollapsibleList title={`Recent Lifts (${recent.length}${total > recent.length ? ` of ${total}` : ''})`}>

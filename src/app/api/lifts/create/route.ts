@@ -23,6 +23,7 @@ const LIFT_ID = /^[a-zA-Z0-9-]{20,40}$/;
 // - 'weight' & 'oneRepMax' are calculated server-side from the exercise's 'weightCoefficient' (see lib/liftChecks.ts).
 // - 'previousBest' is the user's highest 1RM for the exercise before this lift, to tell if it's a PR. Only with the same machine
 //   & ratio, if the exercise uses them. null if it's their first, & 'isFirstLift' is whether that's with any machine.
+// - 'previousHeaviest' is like 'previousBest', but for the weight lifted, regardless of reps.
 // - 'id' (optional) is chosen by the client, so sending the same lift again (e.g. the response was lost, as the user has weak
 //   signal) returns the one already saved instead of logging it twice.
 // - 'isRestore' (optional) is true when undoing a lift's deletion, which doesn't affect the account body weight.
@@ -90,7 +91,7 @@ export async function POST(req: Request) {
             ...(usesMachine(exercise.category) ? { machineId: machineData.machineId ?? null } : {}),
             ...(usesCableRatio(exercise.category) ? { cableRatio: machineData.cableRatio ?? null } : {}),
         },
-        _max: { oneRepMax: true },
+        _max: { oneRepMax: true, weight: true },
     });
     const isFirstLift =
         previous._max.oneRepMax === null &&
@@ -131,6 +132,7 @@ export async function POST(req: Request) {
         ok: true,
         lift,
         previousBest: previous._max.oneRepMax,
+        previousHeaviest: previous._max.weight,
         isFirstLift,
         bodyWeightUpdated,
         // If it was already saved, the account body weight may have been updated then

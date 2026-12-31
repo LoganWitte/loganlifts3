@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { getNoUserResponse } from '@/lib/accountServer';
 import { MY_LIFT_SELECT, toMyLift } from '@/lib/liftServer';
+import type { Prisma } from '@/generated/prisma/client';
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 500;
@@ -10,7 +11,8 @@ const MAX_RANGE_MS = 32 * 24 * 60 * 60 * 1000; // The longest month, plus a day 
 
 // Fetches the user's lifts for every exercise, newest first, a page at a time. Used by '/lifts'.
 // Usage: GET '/api/lifts/all?limit=<1-500>', then '/api/lifts/all?beforeTime=<ISO date>&beforeId=<id>' with the last
-// lift received, for those older than it. The first also includes the user's best lift for each exercise ('prs').
+// lift received, for those older than it. The first also includes the user's best & heaviest lifts for each
+// exercise ('prs' & 'heaviest').
 // Or '/api/lifts/all?from=<ISO date>&to=<ISO date>' for all of those within a month, used by its calendar.
 export async function GET(req: Request) {
     const session = await auth();
@@ -68,19 +70,16 @@ export async function GET(req: Request) {
 
     // The first of each exercise, machine & cable ratio is kept ('distinct'): the highest 1RM, or the earliest if tied, matching
     // '/exercises/[exercise]'
-    const [prs, all] = await Promise.all([
+    const findFirstOfEach = (orderBy: Prisma.LiftOrderByWithRelationInput[]) =>
         prisma.lift.findMany({
             where: { userId },
             distinct: ['exerciseId', 'machineId', 'cableRatio'],
-            orderBy: [
-                { exerciseId: 'asc' },
-                { machineId: 'asc' },
-                { cableRatio: 'asc' },
-                { oneRepMax: 'desc' },
-                { time: 'asc' },
-            ],
+            orderBy: [{ exerciseId: 'asc' }, { machineId: 'asc' }, { cableRatio: 'asc' }, ...orderBy, { time: 'asc' }],
             select: MY_LIFT_SELECT,
-        }),
+        });
+    const [prs, heaviest, all] = await Promise.all([
+        findFirstOfEach([{ oneRepMax: 'desc' }]),
+        findFirstOfEach([{ weight: 'desc' }, { reps: 'desc' }]), // Matches 'isHeavierLift'
         prisma.lift.aggregate({ where: { userId }, _count: true, _min: { time: true } }),
     ]);
     prs.sort((a, b) => a.exercise.name.localeCompare(b.exercise.name, undefined, { sensitivity: 'base' }));
@@ -88,6 +87,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
         ...page,
         prs: prs.map((lift) => toMyLift(lift, userId)),
+        heaviest: heaviest.map((lift) => toMyLift(lift, userId)),
         total: all._count,
         firstTime: all._min.time,
     });

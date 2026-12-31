@@ -6,9 +6,9 @@ import { usesCableRatio } from '@/lib/liftChecks';
 import type { Category, Lift } from '@/lib/models';
 import ActionButton from '@/app/components/ActionButton';
 import LoadError from '@/app/components/LoadError';
+import LiftLabels, { LIFT_LABELS_HINT } from '@/app/components/LiftLabels';
 import LiftNote from '@/app/components/LiftNote';
 import LiftStat from '@/app/components/LiftStat';
-import StatusLabel from '@/app/components/StatusLabel';
 import ViewToggle from '@/app/components/ViewToggle';
 import DeletedLiftBar from './DeletedLiftBar';
 import LiftChart from './LiftChart';
@@ -52,6 +52,7 @@ const LiftStats = ({
 interface LiftRowProps {
     lift: Lift;
     isBest: boolean; // Whether this is the user's best lift for this exercise, labelled 'PR'
+    isHeaviest: boolean; // Whether it's their heaviest, labelled '1RM'
     weightCoefficient: number | null;
     category: Category;
     useKgs: boolean;
@@ -65,6 +66,7 @@ interface LiftRowProps {
 const LiftRow = ({
     lift,
     isBest,
+    isHeaviest,
     weightCoefficient,
     category,
     useKgs,
@@ -86,9 +88,9 @@ const LiftRow = ({
 
     return (
         <div className="flex flex-col rounded-md border-2 border-black bg-slate-100 p-3">
-            {isBest && !editing && (
-                <div className="mb-1 flex flex-row">
-                    <StatusLabel label="PR" color="orange" />
+            {(isBest || isHeaviest) && !editing && (
+                <div className="mb-1 flex flex-row gap-1">
+                    <LiftLabels isPr={isBest} isHeaviest={isHeaviest} />
                 </div>
             )}
             {editing ? (
@@ -157,14 +159,16 @@ const LiftRow = ({
     );
 };
 
-// Displays the user's best lift (highest estimated 1RM) for this exercise, or only for the machine & ratio chosen
+// Displays the user's best lift (highest estimated 1RM) & heaviest weight for this exercise, or only for the machine & ratio chosen
 export const PreviousBest = ({
     lift,
+    heaviestLift,
     machineLabel,
     weightCoefficient,
     useKgs,
 }: {
     lift: Lift | undefined; // undefined if there are none with this machine & ratio
+    heaviestLift: Lift | undefined; // Often the same lift
     machineLabel: string | null; // e.g. "Hoist, 2:1"
     weightCoefficient: number | null;
     useKgs: boolean;
@@ -173,7 +177,7 @@ export const PreviousBest = ({
     const title = `Previous best${machineLabel !== null ? ` (${machineLabel})` : ''}`;
 
     // Takes up as much space as a lift, so the form below doesn't move while the user is choosing a machine
-    if (lift === undefined) {
+    if (lift === undefined || heaviestLift === undefined) {
         return (
             <div className="mt-3 w-full px-4">
                 <div className="flex w-full flex-col items-center rounded-md border-2 border-black bg-white p-3">
@@ -181,6 +185,7 @@ export const PreviousBest = ({
                     <div className="text-2xl font-bold sm:text-3xl">None yet</div>
                     <div className="sm:text-lg">Your first lift sets your starting point.</div>
                     <div className="text-sm text-stone-600">Each machine has its own best.</div>
+                    <div className="sm:text-lg">Heaviest weight (1RM): —</div>
                 </div>
             </div>
         );
@@ -205,6 +210,12 @@ export const PreviousBest = ({
                     </div>
                 )}
                 <div className="text-sm text-stone-600">{formatLiftTime(lift.time)}</div>
+                <div className="sm:text-lg">
+                    Heaviest weight (1RM):{' '}
+                    <span className="font-semibold">
+                        {formatWeight(heaviestLift.weight, useKgs)} × {heaviestLift.reps}
+                    </span>
+                </div>
             </div>
         </div>
     );
@@ -216,6 +227,7 @@ const LIFTS_SHOWN = 30;
 interface LiftHistoryProps {
     lifts: Lift[] | null; // Oldest first, as returned by '/api/lifts/get'. null while loading.
     bestLiftIds: Set<string>; // One for each machine & ratio
+    heaviestLiftIds: Set<string>; // Also one for each
     mixKey: string; // The machine & ratio chosen in the form (see 'useMixKey')
     machineLabel: string | null; // Describes them, e.g. "Hoist, 2:1"
     error: string;
@@ -235,6 +247,7 @@ interface LiftHistoryProps {
 const LiftHistory = memo(function LiftHistory({
     lifts,
     bestLiftIds,
+    heaviestLiftIds,
     mixKey,
     machineLabel,
     error,
@@ -320,7 +333,7 @@ const LiftHistory = memo(function LiftHistory({
                     <div className="my-2 text-sm text-stone-600">
                         {showChart
                             ? `Your best estimated 1RM each day${charts.length === 1 && machineLabel !== null ? ` (${machineLabel})` : ''}${weightCoefficient === null ? '' : ', including body weight'}. Select a day to keep it shown, and use it in the table above.`
-                            : 'Newest first. Use a lift in the table above, or edit / delete it.'}
+                            : `Newest first. Use a lift in the table above, or edit / delete it. ${LIFT_LABELS_HINT}`}
                     </div>
 
                     {deletedLift !== null && (
@@ -395,6 +408,7 @@ const LiftHistory = memo(function LiftHistory({
                                         key={lift.id}
                                         lift={lift}
                                         isBest={bestLiftIds.has(lift.id)}
+                                        isHeaviest={heaviestLiftIds.has(lift.id)}
                                         weightCoefficient={weightCoefficient}
                                         category={category}
                                         useKgs={useKgs}
