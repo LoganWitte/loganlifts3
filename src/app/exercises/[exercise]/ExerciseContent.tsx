@@ -430,7 +430,6 @@ const ExerciseDetail = ({ exercise, onExerciseUpdated, onExerciseDeleted }: Exer
                 <LiftHistory
                     lifts={lifts}
                     bestLiftIds={bestLiftIds}
-                    chartLifts={comparableLifts}
                     mixKey={mixKey}
                     machineLabel={machineLabel}
                     error={liftsError}

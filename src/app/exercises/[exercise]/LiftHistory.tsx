@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { ArrowDown, Calculator, ChartLine, List, Pencil, Save, Trash2, X } from 'lucide-react';
 import { usesCableRatio } from '@/lib/liftChecks';
 import type { Category, Lift } from '@/lib/models';
@@ -13,7 +13,7 @@ import ViewToggle from '@/app/components/ViewToggle';
 import DeletedLiftBar from './DeletedLiftBar';
 import LiftChart from './LiftChart';
 import useLiftEditor from './useLiftEditor';
-import { useMachineLabel } from './useMachineLabel';
+import { useMachineLabel, useMixKey } from './useMachineLabel';
 import { formatLiftTime, formatWeight } from './liftDisplay';
 
 // Values displayed for every lift: time, body weight, (added weight), weight, reps, 1RM
@@ -216,8 +216,7 @@ const LIFTS_SHOWN = 30;
 interface LiftHistoryProps {
     lifts: Lift[] | null; // Oldest first, as returned by '/api/lifts/get'. null while loading.
     bestLiftIds: Set<string>; // One for each machine & ratio
-    chartLifts: Lift[]; // Those with the machine & ratio which are chosen, as others can't be compared
-    mixKey: string; // Changes with the machine & ratio (see 'useMixKey')
+    mixKey: string; // The machine & ratio chosen in the form (see 'useMixKey')
     machineLabel: string | null; // Describes them, e.g. "Hoist, 2:1"
     error: string;
     onRetry: () => void; // Loads the lifts again after an error
@@ -236,7 +235,6 @@ interface LiftHistoryProps {
 const LiftHistory = memo(function LiftHistory({
     lifts,
     bestLiftIds,
-    chartLifts,
     mixKey,
     machineLabel,
     error,
@@ -253,7 +251,9 @@ const LiftHistory = memo(function LiftHistory({
     const [expanded, setExpanded] = useState(true);
     const [shownCount, setShownCount] = useState(LIFTS_SHOWN);
     const [view, setView] = useState<'list' | 'chart'>('list');
-    // Day selected in the chart, kept while viewing the list. Ignored after choosing another machine.
+    // Machine & ratio chosen for the chart. Ignored after choosing another in the form ('formKey'), which the chart then follows.
+    const [chosenChart, setChosenChart] = useState<{ formKey: string; key: string } | null>(null);
+    // Day selected in the chart, kept while viewing the list. Ignored while the chart is for another machine.
     const [held, setHeld] = useState<{ mixKey: string; day: number } | null>(null);
     // The last lift deleted, which can be put back until the user leaves the page
     const [deletedLift, setDeletedLift] = useState<Lift | null>(null);
@@ -262,6 +262,25 @@ const LiftHistory = memo(function LiftHistory({
         setDeletedLift(lift);
         onDeleted(lift.id);
     }
+
+    // A chart for every machine & ratio with lifts, as they can't be compared. Exercises which don't use them have only one.
+    const getMixKey = useMixKey();
+    const getMachineLabel = useMachineLabel();
+    const charts = useMemo(() => {
+        const byKey = new Map<string, { key: string; label: string; lifts: Lift[] }>();
+        // Also the one chosen in the form, even if it has no lifts
+        byKey.set(mixKey, { key: mixKey, label: machineLabel ?? 'No machine chosen', lifts: [] });
+        for (const lift of lifts ?? []) {
+            const key = getMixKey(category, lift);
+            const chart = byKey.get(key) ?? { key, label: getMachineLabel(lift) ?? 'No machine chosen', lifts: [] };
+            chart.lifts.push(lift);
+            byKey.set(key, chart);
+        }
+        return [...byKey.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+    }, [lifts, mixKey, machineLabel, getMixKey, getMachineLabel, category]);
+    const chart =
+        charts.find(({ key }) => chosenChart?.formKey === mixKey && key === chosenChart.key) ??
+        charts.find(({ key }) => key === mixKey)!;
 
     const hasLifts = lifts !== null && lifts.length > 0;
     const showChart = hasLifts && view === 'chart';
@@ -300,7 +319,7 @@ const LiftHistory = memo(function LiftHistory({
 
                     <div className="my-2 text-sm text-stone-600">
                         {showChart
-                            ? `Your best estimated 1RM each day${machineLabel !== null ? ` (${machineLabel})` : ''}${weightCoefficient === null ? '' : ', including body weight'}. Select a day to keep it shown, and use it in the table above.`
+                            ? `Your best estimated 1RM each day${charts.length === 1 && machineLabel !== null ? ` (${machineLabel})` : ''}${weightCoefficient === null ? '' : ', including body weight'}. Select a day to keep it shown, and use it in the table above.`
                             : 'Newest first. Use a lift in the table above, or edit / delete it.'}
                     </div>
 
@@ -318,21 +337,40 @@ const LiftHistory = memo(function LiftHistory({
                         />
                     )}
 
-                    {showChart && chartLifts.length === 0 && (
+                    {showChart && charts.length > 1 && (
+                        <div className="mb-2 flex w-full max-w-sm flex-col items-start gap-1">
+                            <label htmlFor="chart-machine" className="font-semibold">
+                                Show chart for
+                            </label>
+                            <select
+                                id="chart-machine"
+                                className="w-full rounded-md border-2 border-black bg-white p-2 hover:cursor-pointer"
+                                value={chart.key}
+                                onChange={(e) => setChosenChart({ formKey: mixKey, key: e.target.value })}
+                            >
+                                {charts.map(({ key, label, lifts }) => (
+                                    <option key={key} value={key}>
+                                        {label} ({lifts.length} {lifts.length === 1 ? 'lift' : 'lifts'})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+                    {showChart && chart.lifts.length === 0 && (
                         <p className="w-full border-2 border-black p-2 py-4 text-center text-sm text-stone-600">
-                            No lifts with this machine{usesCableRatio(category) && ' and ratio'} yet. Choose another in
-                            the form above to see its chart.
+                            No lifts with this machine{usesCableRatio(category) && ' and ratio'} yet. Choose another
+                            above to see its chart.
                         </p>
                     )}
-                    {showChart && chartLifts.length > 0 && (
+                    {showChart && chart.lifts.length > 0 && (
                         <LiftChart
-                            key={mixKey}
-                            lifts={chartLifts}
+                            key={chart.key}
+                            lifts={chart.lifts}
                             weightCoefficient={weightCoefficient}
                             useKgs={useKgs}
-                            heldDay={held?.mixKey === mixKey ? held.day : null}
+                            heldDay={held?.mixKey === chart.key ? held.day : null}
                             onHold={(day, lift) => {
-                                setHeld({ mixKey, day });
+                                setHeld({ mixKey: chart.key, day });
                                 onSelectInChart(lift);
                             }}
                         />
