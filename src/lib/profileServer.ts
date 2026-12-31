@@ -5,6 +5,7 @@
 // (email, password, token fields, isAdmin, emailVerified, bodyWeightAutoUpdate, bodyWeightUpdatedAt, lift userId).
 
 import type { Prisma } from '@/generated/prisma/client';
+import { usesCableRatio } from '@/lib/liftChecks';
 import type { PublicLift, PublicProfile, PublicProfileLifts, PublicProfileSummary } from '@/lib/models';
 
 // Most recent lifts included in a profile. All lifts are still used for PRs.
@@ -125,11 +126,17 @@ export function toPublicLift(lift: PublicLiftRow, bodyWeightPublic: boolean): Pu
     };
 }
 
-// Whether lift 'a' is a better PR than lift 'b' for the same exercise: highest estimated 1RM,
+// Estimated 1RM used to compare lifts. Cable lifts are adjusted for their pulleys, e.g. 200lb at 2:1 feels like 100lb.
+// The ratio counts as 1:1 if it's not known.
+function getComparableOneRepMax(oneRepMax: number, { cableRatio, exercise }: PublicLift): number {
+    return usesCableRatio(exercise.category) ? oneRepMax / (cableRatio ?? 1) : oneRepMax;
+}
+
+// Whether lift 'a' is a better PR than lift 'b' for the same exercise: highest estimated 1RM (adjusted for pulleys),
 // or if hidden (bodyweight exercises with a private body weight), highest added weight then most reps
 function isBetterLift(a: PublicLift, b: PublicLift): boolean {
     if (a.oneRepMax !== null && b.oneRepMax !== null) {
-        return a.oneRepMax > b.oneRepMax;
+        return getComparableOneRepMax(a.oneRepMax, a) > getComparableOneRepMax(b.oneRepMax, b);
     }
     const aAdded = a.addedWeight ?? 0;
     const bAdded = b.addedWeight ?? 0;
